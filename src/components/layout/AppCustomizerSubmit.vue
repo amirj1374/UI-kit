@@ -35,7 +35,7 @@ const resolvedHint = computed(() => props.hint || (props.language === 'en' ? 'Ch
 .app-customizer-submit__hint {
   margin-bottom: 8px;
   color: rgb(var(--v-theme-lightText));
-  font-size: .78rem;
+  font-size: 13px;
   text-align: center;
 }
 

@@ -161,6 +161,7 @@ watch(() => [props.textFieldBorderRadius, props.textFieldVariant, props.textFiel
 .app-customizer-controls {
   display: grid;
   gap: 24px;
+  font-size: 16px;
 }
 .app-customizer-controls__heading,
 .app-customizer-controls__row {
@@ -261,7 +262,7 @@ watch(() => [props.textFieldBorderRadius, props.textFieldVariant, props.textFiel
   padding: 16px 0 0;
   border-top: 1px solid rgba(var(--v-theme-borderLight), 0.5);
   color: rgb(var(--v-theme-lightText));
-  font-size: 0.78rem;
+  font-size: 13px;
   text-align: center;
 }
 

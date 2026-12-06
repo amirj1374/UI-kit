@@ -313,6 +313,11 @@ function applyCustomizer() {
 </template>
 
 <style scoped>
+.app-customizer-panel {
+  /* The panel controls the global text scale, so its own UI must stay readable
+     while a smaller preview scale is selected. */
+  font-size: 16px;
+}
 .app-customizer-panel :deep(.v-navigation-drawer__content) {
   display: flex;
   flex-direction: column;
@@ -330,6 +335,20 @@ function applyCustomizer() {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid rgba(var(--v-theme-borderLight), 0.45);
+}
+.app-customizer-panel :deep(.text-h6) {
+  font-size: 20px !important;
+  line-height: 1.5;
+}
+.app-customizer-panel :deep(.text-subtitle-1) {
+  font-size: 16px !important;
+  line-height: 1.6;
+}
+.app-customizer-panel :deep(.v-tab),
+.app-customizer-panel :deep(.v-btn),
+.app-customizer-panel :deep(.v-label),
+.app-customizer-panel :deep(.v-selection-control__label) {
+  font-size: 14px;
 }
 .app-customizer-panel__content {
   display: grid;
@@ -359,7 +378,7 @@ function applyCustomizer() {
 .app-customizer-panel__hint {
   margin: 0;
   color: rgb(var(--v-theme-lightText));
-  font-size: 0.82rem;
+  font-size: 13px;
   line-height: 1.7;
 }
 .theme-toggle {
@@ -650,11 +669,11 @@ function applyCustomizer() {
   gap: 2px;
 }
 .surface-preview strong {
-  font-size: 0.78rem;
+  font-size: 14px;
 }
 .surface-preview small {
   color: rgb(var(--v-theme-lightText));
-  font-size: 0.68rem;
+  font-size: 12px;
   line-height: 1.45;
 }
 .surface-preview.active small {
