@@ -202,6 +202,20 @@ const amount = ref(0)
 </template>
 ```
 
+### Empty values and zero
+
+- `0` is displayed as `0`; `null` / `undefined` are displayed as an empty field.
+- `emptyValue` (default `0`) is the value emitted when the field is cleared. The
+  default keeps the original contract (a cleared field emits `0`).
+- Pass `:empty-value="null"` when "no value" must remain distinguishable from an
+  explicit `0`, such as filters. `CustomDataTableV2` does this for money filters,
+  so clearing a money filter removes it from the request while an entered `0`
+  remains an active filter. Create/edit forms keep the default (`0`).
+
+```vue
+<MoneyInput v-model="filters.amount" :empty-value="null" label="Amount" />
+```
+
 ## ConfirmDialog
 
 A confirmation dialog component.

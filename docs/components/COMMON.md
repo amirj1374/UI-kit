@@ -40,20 +40,33 @@ const steps = [
 
 ## Loading
 
-A loading spinner/indicator component.
+Full-screen loading overlay (`src/components/Loading.vue`). Mount it once; it is shown while the
+Customizer store's `loading` flag is `true`.
 
-### Usage
+| Prop | Default | Notes |
+|---|---|---|
+| `label` | `ui.t('loading')` | Accessible name and visible text. |
+| `animationLink` | `'/persian.json'` | URL of a Lottie JSON served by **the consumer**. Pass `''` for no animation. |
 
 ```vue
 <script setup lang="ts">
-import { Loading } from '@amirjalili1374/ui-kit'
-import { ref } from 'vue'
+import { Loading, useCustomizerStore } from '@amirjalili1374/ui-kit'
 
-const isLoading = ref(false)
+const customizer = useCustomizerStore()
+customizer.SET_LOADING(true) // show; SET_LOADING(false) to hide
 </script>
 
 <template>
-  <Loading v-if="isLoading" />
+  <Loading animation-link="/animations/loader.json" />
 </template>
 ```
+
+Behavior:
+
+- `role="status"`, `aria-live="polite"`, `aria-busy="true"`, labelled by `label`.
+- The Lottie runtime (`vue3-lottie` → `lottie-web`) is **lazy-loaded** only when an animation is shown,
+  so consumers that never show it do not ship it. If that chunk fails to load, the overlay still
+  shows its label.
+- With `prefers-reduced-motion: reduce` the animation does not autoplay or loop.
+- Tests: `tests/components/Loading.spec.ts`.
 

@@ -67,8 +67,9 @@ This document describes the implementation protected by automated tests on the
 - **Tested:** single/multiple toggling uses `uniqueKey` (including nested keys or
   a function), emits both `update:selectedItems` and `selection-change`, accepts
   external `selectedItems`, and exposes selection getters/clearing.
-- **Verified:** bulk mode forces single radio-style selection; multi-select and
-  bulk mode should not be combined. Group delete is the multi-row operation: it
+- **Verified:** bulk mode uses single radio-style selection unless `multiSelect`
+  is also enabled, in which case bulk actions operate on several rows (since
+  commit c345c7a). Group delete is the multi-row operation: it
   sends comma-separated configured entity keys, clears selection, and refreshes
   after success; failure preserves selection. Partial success is unsupported.
   Selection persistence is identity-based

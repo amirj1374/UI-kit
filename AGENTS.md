@@ -1,0 +1,39 @@
+# UI Kit (`@amirjalili1374/ui-kit`) — agent entrypoint
+
+Generic, reusable Vue 3 + Vuetify component library (Bun, Vite library mode). It must stay free of
+application/banking logic: no auth, roles, permissions policy or endpoints of its own. Consumers (e.g.
+Frontend-Base) inject HTTP clients and permission evaluators. Canonical knowledge base: `docs/`
+(index: `docs/README.md`).
+
+## How to work on a task
+
+1. Read this file only, then pick the subsystem below.
+2. Open only that subsystem's doc, then its source and direct consumers (`src/index.ts` exports).
+3. Verify the doc against the current code before changing behavior (code wins).
+4. Public API changes must stay backward compatible; removals only in an approved major
+   (`docs/MIGRATION_NEXT_MAJOR.md`).
+5. Run the subsystem tests, then `bun run validate`; update the doc in the same change.
+
+## Subsystem map
+
+| Subsystem | Doc | Source | Tests |
+|---|---|---|---|
+| Public exports | `docs/README.md` | `src/index.ts` | `tests/consumer`, `bun run test:consumer` |
+| DataTable (CRUD, filters, export) | `docs/components/DATA_TABLE_V2.md`, `DATA_TABLE_V2_BEHAVIOR_CONTRACT.md` | `src/components/shared/data-table-v2/` | `tests/data-table-v2/` |
+| Inputs (Money, Shamsi date, autocomplete…) | `docs/components/SHARED.md` | `src/components/shared/` | `tests/components/` |
+| Form presentation | `docs/components/FORM_PRESENTATION.md`, `docs/decisions/0001-adaptive-form-system.md` | `src/components/form/` | `tests/components/FormPresentation.spec.ts` |
+| Layout, header, Customizer | `docs/components/LAYOUT.md`, `docs/architecture/STYLES_AND_FONTS.md` | `src/components/layout/`, `src/stores/customizer.ts` | `tests/components/AppHeader.spec.ts` |
+| Loading overlay | `docs/components/COMMON.md` | `src/components/Loading.vue` | `tests/components/Loading.spec.ts` |
+| Platform context (locale, messages, icons, permissions) | `docs/PLATFORM_FOUNDATIONS.md` | `src/platform/` | `tests/components/*` |
+| Validation utilities | `docs/utils/VALIDATION.md` | `src/validators/`, `src/utils/NationalCodeValidator.ts` | `src/validators/*.spec.ts`, `tests/components/NationalCodeRule.vuetify.spec.ts` |
+| Styles, fonts | `docs/architecture/STYLES_AND_FONTS.md` | `src/scss/`, `vite.config.ts` (font plugin) | `bun run test:consumer` |
+| Excel export security | `docs/security/EXCEL.md` | DataTable export | `tests/data-table-v2/excel-roundtrip.spec.ts`, `tests/quality/xlsx-write-only.spec.ts` |
+| Independence guards | `docs/MIGRATION_NEXT_MAJOR.md` | deprecated auth/bootstrap modules | `tests/quality/independence.spec.ts` |
+| Build, release | `docs/development/BUILD_AND_RELEASE.md` | `vite.config.ts`, `scripts/` | `bun run validate` |
+
+## Non-negotiables
+
+- Generic only: no banking rules, roles, permission strings or endpoints.
+- Components must not depend on consumer-defined icon aliases (use built-ins or `svg:` + `@mdi/js`).
+- User-facing strings come from the platform messages (`ui.t(...)`), default locale `fa-IR`, RTL-safe.
+- Never publish without approval; keep `bun.lock` committed.

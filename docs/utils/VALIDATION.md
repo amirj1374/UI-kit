@@ -4,40 +4,52 @@ Utilities for form validation and data validation.
 
 ## NationalCodeValidator
 
-Validates Iranian national code (کد ملی).
+Validates an Iranian national code (کد ملی).
 
-### Functions
+### `NationalCodeValidator.isValid(nationalCode: string, customerType: 'Real' | 'Legal'): boolean`
 
-### `validateNationalCode(code: string): boolean`
+- `Real`: exactly 10 ASCII digits with a valid checksum; repeated-digit codes
+  (`0000000000` … `9999999999`) are rejected.
+- `Legal`: exactly 11 ASCII digits; repeated-digit codes are rejected (no checksum).
 
-Validates an Iranian national code.
+**Returns:** `true` if valid, `false` otherwise. The input is not trimmed or
+digit-normalized; use `createNationalCodeRule` for form fields.
 
-**Parameters:**
-- `code` - National code string (10 digits)
-
-**Returns:** `true` if valid, `false` otherwise
-
-**Example:**
 ```typescript
-import { validateNationalCode } from '@amirjalili1374/ui-kit'
+import { NationalCodeValidator } from '@amirjalili1374/ui-kit'
 
-const isValid = validateNationalCode('1234567890')
-// Returns: true or false
+NationalCodeValidator.isValid('0013542419', 'Real')   // true
+NationalCodeValidator.isValid('12345678901', 'Legal') // true
 ```
 
-### `nationalCodeRule`
+## `createNationalCodeRule(customerType = 'Real', message?)`
 
-Vee-Validate rule for national code validation.
+Returns a field rule in Vuetify's native format: `true` when valid, otherwise the
+error message (default `'کد ملی نامعتبر است'`, exported as
+`NATIONAL_CODE_INVALID_MESSAGE`).
 
-**Usage:**
-```typescript
-import { nationalCodeRule } from '@amirjalili1374/ui-kit'
-import { useForm } from 'vee-validate'
+- Empty values (`null`, `undefined`, whitespace-only) are accepted, so combine it
+  with a separate `required` rule when the field is mandatory.
+- Surrounding whitespace is ignored and Persian (۰-۹) / Arabic-Indic (٠-٩) digits
+  are accepted.
 
-const { defineField } = useForm({
-  validationSchema: {
-    nationalCode: nationalCodeRule
-  }
-})
+```vue
+<script setup lang="ts">
+import { createNationalCodeRule } from '@amirjalili1374/ui-kit'
+
+const required = (value: unknown) => !!value || 'این فیلد الزامی است'
+const nationalCode = createNationalCodeRule('Real')
+</script>
+
+<template>
+  <v-text-field v-model="code" :rules="[required, nationalCode]" />
+</template>
 ```
 
+## `nationalCodeRule(nationalCode, customerType)` — deprecated
+
+Legacy helper kept for backward compatibility. It returns the error message for
+an invalid code and **`false` for a valid code**. Vuetify and vee-validate treat
+`false` as a failure, so it must not be passed directly as a rule. Use
+`createNationalCodeRule` instead; `nationalCodeRule` will be removed in the next
+major version.

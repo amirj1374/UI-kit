@@ -281,7 +281,7 @@ UI-kit/
 │   │       └── InitializerModeInitializer.ts
 │   │
 │   ├── validators/
-│   │   └── nationalCodeRule.ts    # Yup/vee-validate rule (exported)
+│   │   └── nationalCodeRule.ts    # createNationalCodeRule (Vuetify rule) + deprecated nationalCodeRule
 │   │
 │   └── index.ts                   # Main public entry point
 │
@@ -542,8 +542,8 @@ formatPrice(1234567, '﷼', 0)          // → '﷼1,234,567'
 ```typescript
 import { NationalCodeValidator } from '@amirjalili1374/ui-kit';
 
-NationalCodeValidator.validateReal('0012345678')  // 10-digit real person
-NationalCodeValidator.validateLegal('12345678901') // 11-digit legal entity
+NationalCodeValidator.isValid('0013542419', 'Real')   // 10 digits + checksum
+NationalCodeValidator.isValid('12345678901', 'Legal') // 11 digits
 ```
 
 ### Digit Limit Directive (`v-digit-limit`)
@@ -839,7 +839,8 @@ export type { BooleanEnum }
 
 ### Validators
 ```typescript
-export { nationalCodeRule }  // yup/vee-validate rule
+export { createNationalCodeRule, NATIONAL_CODE_INVALID_MESSAGE } // Vuetify rule (true | message)
+export { nationalCodeRule }  // deprecated: returns false for VALID codes
 ```
 
 ---

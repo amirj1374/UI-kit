@@ -1,0 +1,59 @@
+# ADR 0001 — Adaptive Form System
+
+- Status: **Proposed — not started** (2026-12-21)
+- Reason not started: remediation is not fully closed (the shared ESLint configuration change is
+  blocked pending a decision); the agreed rule is to finish remediation first.
+
+## Context
+
+Developers build each form by hand: inconsistent section structure, navigation, error presentation and
+action bars. UI Kit already has presentation-only primitives that do **not** own validation or
+navigation: `UiField`, `UiFieldMessage`, `UiFormActions` (`src/components/form/`, see
+`docs/components/FORM_PRESENTATION.md`) and `AppFormSection`. Vuetify 4 provides field `rules`,
+`error-messages` and `VForm.validate()` returning the invalid fields' ids. The Customizer store
+(`src/stores/customizer.ts`) persists UI preferences but has no form-presentation setting yet.
+
+## Decision (proposed)
+
+A small set of components in UI Kit; Frontend-Base consumes them. No JSON form schemas, no generated
+fields, no form-wide validation schema.
+
+- **`AppForm`** — wraps a `VForm`, provides a form context (provide/inject), coordinates whole-form
+  validation, submission and navigation. Props: `presentation?` (override), `serverErrors?`
+  (`Record<field, string[]>`), `beforeLeave?(sectionId) => boolean | Promise<boolean>` (business guard).
+  Emits `submit` only when every section is valid and every guard passes.
+- **`FormSection`** — explicit section (`id`, `title`); wraps its own nested `VForm` so it can be
+  validated alone (section-level validation). Fields stay ordinary templates written by the consumer.
+- **Fields** — plain Vuetify inputs or existing UI Kit inputs with field-level `:rules` (messages defined
+  by the consumer next to the field). Prerequisite: forward `rules`/`validate-on` in UI Kit wrappers
+  that do not yet do so (e.g. `MoneyInput` only has `errorMessages`), without changing their contracts.
+- **Presentation modes** — `continuous`, `accordion`, `tabs`, `stepper` (sidebar later, only if it
+  proves useful). Global default from a new Customizer preference; per-form override prop. Single-section
+  forms always render as `continuous`. No silent substitution of another mode.
+- **One validation mechanism, mode-specific navigation** — `AppForm.validate()` runs the section
+  forms, finds the first invalid field id and its section, then reveals it: accordion opens the panel,
+  tabs activate the tab, stepper moves to the step, continuous scrolls; then focus the field.
+- **Stepper guards** — "Next" and direct step selection call the same `canLeave(section)` = section
+  validation + `beforeLeave`. Submission runs all guards in every mode, so switching mode never bypasses
+  business constraints.
+- **State preservation** — all sections stay mounted in every mode (eager panels/windows, `v-show`
+  semantics); a mode switch only changes navigation chrome, so values, validation and dirty state are
+  kept and no remount side effects (duplicate API calls) occur. To be verified per input type
+  (DatePicker, Autocomplete, MoneyInput) — not assumed.
+- **Motion** — CSS transitions with RTL-aware direction; none under `prefers-reduced-motion`.
+- **Server errors** — `serverErrors` are applied via `error-messages` and use the same navigation.
+
+## Vertical slice (first implementation)
+
+`AppForm` + `FormSection` with `continuous`, `accordion`, `tabs`, `stepper`; Customizer preference;
+`rules` passthrough in `MoneyInput`; a realistic multi-section demo in Frontend-Base
+(`/components`) with explicit templates; tests: field/section/form validation, first-error navigation
+per mode, stepper next and direct-selection guards, mode switch preserving values/errors, reduced
+motion, RTL; browser verification.
+
+## Consequences
+
+- Validation stays Vuetify-native and close to the field; no new validation framework.
+- Existing forms keep working; migration is opt-in, form by form.
+- Risk: nested `VForm` registration and focus management across Vuetify windows/panels must be proven
+  by tests before the API is published.

@@ -12,17 +12,24 @@ Welcome to the `@amirjalili1374/ui-kit` documentation. This library provides a c
 ### Composables
 - [Data Table Composables](./composables/DATA_TABLE.md) - useDataTable, useTableActions, useTableHeaders, useTableSelection
 
+### Architecture, development, security, decisions
+- [Styles, fonts and the global CSS contract](./architecture/STYLES_AND_FONTS.md)
+- [Build, verification and release](./development/BUILD_AND_RELEASE.md)
+- [Excel export security](./security/EXCEL.md)
+- [Next major: deprecated exports and migration](./MIGRATION_NEXT_MAJOR.md)
+- [ADR 0001 — Adaptive Form System (proposed)](./decisions/0001-adaptive-form-system.md)
+
 ### Utilities
-- [App Bootstrap](./utils/APP_BOOTSTRAP.md) - Application initialization with multiple auth modes
-- [Migrating to App Bootstrap](./utils/APP_BOOTSTRAP_MIGRATION.md) - Guide for migrating from manual bootstrap
+- [App Bootstrap](./utils/APP_BOOTSTRAP.md) - **Deprecated** (application-specific; see MIGRATION_NEXT_MAJOR.md)
+- [Migrating to App Bootstrap](./utils/APP_BOOTSTRAP_MIGRATION.md) - **Deprecated** with App Bootstrap
 - [Date Utilities](./utils/DATE.md) - Date conversion utilities
 - [Number Utilities](./utils/NUMBER.md) - Number formatting utilities
 - [Greeting Utilities](./utils/GREETING.md) - Time-based greeting utilities
 - [Validation Utilities](./utils/VALIDATION.md) - National code validation
-- [HTTP Utilities](./utils/HTTP.md) - Fetch wrapper and Axios configuration
+- [HTTP Utilities](./utils/HTTP.md) - Axios injection (`configureAxiosInstance`, supported); fetch wrapper **deprecated**
 
 ### Plugins
-- [Keycloak Plugin](./plugins/KEYCLOAK.md) - Keycloak authentication setup
+- [Keycloak Plugin](./plugins/KEYCLOAK.md) - **Deprecated** (application-specific; see MIGRATION_NEXT_MAJOR.md)
 
 ### Directives
 - [Directives](./directives/README.md) - v-digit-limit directive
