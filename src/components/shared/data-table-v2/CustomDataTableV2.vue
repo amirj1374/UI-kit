@@ -31,8 +31,8 @@ import { defaultFilterAdapter } from '@/utils/defaultFilterAdapter';
 import { IconCheck, IconChevronDown, IconChevronRight, IconCopy, IconSquareX, IconFileExport, IconSettings, IconX } from '@tabler/icons-vue';
 import { useDebounceFn } from '@vueuse/core';
 import { type Component, type Ref } from 'vue';
-import { computed, isRef, onBeforeUnmount, onMounted, ref, shallowRef, unref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, inject, isRef, onBeforeUnmount, onMounted, ref, shallowRef, unref, watch } from 'vue';
+import { routerKey } from 'vue-router';
 import { useUiKit } from '../../../platform/uiKit';
 import DataTableFilterFields from './components/DataTableFilterFields.vue';
 import { computeActionColumnWidth } from './computeActionColumnWidth';
@@ -123,11 +123,14 @@ const formModel = ref<Record<string, any>>({});
 const itemToDelete = ref<TableItem | null>(null);
 const snackbar = ref(false);
 const snackbarMessage = ref('');
-const router = useRouter();
+// vue-router is an optional peer: resolve it without the injection warning that
+// useRouter() emits in router-less apps. Only route actions require it.
+const router = inject(routerKey, null);
 const ui = useUiKit();
 const expandedMobileCards = ref(new Set<string | number>());
 const itemsPerPage = ref(props.pageSize);
-const totalSize = ref(0);
+// Client mode counts the provided rows; a server fetch replaces it with page.totalElements.
+const totalSize = ref(props.items?.length ?? 0);
 const totalPages = ref(0);
 const currentPage = ref(1);
 const sortBy = ref<{ key: string; order: 'asc' | 'desc' } | null>(null);
@@ -1147,7 +1150,9 @@ watch(
       }
     }
   },
-  { deep: true }
+  // Only row membership matters here (rows are compared by unique key), so watch
+  // array mutations without traversing every field of every row.
+  { deep: 1 }
 );
 
 // Cleanup on component unmount
@@ -1566,6 +1571,13 @@ const goToRoute = async (key: string, item?: any) => {
     return;
   }
 
+  if (!router) {
+    console.error('CustomDataTableV2: route actions require vue-router to be installed in the host application.');
+    snackbarMessage.value = 'Navigation failed. Please try again.';
+    snackbar.value = true;
+    return;
+  }
+
   try {
     await router.push(routePath);
   } catch (navigationError) {
@@ -1713,21 +1725,24 @@ const handlePageChange = (newPage: number) => {
   debouncedFetchData();
 };
 
+// The copies below share row objects with the caller, so field edits are already
+// visible; only array-level changes (replace, push, splice) need to be observed.
 watch(
   () => props.selectedItems,
   (external) => {
     if (!external) return;
     selectedItems.value = [...external];
   },
-  { deep: true }
+  { deep: 1 }
 );
 
 watch(
   () => props.items,
   (localItems) => {
     items.value = [...(localItems ?? [])];
+    totalSize.value = items.value.length;
   },
-  { deep: true }
+  { deep: 1 }
 );
 
 onMounted(() => {
@@ -2817,7 +2832,7 @@ watch(
     <div v-if="props.showPagination" class="pagination-wrapper">
       <div class="d-flex justify-space-between align-center pa-3">
         <div class="text-subtitle-3">
-          {{ (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalSize) }} / {{ totalSize }} {{ ui.t('records') }}
+          {{ totalSize === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalSize) }} / {{ totalSize }} {{ ui.t('records') }}
         </div>
         <v-pagination v-model="currentPage" :length="totalPages" :total-visible="5" size="small" @update:model-value="handlePageChange" />
       </div>
@@ -3021,6 +3036,7 @@ watch(
                     v-model="filterModel[resolveHeaderKey(header)] as number"
                     :label="resolveHeaderTitle(header)"
                     :disabled="isHeaderDisabled(header)"
+                    :empty-value="null"
                   />
                   <v-textarea
                     v-else-if="isTextareaHeader(header)"

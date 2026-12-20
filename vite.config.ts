@@ -1,8 +1,44 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import vuetify from 'vite-plugin-vuetify';
 import path from 'path';
 import { resolve } from 'path';
+import { createHash } from 'node:crypto';
+
+/**
+ * Library mode always inlines CSS assets, which embedded every bundled font as
+ * base64 in dist/style.css (~268 KB of ~369 KB) — downloaded by every consumer even
+ * though the Customizer applies one family at a time. This emits each embedded font
+ * unchanged (same bytes, so rendering is identical) as dist/fonts/<hash>.<ext> and
+ * points the CSS at it with a relative URL, so browsers fetch only the fonts in use.
+ */
+function extractInlineFonts(): Plugin {
+  const extensions: Record<string, string> = { woff: 'woff', woff2: 'woff2', ttf: 'ttf', otf: 'otf', sfnt: 'ttf' };
+  return {
+    name: 'ui-kit:extract-inline-fonts',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const emitted = new Set<string>();
+      for (const asset of Object.values(bundle)) {
+        if (asset.type !== 'asset' || !asset.fileName.endsWith('.css')) continue;
+        asset.source = String(asset.source).replace(
+          /url\((["']?)data:font\/([\w+.-]+);base64,([A-Za-z0-9+/=]+)\1\)/g,
+          (_match, _quote, type: string, data: string) => {
+            const bytes = Buffer.from(data, 'base64');
+            const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
+            const fileName = `fonts/font-${hash}.${extensions[type] ?? type}`;
+            if (!emitted.has(fileName)) {
+              this.emitFile({ type: 'asset', fileName, source: bytes });
+              emitted.add(fileName);
+            }
+            return `url(./${fileName})`;
+          }
+        );
+      }
+    }
+  };
+}
 
 // Check if we're building the library
 const isLibrary = process.env.BUILD_LIB === 'true';
@@ -17,6 +53,7 @@ export default defineConfig(({ command, mode }) => {
   if (isLibrary) {
     return {
       plugins: [
+        extractInlineFonts(),
         vue({
           template: {
             compilerOptions: {

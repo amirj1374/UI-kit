@@ -44,6 +44,11 @@ export interface AppBootstrapConfig {
   onBootstrapError?: (error: unknown) => void;
 }
 
+/**
+ * @deprecated `AppBootstrap` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
+ */
 export class AppBootstrap {
   private app: App;
   private authMode: string;
@@ -214,6 +219,11 @@ export class AppBootstrap {
 
 /**
  * Convenience function to create and run bootstrap
+ */
+/**
+ * @deprecated `bootstrapApp` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
  */
 export async function bootstrapApp(config: AppBootstrapConfig): Promise<void> {
   const bootstrap = new AppBootstrap(config);

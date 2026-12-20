@@ -10,11 +10,11 @@
       :dir="ui.direction.value"
     >
       <div class="loading-wrapper">
-        <Vue3Lottie
+        <LazyLottie
           v-if="animationLink"
           :animation-link="animationLink"
-          :loop="true"
-          :autoplay="true"
+          :loop="!reducedMotion"
+          :autoplay="!reducedMotion"
           class="lottie-animation"
         />
         <!-- Add a separate transition for the span -->
@@ -27,10 +27,24 @@
 </template>
 
 <script setup lang="ts">
-import { Vue3Lottie } from 'vue3-lottie';
 import { useCustomizerStore } from '@/stores/customizer';
-import { computed } from 'vue';
+import { computed, defineAsyncComponent, defineComponent } from 'vue';
 import { useUiKit } from '../platform/uiKit';
+
+// vue3-lottie pulls in the full lottie-web runtime (~300 KB, uses `eval`).
+// Load it only when an animation is actually shown, so consumers that never
+// render this overlay do not ship or evaluate it. If the chunk fails to load,
+// the overlay still shows its accessible label (the animation is decorative).
+const LazyLottie = defineAsyncComponent({
+  loader: () => import('vue3-lottie').then((module) => module.Vue3Lottie),
+  errorComponent: defineComponent({ name: 'LoadingAnimationUnavailable', render: () => null }),
+  onError: (_error, _retry, fail) => fail()
+});
+
+const reducedMotion =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
 
 const props = withDefaults(defineProps<{
   label?: string;

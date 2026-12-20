@@ -83,6 +83,7 @@ const ui = useUiKit();
         v-model="filterModel[resolveHeaderKey(header)] as number"
         :label="resolveHeaderTitle(header)"
         :disabled="isHeaderDisabled(header)"
+        :empty-value="null"
       />
       <v-textarea
         v-else-if="isTextareaHeader(header)"

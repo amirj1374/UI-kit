@@ -74,6 +74,11 @@ export interface KeycloakPluginOptions {
  * })
  * ```
  */
+/**
+ * @deprecated `setupKeycloak` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
+ */
 export function setupKeycloak(app: App, options: KeycloakPluginOptions) {
   const {
     config,

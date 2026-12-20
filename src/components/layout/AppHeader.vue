@@ -3,6 +3,10 @@ import { computed, type PropType } from 'vue';
 import type { MenuItem } from '../../types/components/layout/menu';
 import { IconMenu2, IconPalette } from '@tabler/icons-vue';
 import AppHeaderMenu from './AppHeaderMenu.vue';
+import { useUiKit } from '../../platform/uiKit';
+
+// Accessible names follow the configured UI Kit locale (fa-IR by default).
+const ui = useUiKit();
 
 const props = defineProps({
   menuOrientation: {
@@ -54,7 +58,7 @@ const computedHeaderMenu = computed(() => {
       rounded="sm"
       variant="flat"
       size="small"
-      aria-label="Toggle compact sidebar"
+      :aria-label="ui.t('compactSidebar')"
       @click.stop="props.onToggleMiniSidebar && props.onToggleMiniSidebar()"
     >
       <IconMenu2 size="20" stroke-width="1.5" />
@@ -69,7 +73,7 @@ const computedHeaderMenu = computed(() => {
       rounded="sm"
       variant="flat"
       size="small"
-      aria-label="Open navigation menu"
+      :aria-label="ui.t('navigationMenu')"
       @click.stop="props.onToggleSidebarDrawer && props.onToggleSidebarDrawer()"
     >
       <IconMenu2 size="20" stroke-width="1.5" />
@@ -83,7 +87,7 @@ const computedHeaderMenu = computed(() => {
       rounded="sm"
       variant="flat"
       size="small"
-      aria-label="Open theme customizer"
+      :aria-label="ui.t('themeCustomizer')"
       @click.stop="props.onToggleCustomizer && props.onToggleCustomizer()"
     >
     <IconPalette size="20" stroke-width="1.5" />
@@ -98,14 +102,14 @@ const computedHeaderMenu = computed(() => {
 
     <!-- NOTIFICATION SLOT -->
     <slot name="notifications">
-      <v-btn icon aria-label="Open notifications" class="text-secondary mx-3" color="lightsecondary" rounded="sm" size="small" variant="flat">
+      <v-btn icon :aria-label="ui.t('notifications')" class="text-secondary mx-3" color="lightsecondary" rounded="sm" size="small" variant="flat">
         <v-icon size="20">mdi-bell-outline</v-icon>
       </v-btn>
     </slot>
 
     <!-- PROFILE SLOT -->
     <slot name="profile">
-      <v-btn aria-label="Open profile settings" class="profileBtn text-primary" color="lightprimary" variant="flat" rounded="pill">
+      <v-btn :aria-label="ui.t('profileSettings')" class="profileBtn text-primary" color="lightprimary" variant="flat" rounded="pill">
         <v-icon>mdi-cog</v-icon>
       </v-btn>
     </slot>

@@ -12,6 +12,11 @@ export interface KeycloakConfig extends AuthModeConfig {
   keycloakOptions: KeycloakPluginOptions;
 }
 
+/**
+ * @deprecated `KeycloakInitializer` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
+ */
 export class KeycloakInitializer extends AuthModeInitializer {
   private app: App;
   private keycloakOptions: KeycloakPluginOptions;

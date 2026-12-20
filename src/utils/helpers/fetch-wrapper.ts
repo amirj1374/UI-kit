@@ -5,6 +5,11 @@
  * or provide their own authentication headers by configuring the authHeader function.
  */
 
+/**
+ * @deprecated `AuthConfig` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
+ */
 export interface AuthConfig {
   getToken?: () => string | null;
   getApiBaseUrl?: () => string | null;
@@ -17,10 +22,20 @@ let authConfig: AuthConfig | null = null;
  * Configure authentication for fetch wrapper
  * @param config - Auth configuration
  */
+/**
+ * @deprecated `configureAuth` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
+ */
 export function configureAuth(config: AuthConfig) {
   authConfig = config;
 }
 
+/**
+ * @deprecated `fetchWrapper` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
+ */
 export const fetchWrapper = {
   get: request('GET'),
   post: request('POST'),

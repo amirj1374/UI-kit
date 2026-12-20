@@ -69,12 +69,21 @@ describe('CustomDataTableV2 bulk delete', () => {
     expect(document.body.textContent).toContain('خطا');
   });
 
-  it('documents bulkMode as single-selection even when multiSelect is true', async () => {
+  it('keeps bulkMode single-selection when multiSelect is not enabled', async () => {
+    const { wrapper } = await mountDataTable({
+      props: { items: rows, selectable: true, bulkMode: true, uniqueKey: 'code' }
+    });
+    await findTableRows(wrapper)[0].trigger('click');
+    await findTableRows(wrapper)[1].trigger('click');
+    expect((wrapper.vm as any).getSelectedItems()).toEqual([rows[1]]);
+  });
+
+  it('lets bulk actions operate on several rows when multiSelect is enabled', async () => {
     const { wrapper } = await mountDataTable({
       props: { items: rows, selectable: true, multiSelect: true, bulkMode: true, uniqueKey: 'code' }
     });
     await findTableRows(wrapper)[0].trigger('click');
     await findTableRows(wrapper)[1].trigger('click');
-    expect((wrapper.vm as any).getSelectedItems()).toEqual([rows[1]]);
+    expect((wrapper.vm as any).getSelectedItems()).toEqual([rows[0], rows[1]]);
   });
 });

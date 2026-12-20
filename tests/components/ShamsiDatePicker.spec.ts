@@ -12,20 +12,36 @@ const PickerStub = defineComponent({
 
 const TextFieldStub = defineComponent({
   name: 'VTextField',
-  props: ['id', 'label', 'modelValue', 'density', 'variant', 'appendInnerIcon'],
+  props: ['id', 'label', 'modelValue', 'density', 'variant', 'appendInnerIcon', 'rules', 'errorMessages', 'validationValue'],
   template: '<input data-test="date-field" :id="id" />'
 });
 
-const mountPicker = (props: Record<string, unknown> = {}) => mount(ShamsiDatePicker, {
-  props: { modelValue: '', ...props },
-  global: { stubs: { Vue3PersianDatetimePicker: PickerStub, VTextField: TextFieldStub } }
-});
+const mountPicker = (props: Record<string, unknown> = {}) =>
+  mount(ShamsiDatePicker, {
+    props: { modelValue: '', ...props },
+    global: { stubs: { Vue3PersianDatetimePicker: PickerStub, VTextField: TextFieldStub } }
+  });
 
 describe('ShamsiDatePicker', () => {
   it('passes disabled state to the underlying picker and supports empty values', () => {
     const wrapper = mountPicker({ disabled: true });
     expect(wrapper.get('input').attributes()).toHaveProperty('disabled');
     expect(wrapper.getComponent(PickerStub).props('modelValue')).toBe('');
+  });
+
+  it('forwards validation rules and errors to the inner field, validating the ISO model value', () => {
+    const required = (value: unknown) => Boolean(value) || 'required';
+    const wrapper = mountPicker({ modelValue: '2026-03-21', rules: [required], errorMessages: ['server error'] });
+    const field = wrapper.getComponent(TextFieldStub);
+    expect(field.props('rules')).toEqual([required]);
+    expect(field.props('errorMessages')).toEqual(['server error']);
+    expect(field.props('validationValue')).toBe('2026-03-21');
+  });
+
+  it('keeps validation opt-in: no rules or errors are passed by default', () => {
+    const field = mountPicker().getComponent(TextFieldStub);
+    expect(field.props('rules')).toBeUndefined();
+    expect(field.props('errorMessages')).toBeUndefined();
   });
 
   it('uses a standard text field and forwards the selected field appearance', () => {

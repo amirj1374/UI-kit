@@ -121,7 +121,8 @@ export type FilterOperator =
 export interface DataTableProps {
   apiResource: string;
   headers: Header[];
-  items: TableItem[]; // تغییر از ساختار ران‌تایم به تایپ خالص تایپ‌اسکریپت
+  /** Client-side rows. Optional: defaults to [] and server mode loads rows via `apiResource`. */
+  items?: TableItem[];
   actions?: ('create' | 'edit' | 'delete' | 'view' | 'filter' | 'manual')[];
   routes?: TableRoutes | ((item: TableItem) => TableRoutes);
   downloadLink?: DownloadLink;

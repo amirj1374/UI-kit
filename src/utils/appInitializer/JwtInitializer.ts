@@ -13,6 +13,11 @@ export interface JwtConfig extends AuthModeConfig {
   axiosInstance?: AxiosInstance;
 }
 
+/**
+ * @deprecated `JwtInitializer` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
+ */
 export class JwtInitializer extends AuthModeInitializer {
   constructor(config: JwtConfig) {
     super(config);

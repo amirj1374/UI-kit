@@ -24,6 +24,11 @@ export interface InitializerModeConfig extends AuthModeConfig {
   loginRoutePath?: string;
 }
 
+/**
+ * @deprecated `InitializerModeInitializer` is application-specific (authentication/bootstrap) and will be
+ * removed from UI Kit in the next major version. Implement it in the consuming
+ * application. See docs/MIGRATION_NEXT_MAJOR.md.
+ */
 export class InitializerModeInitializer extends AuthModeInitializer {
   private app: App;
 

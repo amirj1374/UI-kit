@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reactive } from 'vue';
 import { createTableHeaders, flushTable, mountDataTable } from './harness';
 
 describe('CustomDataTableV2 rendering', () => {
@@ -7,6 +8,20 @@ describe('CustomDataTableV2 rendering', () => {
     expect(wrapper.find('.data-table-container').exists()).toBe(true);
     expect(wrapper.text()).toContain('Name');
     expect(wrapper.text()).toContain('Status');
+  });
+
+  it('reacts to in-place row additions and row field edits on the items array', async () => {
+    const items = reactive([{ code: 'a-1', name: 'Alpha', status: 'ACTIVE' }]);
+    const { wrapper } = await mountDataTable({ props: { items, uniqueKey: 'code' } });
+    expect(wrapper.text()).toContain('Alpha');
+
+    items.push({ code: 'b-2', name: 'Beta', status: 'ACTIVE' });
+    await flushTable();
+    expect(wrapper.text()).toContain('Beta');
+
+    items[0].name = 'Alpha (edited)';
+    await flushTable();
+    expect(wrapper.text()).toContain('Alpha (edited)');
   });
 
   it('renders local rows and reacts when the items prop is replaced', async () => {

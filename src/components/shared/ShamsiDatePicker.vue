@@ -16,6 +16,9 @@
       :placeholder="undefined"
       readonly
       hide-details="auto"
+      :rules="rules"
+      :error-messages="errorMessages"
+      :validation-value="modelValue"
       @click:append-inner="openPicker"
       @click:clear="clearDate"
     />
@@ -68,6 +71,13 @@ interface Props {
   variant?: FieldVariant;
   /** Overrides the active Customizer field density for this picker only. */
   density?: FieldDensity;
+  /**
+   * Vuetify validation rules. They receive the component's `modelValue` (ISO
+   * value), not the formatted display text, and register with the parent `<v-form>`.
+   */
+  rules?: ReadonlyArray<((value: unknown) => true | string) | ((value: unknown) => PromiseLike<true | string>)>;
+  /** Externally supplied errors (e.g. from the server); shown like rule errors. */
+  errorMessages?: string | readonly string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
