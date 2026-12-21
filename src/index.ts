@@ -70,6 +70,7 @@ export { default as AppCommandPalette } from './components/navigation/AppCommand
 export { default as AppNavPanel } from './components/navigation/AppNavPanel.vue';
 export { default as AppNavBreadcrumbs } from './components/navigation/AppNavBreadcrumbs.vue';
 export { default as AppNavSearch } from './components/navigation/AppNavSearch.vue';
+export { default as AppNavMenuBar } from './components/navigation/AppNavMenuBar.vue';
 export * from './navigation';
 
 // Components - Chat primitives (transport/store agnostic)

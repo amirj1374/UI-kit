@@ -5,6 +5,7 @@ import { useUiKit } from '../../platform/uiKit';
 import { searchNav } from '../../navigation/search';
 import type { NavEntry, NavIndex } from '../../navigation/types';
 import type { NavHistory } from '../../navigation/history';
+import { isNavSearchShortcut, NAV_SHORTCUT_LISTENER_OPTIONS } from '../../navigation/shortcut';
 
 /**
  * Always-visible header menu search with results in a dropdown anchored to the input.
@@ -87,7 +88,8 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onShortcut(event: KeyboardEvent) {
-  if (!((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k')) return;
+  if (!isNavSearchShortcut(event)) return;
+  // Synchronous, before any await: the browser's own Ctrl+K (address-bar search) must not run.
   event.preventDefault();
   if (input.value && input.value.offsetParent !== null) {
     input.value.focus();
@@ -99,12 +101,12 @@ function onDocumentPointer(event: Event) {
   if (root.value && !root.value.contains(event.target as Node)) open.value = false;
 }
 onMounted(() => {
-  window.addEventListener('keydown', onShortcut);
+  window.addEventListener('keydown', onShortcut, NAV_SHORTCUT_LISTENER_OPTIONS);
   window.addEventListener('resize', place);
   document.addEventListener('pointerdown', onDocumentPointer);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onShortcut);
+  window.removeEventListener('keydown', onShortcut, NAV_SHORTCUT_LISTENER_OPTIONS);
   window.removeEventListener('resize', place);
   document.removeEventListener('pointerdown', onDocumentPointer);
 });

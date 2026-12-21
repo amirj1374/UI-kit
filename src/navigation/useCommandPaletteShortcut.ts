@@ -1,14 +1,13 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue';
+import { isNavSearchShortcut, NAV_SHORTCUT_LISTENER_OPTIONS } from './shortcut';
 
-/** Opens the command palette with Ctrl+K (Windows/Linux) or Cmd+K (macOS). */
+/** Opens the command palette with Ctrl+K (Windows/Linux) or Cmd+K (macOS), on any keyboard layout. */
 export function useCommandPaletteShortcut(open: Ref<boolean>, target: Pick<Window, 'addEventListener' | 'removeEventListener'> = window) {
   const onKeydown = (event: Event) => {
-    const keyboard = event as KeyboardEvent;
-    if ((keyboard.ctrlKey || keyboard.metaKey) && !keyboard.altKey && keyboard.key.toLowerCase() === 'k') {
-      keyboard.preventDefault();
-      open.value = !open.value;
-    }
+    if (!isNavSearchShortcut(event as KeyboardEvent)) return;
+    event.preventDefault();
+    open.value = !open.value;
   };
-  onMounted(() => target.addEventListener('keydown', onKeydown));
-  onBeforeUnmount(() => target.removeEventListener('keydown', onKeydown));
+  onMounted(() => target.addEventListener('keydown', onKeydown, NAV_SHORTCUT_LISTENER_OPTIONS));
+  onBeforeUnmount(() => target.removeEventListener('keydown', onKeydown, NAV_SHORTCUT_LISTENER_OPTIONS));
 }

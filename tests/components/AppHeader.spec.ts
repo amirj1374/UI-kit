@@ -20,9 +20,14 @@ const labelsFor = (locale?: string) => {
 };
 
 describe('AppHeader', () => {
-  it('does not render a sidebar toggle in horizontal navigation', () => {
+  it('in horizontal navigation: no compact-sidebar toggle; the drawer button exists only below lg', () => {
+    const plugins = [{ install: (app: App) => provideUiKit(app, { locale: 'en-US' }) }];
+    const wrapper = mount(AppHeader, { global: { stubs, plugins } });
+    const drawer = wrapper.findAll('button').find((button) => button.attributes('aria-label') === 'Open navigation menu');
+    // The horizontal menubar is hidden below lg, so narrow screens reach the menu through the drawer.
+    expect(drawer?.classes()).toContain('hidden-lg-and-up');
     const labels = labelsFor('en-US');
-    expect(labels).not.toContain('Open navigation menu');
+    expect(labels).not.toContain('Toggle compact sidebar');
     expect(labels).toContain('Open notifications');
     expect(labels).toContain('Open profile settings');
     expect(labels).toContain('Open theme customizer');

@@ -22,6 +22,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   navigate: [entry: NavEntry];
   expand: [];
+  /** Deepest visible level (0 = modules only); hosts can size the drawer to the open hierarchy. */
+  'depth-change': [depth: number];
 }>();
 
 const ui = useUiKit();
@@ -59,6 +61,8 @@ const rows = computed<Row[]>(() => {
   walk(props.index.rootIds, 0);
   return result;
 });
+const visibleDepth = computed(() => (props.rail ? 0 : rows.value.reduce((max, row) => Math.max(max, row.depth), 0)));
+watch(visibleDepth, (depth) => emit('depth-change', depth), { immediate: true });
 const rootEntries = computed(() => props.index.rootIds.map((id) => props.index.get(id)).filter((entry): entry is NavEntry => !!entry));
 
 const hasChildren = (entry: NavEntry) => entry.childIds.length > 0;
@@ -119,7 +123,15 @@ function chooseRailModule(entry: NavEntry) {
           </span>
           <span class="app-nav-panel__title">{{ row.entry.title }}</span>
           <span class="app-nav-panel__count" aria-hidden="true">{{ row.entry.childIds.length }}</span>
-          <span class="app-nav-panel__chevron" :class="{ 'app-nav-panel__chevron--open': expanded.has(row.entry.id) }" aria-hidden="true" />
+          <svg
+            class="app-nav-panel__chevron"
+            :class="{ 'app-nav-panel__chevron--open': expanded.has(row.entry.id) }"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            data-test="nav-chevron"
+          >
+            <path fill="currentColor" d="M9.3 5.3 8 6.6l5.4 5.4L8 17.4l1.3 1.3 6.7-6.7z" />
+          </svg>
         </button>
         <router-link
           v-else-if="row.entry.to"
@@ -135,6 +147,7 @@ function chooseRailModule(entry: NavEntry) {
             <component :is="row.entry.icon" v-else-if="row.entry.icon" size="20" stroke-width="1.6" />
             <span v-else class="app-nav-panel__dot" />
           </span>
+          <span v-else class="app-nav-panel__leaf-marker" aria-hidden="true" />
           <span class="app-nav-panel__title">{{ row.entry.title }}</span>
         </router-link>
       </li>
@@ -153,15 +166,22 @@ function chooseRailModule(entry: NavEntry) {
 }
 .app-nav-panel__row {
   position: relative;
-  padding-inline-start: calc(var(--nav-depth, 0) * 14px);
+  padding-inline-start: calc(var(--nav-depth, 0) * 16px);
 }
-/* Guide line for nested levels (inline-start side, RTL/LTR safe). */
+.app-nav-panel__row[data-depth='0'] + .app-nav-panel__row[data-depth='0'] {
+  margin-top: 2px;
+}
+/* Guide line for nested levels, drawn under the parent's content column (inline-start side, RTL/LTR safe). */
 .app-nav-panel__row:not([data-depth='0'])::before {
   content: '';
   position: absolute;
-  inset-block: 2px;
-  inset-inline-start: calc(var(--nav-depth, 1) * 14px - 6px);
-  border-inline-start: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  inset-block: 0;
+  inset-inline-start: calc(var(--nav-depth, 1) * 16px - 5px);
+  border-inline-start: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+}
+.app-nav-panel__row:has(> .app-nav-panel__item--active)::before,
+.app-nav-panel__row:has(> .app-nav-panel__item--ancestor):not([data-depth='0'])::before {
+  border-inline-start-color: rgba(var(--v-theme-primary), 0.55);
 }
 .app-nav-panel__item {
   display: flex;
@@ -224,6 +244,7 @@ function chooseRailModule(entry: NavEntry) {
   white-space: normal;
 }
 .app-nav-panel__count {
+  flex: 0 0 auto;
   min-width: 22px;
   padding: 0 6px;
   border-radius: 10px;
@@ -232,17 +253,33 @@ function chooseRailModule(entry: NavEntry) {
   line-height: 18px;
   text-align: center;
 }
-.app-nav-panel__chevron {
+.app-nav-panel__leaf-marker {
   flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  opacity: 0.6;
-  transform: translateY(-2px) rotate(45deg);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
 }
-.app-nav-panel__chevron--open {
-  transform: translateY(2px) rotate(-135deg);
+.app-nav-panel__item--active .app-nav-panel__leaf-marker {
+  opacity: 1;
+}
+/*
+ * One chevron, rotated: collapsed points to the reading end (right in LTR, left in RTL), expanded
+ * points down in both directions. Fixed 16px slot at the row end keeps chevrons aligned at every depth.
+ */
+.app-nav-panel__chevron {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  opacity: 0.65;
+}
+.app-nav-panel[dir='rtl'] .app-nav-panel__chevron {
+  transform: rotate(180deg);
+}
+/* Higher specificity than the RTL rule above: expanded always points down. */
+.app-nav-panel[dir] .app-nav-panel__chevron.app-nav-panel__chevron--open {
+  transform: rotate(90deg);
 }
 .app-nav-panel__list--rail {
   display: flex;
@@ -271,7 +308,7 @@ function chooseRailModule(entry: NavEntry) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .app-nav-panel__chevron {
-    transition: transform 0.15s ease;
+    transition: transform 0.18s ease;
   }
 }
 </style>

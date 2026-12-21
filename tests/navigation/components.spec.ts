@@ -146,6 +146,28 @@ describe('AppNavPanel (expandable tree)', () => {
     expect(wrapper.emitted('expand')).toHaveLength(1);
   });
 
+  it('reports the deepest visible level so the host can size the drawer', async () => {
+    const { wrapper } = await mountPanel({});
+    expect(wrapper.emitted('depth-change')?.at(-1)).toEqual([0]);
+    await wrapper.find('[data-nav-id="loans"]').trigger('click');
+    expect(wrapper.emitted('depth-change')?.at(-1)).toEqual([1]);
+    await wrapper.find('[data-nav-id="loans.reports"]').trigger('click');
+    expect(wrapper.emitted('depth-change')?.at(-1)).toEqual([2]);
+    await wrapper.find('[data-nav-id="loans"]').trigger('click');
+    expect(wrapper.emitted('depth-change')?.at(-1)).toEqual([0]);
+  });
+
+  it('shows an expand chevron only on parents, reflecting the expanded state', async () => {
+    const { wrapper } = await mountPanel({});
+    const loans = () => wrapper.find('[data-nav-id="loans"]');
+    expect(wrapper.find('[data-nav-id="home"] [data-test="nav-chevron"]').exists()).toBe(false);
+    expect(loans().find('[data-test="nav-chevron"]').classes()).not.toContain('app-nav-panel__chevron--open');
+    await loans().trigger('click');
+    expect(loans().attributes('aria-expanded')).toBe('true');
+    expect(loans().find('[data-test="nav-chevron"]').classes()).toContain('app-nav-panel__chevron--open');
+    expect(wrapper.find('[data-nav-id="loans.collateral"] [data-test="nav-chevron"]').exists()).toBe(false);
+  });
+
   it('emits navigate for leaf links (lets a mobile drawer close)', async () => {
     const { wrapper } = await mountPanel({ activeId: 'loans.collateral' });
     await wrapper.find('[data-nav-id="loans.collateral"]').trigger('click');
@@ -228,5 +250,25 @@ describe('shortcut', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k' }));
     expect(open.value).toBe(false);
     wrapper.unmount();
+  });
+
+  it('matches the physical K key on non-Latin layouts and prevents the browser default', async () => {
+    const { isNavSearchShortcut, useCommandPaletteShortcut } = await import('@/navigation');
+    // Persian layout: Ctrl+K reports key «ن» with code KeyK.
+    const persian = new KeyboardEvent('keydown', { key: 'ن', code: 'KeyK', ctrlKey: true, cancelable: true });
+    expect(isNavSearchShortcut(persian)).toBe(true);
+    expect(isNavSearchShortcut(new KeyboardEvent('keydown', { key: 'K', code: 'KeyK', ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(isNavSearchShortcut(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, altKey: true }))).toBe(false);
+    expect(isNavSearchShortcut(new KeyboardEvent('keydown', { key: 'ن', code: 'KeyK' }))).toBe(false);
+
+    const open = ref(false);
+    const { wrapper } = mountWithApp({ setup: () => (useCommandPaletteShortcut(open), () => null) });
+    window.dispatchEvent(persian);
+    expect(open.value).toBe(true);
+    expect(persian.defaultPrevented).toBe(true);
+    wrapper.unmount();
+    // Listener removed on unmount.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true }));
+    expect(open.value).toBe(true);
   });
 });

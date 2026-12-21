@@ -64,9 +64,8 @@ const computedHeaderMenu = computed(() => {
       <IconMenu2 size="20" stroke-width="1.5" />
     </v-btn>
 
-    <!-- SIDEBAR DRAWER (Mobile) -->
+    <!-- SIDEBAR DRAWER (below lg): also in horizontal orientation, where the menubar is hidden on narrow screens -->
     <v-btn
-      v-if="menuOrientation === 'vertical'"
       class="hidden-lg-and-up text-secondary ms-3"
       color="lightsecondary"
       icon
