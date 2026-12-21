@@ -159,6 +159,7 @@ export interface UiMessages {
   backTo: string;
   openSubmenu: string;
   breadcrumb: string;
+  showFullPath: string;
 }
 export type UiMessageKey = keyof UiMessages;
 export type UiMessageOverrides = Partial<UiMessages>;

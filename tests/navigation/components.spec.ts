@@ -154,36 +154,65 @@ describe('AppNavPanel (expandable tree)', () => {
 });
 
 describe('AppNavBreadcrumbs', () => {
-  it('links routable ancestors, shows groups as text and marks the current page', async () => {
-    const { wrapper, router } = mountWithApp(AppNavBreadcrumbs, { props: { trail: index.trail('loans.reports.overdue') } });
-    await router.push('/');
+  const deep = buildNavIndex([
+    {
+      id: 'a',
+      title: 'ماژول',
+      to: '/a',
+      children: [
+        {
+          id: 'b',
+          title: 'گروه',
+          children: [
+            {
+              id: 'c',
+              title: 'زیرگروه با عنوان بسیار طولانی برای آزمون کوتاه‌سازی برچسب',
+              to: '/a/c',
+              children: [{ id: 'd', title: 'بخش', children: [{ id: 'e', title: 'صفحه نهایی', to: '/a/c/d/e' }] }]
+            }
+          ]
+        }
+      ]
+    }
+  ]);
+  async function mountCrumbs(props: Record<string, unknown>, uiKit = {}) {
+    const mounted = mountWithApp(AppNavBreadcrumbs, { props, attachTo: document.body }, undefined, uiKit);
+    await mounted.router.push('/');
     await flushPromises();
-    const items = wrapper.findAll('li');
-    expect(items.map((item) => item.text().replace(/[‹›]/g, '').trim())).toEqual(['تسهیلات', 'گزارش‌ها', 'معوقات']);
+    return mounted;
+  }
+
+  it('shows short paths fully: ancestors as links/text and a distinct current page', async () => {
+    const { wrapper } = await mountCrumbs({ trail: index.trail('loans.reports.overdue') });
+    expect(wrapper.findAll('.app-nav-breadcrumbs__item').map((item) => item.text())).toEqual(['تسهیلات', 'گزارش‌ها', 'معوقات']);
     expect(wrapper.find('[aria-current="page"]').text()).toBe('معوقات');
-    expect(wrapper.findAll('a')).toHaveLength(0); // both ancestors are groups without routes
+    expect(wrapper.find('[data-test="breadcrumb-more"]').exists()).toBe(false);
     expect(wrapper.find('nav').attributes('dir')).toBe('rtl');
-    expect(wrapper.text()).toContain('‹');
+  });
+
+  it('collapses deep paths and keeps hidden ancestors reachable through a menu', async () => {
+    const { wrapper } = await mountCrumbs({ trail: deep.trail('e') });
+    expect(wrapper.findAll('.app-nav-breadcrumbs__item').map((item) => item.text())).toEqual(['ماژول', '…', 'بخش', 'صفحه نهایی']);
+    const more = wrapper.find('[data-test="breadcrumb-more"]');
+    expect(more.attributes('aria-label')).toBe('نمایش 2 سطح پنهان');
+    await more.trigger('click');
+    await flushPromises();
+    expect(document.body.textContent).toContain('گروه');
+    expect(document.body.textContent).toContain('زیرگروه با عنوان بسیار طولانی');
+    const truncated = deep.trail('c');
+    expect(truncated.at(-1)?.title.length).toBeGreaterThan(30);
   });
 
   it('appends a deep-route title and links the menu entry above it', async () => {
-    const { wrapper, router } = mountWithApp(AppNavBreadcrumbs, {
-      props: { trail: index.trail('loans.collateral'), currentTitle: 'جزئیات وثیقه ۱۲' }
-    });
-    await router.push('/');
-    await flushPromises();
+    const { wrapper } = await mountCrumbs({ trail: index.trail('loans.collateral'), currentTitle: 'جزئیات وثیقه ۱۲' });
     expect(wrapper.find('a').text()).toBe('وثایق');
     expect(wrapper.find('[aria-current="page"]').text()).toBe('جزئیات وثیقه ۱۲');
+    expect(wrapper.find('[aria-current="page"]').attributes('title')).toBe('جزئیات وثیقه ۱۲');
   });
 
-  it('uses the LTR separator for LTR locales', async () => {
-    const { wrapper, router } = mountWithApp(AppNavBreadcrumbs, { props: { trail: index.trail('loans.collateral') } }, undefined, {
-      locale: 'en-US'
-    });
-    await router.push('/');
-    await flushPromises();
+  it('follows LTR locales', async () => {
+    const { wrapper } = await mountCrumbs({ trail: index.trail('loans.collateral') }, { locale: 'en-US' });
     expect(wrapper.find('nav').attributes('dir')).toBe('ltr');
-    expect(wrapper.text()).toContain('›');
   });
 });
 

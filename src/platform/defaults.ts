@@ -163,7 +163,8 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     removeFavorite: 'Remove {title} from favorites',
     backTo: 'Back to {title}',
     openSubmenu: 'Open {title}',
-    breadcrumb: 'Breadcrumb'
+    breadcrumb: 'Breadcrumb',
+    showFullPath: 'Show {count} hidden levels'
   },
   'fa-IR': {
     loading: 'لطفا منتظر بمانید',
@@ -324,7 +325,8 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     removeFavorite: 'حذف {title} از علاقه‌مندی‌ها',
     backTo: 'بازگشت به {title}',
     openSubmenu: 'باز کردن {title}',
-    breadcrumb: 'مسیر صفحه'
+    breadcrumb: 'مسیر صفحه',
+    showFullPath: 'نمایش {count} سطح پنهان'
   }
 };
 
