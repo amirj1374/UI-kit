@@ -1,3 +1,4 @@
+import { reportError } from '@/utils/diagnostics';
 import { ref, watch } from 'vue';
 import getAxiosInstance from '@/services/axiosInstance';
 import { useDebounceFn } from '@vueuse/core';
@@ -67,7 +68,7 @@ export function useDataTable<T = any>(options: DataTableOptions) {
       return data;
     } catch (err: any) {
       error.value = err.response?.data?.message || 'Failed to fetch data';
-      console.error('Error fetching data:', err);
+      reportError('Error fetching data:', err);
       throw err;
     } finally {
       loading.value = false;
@@ -103,7 +104,7 @@ export function useDataTable<T = any>(options: DataTableOptions) {
         hasMore.value = false;
       }
     } catch (err) {
-      console.error('Error loading more data:', err);
+      reportError('Error loading more data:', err);
       pagination.value.currentPage -= 1;
       throw err;
     } finally {

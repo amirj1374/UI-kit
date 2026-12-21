@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue';
 import type { Component } from 'vue';
 import { icons } from '@/plugins/mdi-icon';
+import { useUiKit } from '@/platform/uiKit';
 
 export interface CustomAction {
   title: string;
@@ -31,6 +32,7 @@ export interface ActionOptions {
 }
 
 export function useTableActions(options: ActionOptions = {}) {
+  const ui = useUiKit();
   const dialog = ref(false);
   const deleteDialog = ref(false);
   const actionDialog = ref(false);
@@ -136,7 +138,7 @@ export function useTableActions(options: ActionOptions = {}) {
     if (options.downloadLink) {
       Object.keys(options.downloadLink).forEach((key) => {
         actions.push({
-          label: `Download ${key}`,
+          label: ui.t('downloadItem', { name: key }),
           icon: icons.download,
           color: 'success',
           outlined: true,

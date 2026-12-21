@@ -2,8 +2,8 @@
   <div class="description-input">
     <v-textarea
       v-model="internalValue"
-      :label="label"
-      :placeholder="placeholder"
+      :label="label ?? ui.t('description')"
+      :placeholder="placeholder ?? ui.t('descriptionPlaceholder')"
       :rows="rows"
       :maxlength="maxlength"
       :disabled="disabled"
@@ -22,6 +22,9 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useUiKit } from '@/platform/uiKit';
+
+const ui = useUiKit();
 
 interface Props {
   modelValue?: string;
@@ -39,8 +42,9 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
-  label: 'توضیحات',
-  placeholder: 'توضیحات خود را وارد کنید...',
+  // label/placeholder default to the localized `description` messages (see template).
+  label: undefined,
+  placeholder: undefined,
   rows: 4,
   maxlength: 1000,
   disabled: false,

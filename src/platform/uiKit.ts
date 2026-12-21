@@ -1,4 +1,14 @@
-import { computed, inject, shallowReactive, readonly, type App, type ComputedRef, type InjectionKey, type Plugin } from 'vue';
+import {
+  computed,
+  hasInjectionContext,
+  inject,
+  shallowReactive,
+  readonly,
+  type App,
+  type ComputedRef,
+  type InjectionKey,
+  type Plugin
+} from 'vue';
 import { defaultIcons, defaultMessages, defaultThemes } from './defaults';
 import type {
   ResolvedUiDirection,
@@ -120,7 +130,9 @@ export function provideUiKit(app: App, options: UiKitConfig = {}) {
   return context;
 }
 export function useUiKit() {
-  return inject(uiKitKey, fallbackContext);
+  // Composables may also run outside a component setup (e.g. unit tests); inject() would then
+  // warn and return undefined, so fall back to the default context explicitly.
+  return hasInjectionContext() ? inject(uiKitKey, fallbackContext) : fallbackContext;
 }
 export function useUiKitConfig() {
   return useUiKit().config;

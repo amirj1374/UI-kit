@@ -1,5 +1,6 @@
 import { ref, computed, watch } from 'vue';
 import type { Ref } from 'vue';
+import { useUiKit } from '@/platform/uiKit';
 
 export interface SelectionOptions<T extends Record<string, any> = Record<string, any>> {
   multiSelect?: boolean;
@@ -18,6 +19,8 @@ export interface GroupedItems<T extends Record<string, any> = Record<string, any
 }
 
 export function useTableSelection<T extends Record<string, any> = Record<string, any>>(items: Ref<T[]>, options: SelectionOptions<T> = {}) {
+  // Captured during setup so later watcher callbacks still use the host application's locale.
+  const ui = useUiKit();
   const selectedItems = ref([]) as Ref<T[]>;
   const expandedGroups = ref<Set<string | number>>(new Set());
   const groupedItems = ref([] as GroupedItems<T>[]) as Ref<GroupedItems<T>[]>;
@@ -157,7 +160,7 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
 
   // Get group label
   const getGroupLabel = (groupKey: string | number, groupItems: T[]): string => {
-    return `${String(groupKey)} (${groupItems.length} رکورد)`;
+    return ui.t('groupRecordCount', { group: String(groupKey), count: groupItems.length });
   };
 
   // Watch for changes in items and group them if needed

@@ -1,3 +1,4 @@
+import { reportError } from '@/utils/diagnostics';
 import { isRef, unref } from 'vue';
 import type { Header } from '@/types/componentTypes/DataTableTypes';
 import type { AutocompleteItemsSource, EnhancedHeader, TableItem } from './types';
@@ -59,7 +60,7 @@ export const resolveAutocompleteItems = (
     const resolved = unref(source as AutocompleteItemsSource);
     return Array.isArray(resolved) ? resolved : [];
   } catch (error) {
-    console.error('Error resolving autocomplete items for header:', header.key, error);
+    reportError('Error resolving autocomplete items for header:', header.key, error);
     return [];
   }
 };

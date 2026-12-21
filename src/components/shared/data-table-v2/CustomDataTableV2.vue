@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reportError } from '@/utils/diagnostics';
 /**
  * CustomDataTableV2.vue
  *
@@ -43,6 +44,7 @@ import { type Component, type Ref } from 'vue';
 import { computed, inject, isRef, onBeforeUnmount, onMounted, ref, shallowRef, unref, watch } from 'vue';
 import { routerKey } from 'vue-router';
 import { useUiKit } from '../../../platform/uiKit';
+import type { UiMessageKey } from '../../../platform/types';
 import DataTableFilterFields from './components/DataTableFilterFields.vue';
 import { computeActionColumnWidth } from './computeActionColumnWidth';
 const initialized = ref(false);
@@ -376,7 +378,7 @@ const resolveAutocompleteItems = (header: Header, context?: Record<string, any>)
     const resolved = unref(source);
     return Array.isArray(resolved) ? resolved : [];
   } catch (error) {
-    console.error('Error resolving autocomplete items for header:', header.key, error);
+    reportError('Error resolving autocomplete items for header:', header.key, error);
     return [];
   }
 };
@@ -403,7 +405,7 @@ const resolveHeaderDefaultValue = (header: Header, context: Record<string, any>)
 
     return rawDefault;
   } catch (error) {
-    console.error('Error resolving default value for header:', header.key, error);
+    reportError('Error resolving default value for header:', header.key, error);
     return undefined;
   }
 };
@@ -584,6 +586,9 @@ const triggerBlobDownload = (blob: Blob, filename: string) => {
   }
 };
 
+/** The optional `xlsx` dependency is not installed in the host application. */
+class XlsxUnavailableError extends Error {}
+
 const handleExportClientSide = async () => {
   const sourceItems: TableItem[] = (props.items && props.items.length ? props.items : items.value) ?? [];
 
@@ -595,9 +600,12 @@ const handleExportClientSide = async () => {
   try {
     XLSXmod = await import('xlsx');
   } catch (error) {
-    throw new Error('Client-side Excel export requires the optional "xlsx" dependency. Install it with "npm install xlsx".', {
-      cause: error
-    });
+    throw new XlsxUnavailableError(
+      'Client-side Excel export requires the optional "xlsx" dependency. Install it with "npm install xlsx".',
+      {
+        cause: error
+      }
+    );
   }
   const XLSX: any = (XLSXmod as any).default ?? XLSXmod;
 
@@ -797,10 +805,18 @@ const handleExport = async () => {
     // ۴. دانلود فایل
     triggerBlobDownload(blob, props.exportFileName || 'export.xlsx');
   } catch (err) {
-    console.error('Export Error:', err);
+    reportError('Export Error:', err);
+    showExportFailure(ui.t('exportFailed'));
   } finally {
     exportLoading.value = false;
   }
+};
+
+/** Developer detail goes to diagnostics; the user always gets a localized, visible message. */
+const showExportFailure = (message: string) => {
+  error.value = message;
+  snackbarMessage.value = message;
+  snackbar.value = true;
 };
 
 const onExportClick = async () => {
@@ -814,11 +830,8 @@ const onExportClick = async () => {
     try {
       await handleExportClientSide();
     } catch (exportError) {
-      const message = exportError instanceof Error ? exportError.message : 'Client-side export failed.';
-      console.error('Client Export Error:', exportError);
-      error.value = message;
-      snackbarMessage.value = message;
-      snackbar.value = true;
+      reportError('Client Export Error:', exportError);
+      showExportFailure(exportError instanceof XlsxUnavailableError ? ui.t('exportUnavailable') : ui.t('exportFailed'));
     } finally {
       exportLoading.value = false;
     }
@@ -859,17 +872,17 @@ const cleanFilterModel = computed(() => {
 });
 
 // Label map for Java-style filter operators (for UI only)
-const FILTER_OPERATOR_LABELS: Record<FilterOperator, string> = {
-  equals: 'برابر با',
-  notEquals: 'مخالف با',
-  contains: 'شامل',
-  doesNotContain: 'شامل نباشد',
-  in: 'یکی از',
-  specified: 'خالی / غیر خالی',
-  greaterThan: 'بزرگتر از',
-  lessThan: 'کوچکتر از',
-  greaterThanOrEqual: 'بزرگتر یا مساوی',
-  lessThanOrEqual: 'کوچکتر یا مساوی'
+const FILTER_OPERATOR_LABEL_KEYS: Record<FilterOperator, UiMessageKey> = {
+  equals: 'filterEquals',
+  notEquals: 'filterNotEquals',
+  contains: 'filterContains',
+  doesNotContain: 'filterDoesNotContain',
+  in: 'filterIn',
+  specified: 'filterSpecified',
+  greaterThan: 'filterGreaterThan',
+  lessThan: 'filterLessThan',
+  greaterThanOrEqual: 'filterGreaterThanOrEqual',
+  lessThanOrEqual: 'filterLessThanOrEqual'
 };
 
 const getHeaderFilterOperators = (header: Header): Array<{ value: FilterOperator; label: string }> => {
@@ -877,7 +890,7 @@ const getHeaderFilterOperators = (header: Header): Array<{ value: FilterOperator
   const effective: FilterOperator[] = configured && configured.length > 0 ? configured : (['equals', 'contains', 'in'] as FilterOperator[]);
   return effective.map((op) => ({
     value: op,
-    label: FILTER_OPERATOR_LABELS[op] || op
+    label: FILTER_OPERATOR_LABEL_KEYS[op] ? ui.t(FILTER_OPERATOR_LABEL_KEYS[op]) : op
   }));
 };
 
@@ -1028,7 +1041,7 @@ const fetchData = async (queryParams?: Record<string, unknown>) => {
           try {
             newItem[header.key] = DateConverter.toShamsi(newItem[header.key]);
           } catch (e) {
-            console.error(`Date convert error: ${header.key}`, e);
+            reportError(`Date convert error: ${header.key}`, e);
           }
         }
       });
@@ -1073,7 +1086,7 @@ const fetchData = async (queryParams?: Record<string, unknown>) => {
       error.value = ui.t('unexpectedError');
     }
 
-    console.error(err);
+    reportError(err);
   } finally {
     if (componentActive && requestId === latestRequestId) {
       loading.value = false;
@@ -1211,7 +1224,7 @@ const loadMore = async () => {
           try {
             newItem[header.key] = DateConverter.toShamsi(newItem[header.key]);
           } catch (error) {
-            console.error(`Error converting date for field ${header.key}:`, error);
+            reportError(`Error converting date for field ${header.key}:`, error);
           }
         }
       });
@@ -1232,7 +1245,7 @@ const loadMore = async () => {
       }
     }
   } catch (err) {
-    console.error('Error loading more items:', err);
+    reportError('Error loading more items:', err);
     currentPage.value--; // Revert page number on error
   } finally {
     isLoadingMore.value = false;
@@ -1325,7 +1338,7 @@ const openDialog = (item?: any) => {
         }
       });
     } catch (e) {
-      console.error('Error normalizing date fields for edit form:', e);
+      reportError('Error normalizing date fields for edit form:', e);
     }
   }
 };
@@ -1353,11 +1366,11 @@ const deleteGroupItems = async () => {
     clearSelection();
     await fetchData();
 
-    snackbarMessage.value = `✅ ${selectedIds.length} آیتم با موفقیت حذف شد`;
+    snackbarMessage.value = ui.t('itemsDeleted', { count: selectedIds.length });
     snackbar.value = true;
   } catch (err) {
-    console.error('خطا در حذف گروهی اطلاعات', err);
-    snackbarMessage.value = '❌ خطا در حذف گروهی اطلاعات!';
+    reportError('Bulk delete failed:', err);
+    snackbarMessage.value = ui.t('bulkDeleteFailed');
     snackbar.value = true;
   }
 };
@@ -1411,7 +1424,7 @@ const saveItem = async () => {
             }
           }
         } catch (error) {
-          console.error(`Error converting date for field ${header.key}:`, error);
+          reportError(`Error converting date for field ${header.key}:`, error);
         }
       }
 
@@ -1504,10 +1517,10 @@ const saveItem = async () => {
 
     if (isEditing.value) {
       await api.update(dataToSave);
-      snackbarMessage.value = '✅ آیتم با موفقیت بروزرسانی شد!';
+      snackbarMessage.value = ui.t('itemUpdated');
     } else {
       const response = await api.create(dataToSave);
-      snackbarMessage.value = '✅ آیتم با موفقیت ایجاد شد!';
+      snackbarMessage.value = ui.t('itemCreated');
       if (response.data) items.value.push(response.data);
     }
 
@@ -1515,8 +1528,8 @@ const saveItem = async () => {
     dialog.value = false;
     await fetchData();
   } catch (err) {
-    console.error('خطا در ذخیره اطلاعات', err);
-    snackbarMessage.value = '❌ خطا در ذخیره اطلاعات!';
+    reportError('Save failed:', err);
+    snackbarMessage.value = ui.t('saveFailed');
     snackbar.value = true;
   }
 };
@@ -1531,8 +1544,8 @@ const deleteItem = async (id: string) => {
     items.value = items.value.filter((item) => String(getUniqueValue(item)) !== String(id));
     await fetchData();
   } catch (err) {
-    console.error('خطا در حذف اطلاعات', err);
-    snackbarMessage.value = '❌ خطا در حذف اطلاعات!';
+    reportError('Delete failed:', err);
+    snackbarMessage.value = ui.t('deleteFailed');
     snackbar.value = true;
   }
 };
@@ -1558,14 +1571,14 @@ const goToRoute = async (key: string, item?: any) => {
   });
 
   if (missingParams.length > 0) {
-    snackbarMessage.value = ` خطا : ${missingParams.join(' , ')}  در خروجی نیست  `;
+    snackbarMessage.value = ui.t('missingDownloadParams', { params: missingParams.join(', ') });
     snackbar.value = true;
     return;
   }
 
   if (!router) {
-    console.error('CustomDataTableV2: route actions require vue-router to be installed in the host application.');
-    snackbarMessage.value = 'Navigation failed. Please try again.';
+    reportError('CustomDataTableV2: route actions require vue-router to be installed in the host application.');
+    snackbarMessage.value = ui.t('navigationFailed');
     snackbar.value = true;
     return;
   }
@@ -1573,9 +1586,9 @@ const goToRoute = async (key: string, item?: any) => {
   try {
     await router.push(routePath);
   } catch (navigationError) {
-    console.error('Router navigation failed:', navigationError);
-    error.value = 'Navigation failed. Please try again.';
-    snackbarMessage.value = 'Navigation failed. Please try again.';
+    reportError('Router navigation failed:', navigationError);
+    error.value = ui.t('navigationFailed');
+    snackbarMessage.value = ui.t('navigationFailed');
     snackbar.value = true;
   }
 };
@@ -1591,7 +1604,7 @@ const download = async (key: string | number, item: TableItem) => {
   const url = item[fileKey];
 
   if (!url || typeof url !== 'string') {
-    snackbarMessage.value = `❌ لینک فایل یافت نشد.`;
+    snackbarMessage.value = ui.t('fileLinkNotFound');
     snackbar.value = true;
     return;
   }
@@ -1617,17 +1630,11 @@ const download = async (key: string | number, item: TableItem) => {
     const contentType = response.headers.get('content-type');
     const contentLength = response.headers.get('content-length');
 
-    console.log('Response headers:', {
-      contentType,
-      contentLength,
-      url: fileUrlString
-    });
-
     // If content-type is XML, it's likely an error response
     if (contentType && contentType.includes('xml')) {
       const errorText = await response.text();
-      console.error('Server returned XML error:', errorText);
-      snackbarMessage.value = `❌ خطای سرور: فایل در دسترس نیست`;
+      reportError('Server returned XML error:', errorText);
+      snackbarMessage.value = `${ui.t('serverError')}: ${ui.t('fileUnavailable')}`;
       snackbar.value = true;
       return;
     }
@@ -1635,9 +1642,8 @@ const download = async (key: string | number, item: TableItem) => {
     // If content-length is very small, it might be an error
     if (contentLength && parseInt(contentLength) < 1000) {
       const responseText = await response.text();
-      console.log('Small response:', responseText);
       if (responseText.includes('error') || responseText.includes('Error')) {
-        snackbarMessage.value = `❌ خطای سرور: فایل در دسترس نیست`;
+        snackbarMessage.value = `${ui.t('serverError')}: ${ui.t('fileUnavailable')}`;
         snackbar.value = true;
         return;
       }
@@ -1647,10 +1653,10 @@ const download = async (key: string | number, item: TableItem) => {
     const filename = fileUrlString.split('/').pop() || 'download';
     triggerBlobDownload(blob, filename);
 
-    snackbarMessage.value = `✅ دانلود شروع شد`;
+    snackbarMessage.value = ui.t('downloadStarted');
     snackbar.value = true;
   } catch (error) {
-    console.error('Download error:', error);
+    reportError('Download error:', error);
 
     // Method 2: Try with axios instance (includes auth headers)
     try {
@@ -1663,21 +1669,14 @@ const download = async (key: string | number, item: TableItem) => {
 
       // Check response type
       const contentType = axiosResponse.headers['content-type'];
-      const contentLength = axiosResponse.headers['content-length'];
-
-      console.log('Axios response headers:', {
-        contentType,
-        contentLength,
-        url: fileUrlString
-      });
 
       // If it's XML, convert to text to see the error
       if (typeof contentType === 'string' && contentType.includes('xml')) {
         const textResponse = await componentAxiosInstance.get(fileUrlString, {
           responseType: 'text'
         });
-        console.error('Server returned XML error:', textResponse.data);
-        snackbarMessage.value = `❌ خطای سرور: فایل در دسترس نیست`;
+        reportError('Server returned XML error:', textResponse.data);
+        snackbarMessage.value = `${ui.t('serverError')}: ${ui.t('fileUnavailable')}`;
         snackbar.value = true;
         return;
       }
@@ -1686,10 +1685,10 @@ const download = async (key: string | number, item: TableItem) => {
       const filename = fileUrlString.split('/').pop() || 'download';
       triggerBlobDownload(blob, filename);
 
-      snackbarMessage.value = `✅ دانلود شروع شد`;
+      snackbarMessage.value = ui.t('downloadStarted');
       snackbar.value = true;
     } catch (axiosError: any) {
-      console.error('Axios download error:', axiosError);
+      reportError('Axios download error:', axiosError);
 
       // Try to get the error response as text
       if (axiosError.response) {
@@ -1697,13 +1696,13 @@ const download = async (key: string | number, item: TableItem) => {
           const errorText = await componentAxiosInstance.get(fileUrlString, {
             responseType: 'text'
           });
-          console.error('Server error response:', errorText.data);
+          reportError('Server error response:', errorText.data);
         } catch (textError) {
-          console.error('Could not get error text:', textError);
+          reportError('Could not get error text:', textError);
         }
       }
 
-      snackbarMessage.value = `❌ خطا در دانلود فایل`;
+      snackbarMessage.value = ui.t('downloadFailed');
       snackbar.value = true;
     }
   }
@@ -1822,14 +1821,13 @@ const getTranslatedValue = (value: any, column: any, item: any) => {
 
 const translateValue = (value: string) => {
   // Example translation mapping
-  const translations: Record<string, string> = {
-    ACTIVE: 'فعال',
-    INACTIVE: 'غیرفعال',
-    PENDING: 'در انتظار',
-    COMPLETED: 'تکمیل شده'
-    // Add more translations as needed
+  const translations: Record<string, UiMessageKey> = {
+    ACTIVE: 'statusActive',
+    INACTIVE: 'statusInactive',
+    PENDING: 'statusPending',
+    COMPLETED: 'statusCompleted'
   };
-  return translations[value] || value;
+  return Object.hasOwn(translations, value) ? ui.t(translations[value]) : value;
 };
 
 /**
@@ -1890,10 +1888,10 @@ const openTextPreview = (text: any, columnTitle: string, item: any) => {
 const copyToClipboard = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text);
-    snackbarMessage.value = '✅ متن با موفقیت کپی شد!';
+    snackbarMessage.value = ui.t('textCopied');
     snackbar.value = true;
   } catch (err) {
-    console.error('Failed to copy text:', err);
+    reportError('Failed to copy text:', err);
     // Fallback for older browsers
     try {
       const textArea = document.createElement('textarea');
@@ -1904,10 +1902,10 @@ const copyToClipboard = async (text: string) => {
       textArea.select();
       document.execCommand('copy');
       document.body.removeChild(textArea);
-      snackbarMessage.value = '✅ متن با موفقیت کپی شد!';
+      snackbarMessage.value = ui.t('textCopied');
       snackbar.value = true;
     } catch {
-      snackbarMessage.value = '❌ خطا در کپی کردن متن!';
+      snackbarMessage.value = ui.t('copyFailed');
       snackbar.value = true;
     }
   }
@@ -1924,8 +1922,8 @@ const copyCompleteRecord = async () => {
     const recordText = JSON.stringify(previewItem.value, null, 2);
     await copyToClipboard(recordText);
   } catch (err) {
-    console.error('Failed to copy record:', err);
-    snackbarMessage.value = '❌ خطا در کپی کردن رکورد!';
+    reportError('Failed to copy record:', err);
+    snackbarMessage.value = ui.t('recordCopyFailed');
     snackbar.value = true;
   }
 };
@@ -2206,7 +2204,7 @@ watch(
     class="data-table-container"
     v-bind="$attrs"
     role="region"
-    :aria-label="props.title || 'Data table'"
+    :aria-label="props.title || ui.t('dataTable')"
     :aria-busy="loading || isLoadingMore"
     :aria-live="loading || isLoadingMore ? 'polite' : 'off'"
     @scroll.passive="handleScroll"
@@ -2242,7 +2240,7 @@ watch(
                 @keydown.enter.prevent="toggleGroup(group.groupKey)"
                 @keydown.space.prevent="toggleGroup(group.groupKey)"
                 :aria-expanded="group.isExpanded ? 'true' : 'false'"
-                :aria-label="`${group.isExpanded ? 'Collapse' : 'Expand'} group ${group.groupLabel}`"
+                :aria-label="ui.t(group.isExpanded ? 'collapseGroup' : 'expandGroup', { group: group.groupLabel })"
                 :aria-controls="`group-panel-${group.groupKey}`"
                 :id="`group-header-${group.groupKey}`"
                 :class="{ expanded: group.isExpanded }"
@@ -2283,7 +2281,7 @@ watch(
                         :indeterminate="selectedCount > 0 && selectedCount < items.length"
                         hide-details
                         density="compact"
-                        aria-label="Select all rows"
+                        :aria-label="ui.t('selectAllRows')"
                       />
                     </template>
                     <template v-slot:item="{ item, columns, index }">
@@ -2321,7 +2319,7 @@ watch(
                               :disabled="!props.selectable"
                               hide-details
                               density="compact"
-                              :aria-label="`Select row ${getUniqueValue(item)}`"
+                              :aria-label="ui.t('selectRow', { id: getUniqueValue(item) })"
                             />
                             <v-checkbox
                               v-else
@@ -2330,12 +2328,12 @@ watch(
                               :disabled="!props.selectable"
                               hide-details
                               density="compact"
-                              :aria-label="`Select row ${getUniqueValue(item)}`"
+                              :aria-label="ui.t('selectRow', { id: getUniqueValue(item) })"
                             />
                           </template>
                           <template v-if="column.key === 'actions' && hasAnyActions">
                             <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" class="mr-2" @click="openDialog(item)">
-                              ویرایش ✏️
+                              {{ ui.t('edit') }}
                             </v-btn>
                             <v-btn
                               v-if="props.actions?.includes('delete')"
@@ -2343,7 +2341,7 @@ watch(
                               size="small"
                               class="mr-2"
                               @click="openDeleteDialog(item)"
-                              >حذف ❌
+                              >{{ ui.t('delete') }}
                             </v-btn>
                             <v-btn
                               v-if="props.actions?.includes('view')"
@@ -2351,7 +2349,7 @@ watch(
                               size="small"
                               class="mr-2"
                               @click="goToRoute('view', item)"
-                              >🔍 نمایش
+                              >{{ ui.t('view') }}
                             </v-btn>
                             <template v-for="(routePath, routeKey) in getRoutesForItem(item)" :key="routeKey">
                               <v-btn color="indigo" size="small" class="mr-2" @click="goToRoute(routeKey, item)">
@@ -2480,7 +2478,7 @@ watch(
                                   )
                                 "
                                 style="min-width: 24px; width: 24px; height: 24px"
-                                :aria-label="`Copy ${(column.title || column.key || 'cell') as string}`"
+                                :aria-label="ui.t('copyField', { field: (column.title || column.key || '') as string })"
                               >
                                 <IconCopy :size="16" />
                               </v-btn>
@@ -2522,7 +2520,7 @@ watch(
               v-if="props.selectable && !props.bulkMode"
               :model-value="isSelected(item)"
               density="compact"
-              :aria-label="`Select row ${getUniqueValue(item)}`"
+              :aria-label="ui.t('selectRow', { id: getUniqueValue(item) })"
               @click.stop
               @update:model-value="toggleSelection(item)"
             />
@@ -2532,7 +2530,7 @@ watch(
               :value="getUniqueValue(item)"
               density="compact"
               hide-details
-              :aria-label="`Select row ${getUniqueValue(item)}`"
+              :aria-label="ui.t('selectRow', { id: getUniqueValue(item) })"
               @click.stop="selectSingleItem(item)"
             />
           </div>
@@ -2652,7 +2650,7 @@ watch(
             :indeterminate="selectedCount > 0 && selectedCount < items.length"
             hide-details
             density="compact"
-            aria-label="Select all rows"
+            :aria-label="ui.t('selectAllRows')"
           />
         </template>
         <template v-slot:item="{ item, columns, index }">
@@ -2685,7 +2683,7 @@ watch(
                   :disabled="!props.selectable"
                   hide-details
                   density="compact"
-                  :aria-label="`Select row ${getUniqueValue(item)}`"
+                  :aria-label="ui.t('selectRow', { id: getUniqueValue(item) })"
                 />
                 <v-checkbox
                   v-else
@@ -2694,18 +2692,18 @@ watch(
                   :disabled="!props.selectable"
                   hide-details
                   density="compact"
-                  :aria-label="`Select row ${getUniqueValue(item)}`"
+                  :aria-label="ui.t('selectRow', { id: getUniqueValue(item) })"
                 />
               </template>
               <template v-if="column.key === 'actions' && hasAnyActions">
                 <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" class="mr-2" @click="openDialog(item)">
-                  ویرایش ✏️
+                  {{ ui.t('edit') }}
                 </v-btn>
                 <v-btn v-if="props.actions?.includes('delete')" color="red" size="small" class="mr-2" @click="openDeleteDialog(item)"
-                  >حذف ❌
+                  >{{ ui.t('delete') }}
                 </v-btn>
                 <v-btn v-if="props.actions?.includes('view')" color="purple" size="small" class="mr-2" @click="goToRoute('view', item)"
-                  >🔍 نمایش
+                  >{{ ui.t('view') }}
                 </v-btn>
                 <template v-for="(routePath, routeKey) in getRoutesForItem(item)" :key="routeKey">
                   <v-btn color="indigo" size="small" class="mr-2" @click="goToRoute(routeKey, item)">
@@ -2820,7 +2818,7 @@ watch(
                       )
                     "
                     style="min-width: 24px; width: 24px; height: 24px"
-                    :aria-label="`Copy ${(column.title || column.key || 'cell') as string}`"
+                    :aria-label="ui.t('copyField', { field: (column.title || column.key || '') as string })"
                   >
                     <IconCopy :size="16" />
                   </v-btn>
@@ -2849,7 +2847,7 @@ watch(
     </div>
   </div>
 
-  <v-dialog v-model="dialog" max-width="1400" aria-label="Create or edit row">
+  <v-dialog v-model="dialog" max-width="1400" :aria-label="ui.t('rowEditorDialog')">
     <v-card>
       <v-card-title>{{ isEditing ? ui.t('editTitle') : ui.t('createTitle') }}</v-card-title>
       <v-card-text>
@@ -2938,7 +2936,7 @@ watch(
     </v-card>
   </v-dialog>
 
-  <v-dialog v-model="deleteDialog" max-width="400" aria-label="Delete row confirmation">
+  <v-dialog v-model="deleteDialog" max-width="400" :aria-label="ui.t('deleteRowDialog')">
     <v-card>
       <v-card-title>{{ ui.t('deleteItemTitle') }}</v-card-title>
       <v-card-text>{{ ui.t('deleteItemDescription') }}</v-card-text>
@@ -2950,7 +2948,7 @@ watch(
   </v-dialog>
 
   <!-- Group Delete Confirmation Dialog -->
-  <v-dialog v-model="groupDeleteDialog" max-width="500" aria-label="Bulk delete confirmation">
+  <v-dialog v-model="groupDeleteDialog" max-width="500" :aria-label="ui.t('bulkDeleteDialog')">
     <v-card>
       <v-card-title class="text-h6">
         <v-icon color="red" class="me-2">🗑️</v-icon>

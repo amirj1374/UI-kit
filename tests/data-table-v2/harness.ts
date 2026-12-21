@@ -6,6 +6,8 @@ import { nextTick, type Component } from 'vue';
 import { vi, type Mock } from 'vitest';
 import CustomDataTableV2 from '@/components/shared/data-table-v2/CustomDataTableV2.vue';
 import type { Header, TableItem } from '@/types/componentTypes/DataTableTypes';
+import { UiKitPlugin } from '@/platform/uiKit';
+import type { UiKitConfig } from '@/platform/types';
 
 export interface AxiosMock {
   get: Mock;
@@ -49,6 +51,8 @@ export interface MountDataTableOptions {
   routes?: RouteRecordRaw[];
   axios?: AxiosMock;
   attachTo?: Element | string;
+  /** Optional UI Kit configuration (e.g. `{ locale: 'en-US' }`); omitted = default fa-IR context. */
+  uiKit?: UiKitConfig;
 }
 
 export async function mountDataTable(options: MountDataTableOptions = {}): Promise<{
@@ -74,7 +78,9 @@ export async function mountDataTable(options: MountDataTableOptions = {}): Promi
       ...options.props
     },
     slots: options.slots,
-    global: { plugins: [createPinia(), router, vuetify] }
+    global: {
+      plugins: options.uiKit ? [createPinia(), router, vuetify, [UiKitPlugin, options.uiKit]] : [createPinia(), router, vuetify]
+    }
   });
   await nextTick();
   return { wrapper, router, axios };

@@ -79,7 +79,7 @@ describe('CustomDataTableV2 routing and extension points', () => {
     vi.spyOn(router, 'push').mockRejectedValueOnce(new Error('navigation failed'));
     await findActionButton(wrapper, 'DETAILS')!.trigger('click');
     await flushTable();
-    expect(wrapper.find('[role="alert"]').text()).toContain('Navigation failed');
+    expect(wrapper.find('[role="alert"]').text()).toContain('انتقال به صفحه ناموفق بود');
   });
 
   it('does not invoke disabled custom actions', async () => {

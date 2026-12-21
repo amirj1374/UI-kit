@@ -1,3 +1,4 @@
+import { reportError } from '@/utils/diagnostics';
 /**
  * App Bootstrap Manager
  *
@@ -78,7 +79,6 @@ export class AppBootstrap {
   async bootstrap(): Promise<void> {
     try {
       this.onBootstrapStart?.();
-      console.log('🚀 Bootstrap starting with authMode:', this.authMode);
 
       // Step 1: Initialize authentication
       await this.initializeAuth();
@@ -96,9 +96,8 @@ export class AppBootstrap {
       this.mountApp();
 
       this.onBootstrapComplete?.();
-      console.log('✅ Bootstrap completed successfully');
     } catch (error) {
-      console.error('❌ Bootstrap error:', error);
+      reportError('❌ Bootstrap error:', error);
       this.onBootstrapError?.(error);
       throw error;
     }

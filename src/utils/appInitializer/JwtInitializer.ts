@@ -1,3 +1,4 @@
+import { reportWarning } from '@/utils/diagnostics';
 /**
  * JWT authentication mode initializer
  */
@@ -33,8 +34,6 @@ export class JwtInitializer extends AuthModeInitializer {
 
   async initialize(): Promise<void> {
     try {
-      console.log('🔐 Initializing JWT authentication...');
-
       const response = await this.jwtConfig.getUserInfo();
 
       if (response?.data) {
@@ -44,7 +43,6 @@ export class JwtInitializer extends AuthModeInitializer {
           this.jwtConfig.setUserInStorage(response.data);
         }
 
-        console.log('✅ JWT authentication initialized successfully');
         this.handleSuccess();
       } else {
         throw new Error('No user data received from getUserInfo');
@@ -52,14 +50,13 @@ export class JwtInitializer extends AuthModeInitializer {
     } catch (error: any) {
       // Don't throw on 401 errors (user not authenticated yet)
       if (error?.response?.status === 401) {
-        console.log('ℹ️ User not authenticated (401), continuing...');
         this.handleSuccess();
         return;
       }
 
       // Log other errors but don't fail initialization
       if (error?.response?.status !== 401) {
-        console.warn('⚠️ getUserInfo API call failed:', error?.message ?? error);
+        reportWarning('⚠️ getUserInfo API call failed:', error?.message ?? error);
       }
 
       this.handleError(error);

@@ -9,35 +9,71 @@
       <div class="pdf-viewer-controls">
         <!-- Zoom Controls -->
         <div class="zoom-controls" v-if="showZoomControls">
-          <v-btn size="small" variant="text" @click="zoomOut" :disabled="zoom <= minZoom" title="Zoom Out">
+          <v-btn
+            size="small"
+            variant="text"
+            @click="zoomOut"
+            :disabled="zoom <= minZoom"
+            :title="ui.t('zoomOut')"
+            :aria-label="ui.t('zoomOut')"
+          >
             <IconMinus size="16" color="white" />
           </v-btn>
           <span class="zoom-level">{{ Math.round(zoom * 100) }}%</span>
-          <v-btn size="small" variant="text" @click="zoomIn" :disabled="zoom >= maxZoom" title="Zoom In">
+          <v-btn
+            size="small"
+            variant="text"
+            @click="zoomIn"
+            :disabled="zoom >= maxZoom"
+            :title="ui.t('zoomIn')"
+            :aria-label="ui.t('zoomIn')"
+          >
             <IconPlus size="16" color="white" />
           </v-btn>
-          <v-btn size="small" variant="text" @click="resetZoom" title="Reset Zoom">
+          <v-btn size="small" variant="text" @click="resetZoom" :title="ui.t('resetZoom')" :aria-label="ui.t('resetZoom')">
             <IconRefresh size="16" color="white" />
           </v-btn>
         </div>
 
         <!-- Navigation Controls -->
         <div class="navigation-controls" v-if="showNavigationControls">
-          <v-btn size="small" variant="text" @click="previousPage" :disabled="currentPage <= 1" title="Previous Page">
+          <v-btn
+            size="small"
+            variant="text"
+            @click="previousPage"
+            :disabled="currentPage <= 1"
+            :title="ui.t('previousPage')"
+            :aria-label="ui.t('previousPage')"
+          >
             <IconChevronLeft size="16" color="white" />
           </v-btn>
           <span class="page-info"> {{ currentPage }} / {{ totalPages }} </span>
-          <v-btn size="small" variant="text" @click="nextPage" :disabled="currentPage >= totalPages" title="Next Page">
+          <v-btn
+            size="small"
+            variant="text"
+            @click="nextPage"
+            :disabled="currentPage >= totalPages"
+            :title="ui.t('nextPage')"
+            :aria-label="ui.t('nextPage')"
+          >
             <IconChevronRight size="16" color="white" />
           </v-btn>
         </div>
 
         <!-- Action Controls -->
         <div class="action-controls">
-          <v-btn v-if="showDownload" size="small" variant="text" @click="downloadPdf" :loading="downloading" title="Download PDF">
+          <v-btn
+            v-if="showDownload"
+            size="small"
+            variant="text"
+            @click="downloadPdf"
+            :loading="downloading"
+            :title="ui.t('download')"
+            :aria-label="ui.t('download')"
+          >
             <IconDownload size="16" color="white" />
           </v-btn>
-          <v-btn v-if="showPrint" size="small" variant="text" @click="printPdf" title="Print PDF">
+          <v-btn v-if="showPrint" size="small" variant="text" @click="printPdf" :title="ui.t('print')" :aria-label="ui.t('print')">
             <IconPrinter size="16" color="white" />
           </v-btn>
           <v-btn
@@ -45,12 +81,13 @@
             size="small"
             variant="text"
             @click="toggleFullscreen"
-            :title="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'"
+            :title="isFullscreen ? ui.t('exitFullscreen') : ui.t('fullscreen')"
+            :aria-label="isFullscreen ? ui.t('exitFullscreen') : ui.t('fullscreen')"
           >
             <IconMaximize v-if="!isFullscreen" size="16" color="white" />
             <IconMinimize v-else size="16" color="white" />
           </v-btn>
-          <v-btn v-if="showClose" size="small" variant="text" @click="$emit('close')" title="Close">
+          <v-btn v-if="showClose" size="small" variant="text" @click="$emit('close')" :title="ui.t('close')" :aria-label="ui.t('close')">
             <IconX size="16" color="white" />
           </v-btn>
         </div>
@@ -62,34 +99,41 @@
       <!-- Loading State -->
       <div v-if="loading" class="pdf-loading">
         <v-progress-circular indeterminate color="primary" size="64" />
-        <p>{{ loadingText || 'Loading PDF...' }}</p>
+        <p>{{ loadingText || ui.t('pdfLoading') }}</p>
       </div>
 
       <!-- Error State -->
       <div v-else-if="error" class="pdf-error">
         <IconFileText size="64" color="error" />
-        <h3>{{ errorTitle || 'Error Loading PDF' }}</h3>
+        <h3>{{ errorTitle || ui.t('pdfLoadErrorTitle') }}</h3>
         <p>{{ error }}</p>
-        <v-btn color="primary" @click="loadPdf" :loading="loading"> Retry </v-btn>
+        <v-btn color="primary" @click="loadPdf" :loading="loading">{{ ui.t('retry') }}</v-btn>
       </div>
 
       <!-- PDF Display -->
       <div v-else class="pdf-display">
-        <iframe v-if="pdfUrl" :src="pdfUrl" :style="iframeStyle" @load="onPdfLoad" @error="onPdfError" :title="title || 'PDF Document'" />
+        <iframe
+          v-if="pdfUrl"
+          :src="pdfUrl"
+          :style="iframeStyle"
+          @load="onPdfLoad"
+          @error="onPdfError"
+          :title="title || ui.t('pdfDocument')"
+        />
 
         <!-- Fallback for browsers that don't support PDF -->
         <div v-else class="pdf-fallback">
           <IconFileText size="64" color="grey" />
-          <h3>PDF Preview Not Available</h3>
-          <p>Your browser does not support PDF preview.</p>
-          <v-btn color="primary" @click="downloadPdf" :loading="downloading"> Download PDF </v-btn>
+          <h3>{{ ui.t('pdfPreviewUnavailable') }}</h3>
+          <p>{{ ui.t('pdfPreviewUnsupported') }}</p>
+          <v-btn color="primary" @click="downloadPdf" :loading="downloading">{{ ui.t('download') }}</v-btn>
         </div>
       </div>
     </div>
 
     <!-- Footer with page info -->
     <div class="pdf-viewer-footer" v-if="showFooter">
-      <div class="page-info">Page {{ currentPage }} of {{ totalPages }}</div>
+      <div class="page-info">{{ ui.t('pageOf', { page: currentPage, total: totalPages }) }}</div>
       <div class="file-info" v-if="fileSize">
         {{ formatFileSize(fileSize) }}
       </div>
@@ -98,6 +142,8 @@
 </template>
 
 <script lang="ts" setup>
+import { reportError } from '@/utils/diagnostics';
+import { useUiKit } from '@/platform/uiKit';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import {
   IconMinus,
@@ -136,6 +182,8 @@ interface Props {
   autoLoad?: boolean;
   downloadFileName?: string;
 }
+
+const ui = useUiKit();
 
 const props = withDefaults(defineProps<Props>(), {
   showHeader: true,
@@ -215,7 +263,8 @@ const loadPdf = async () => {
     // In a real implementation, you might want to fetch and validate the PDF
     loading.value = false;
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Failed to load PDF';
+    reportError('PDF load failed:', err);
+    error.value = ui.t('pdfLoadFailed');
     loading.value = false;
     emit('error', error.value);
   }
@@ -230,7 +279,7 @@ const onPdfLoad = () => {
 };
 
 const onPdfError = () => {
-  error.value = 'Failed to load PDF document';
+  error.value = ui.t('pdfLoadFailed');
   loading.value = false;
   emit('error', error.value);
 };
@@ -288,7 +337,7 @@ const downloadPdf = async () => {
     window.URL.revokeObjectURL(url);
     emit('download', props.src);
   } catch (err) {
-    console.error('Download failed:', err);
+    reportError('Download failed:', err);
     // Fallback: open in new tab
     window.open(props.src, '_blank');
   } finally {

@@ -6,6 +6,9 @@ import NavItem from './NavItem/NavItem.vue';
 import type { MenuItem } from '@/types/components/layout/menu';
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar';
 import { useDisplay } from 'vuetify';
+import { useUiKit } from '../../platform/uiKit';
+
+const ui = useUiKit();
 
 const props = defineProps<{
   sidebarItems: MenuItem[];
@@ -41,7 +44,7 @@ const sidebarMenu = computed(() => {
 <template>
   <v-navigation-drawer
     location="right"
-    aria-label="Main navigation"
+    :aria-label="ui.t('mainNavigation')"
     :model-value="sidebarDrawer"
     @update:modelValue="emit('update:sidebarDrawer', $event)"
     elevation="0"

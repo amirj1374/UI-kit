@@ -14,7 +14,9 @@ describe('CustomDataTableV2 missing XLSX behavior', () => {
     const exportButton = findActionButton(wrapper, 'گزارش کلی')!;
     await exportButton.trigger('click');
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true));
-    expect(wrapper.find('[role="alert"]').text()).toContain('optional "xlsx" dependency');
+    // Users get a localized message; the developer detail goes to diagnostics only.
+    expect(wrapper.find('[role="alert"]').text()).toContain('خروجی اکسل در این برنامه در دسترس نیست');
+    expect(wrapper.find('[role="alert"]').text()).not.toContain('xlsx');
     expect(click).not.toHaveBeenCalled();
     expect(exportButton.attributes('disabled')).toBeUndefined();
   });

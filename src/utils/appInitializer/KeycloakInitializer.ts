@@ -33,11 +33,8 @@ export class KeycloakInitializer extends AuthModeInitializer {
 
   async initialize(): Promise<void> {
     try {
-      console.log('🔐 Initializing Keycloak authentication...');
-
       setupKeycloak(this.app, this.keycloakOptions);
 
-      console.log('✅ Keycloak initialized successfully');
       this.handleSuccess();
     } catch (error) {
       this.handleError(error);

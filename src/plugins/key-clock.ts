@@ -1,3 +1,4 @@
+import { reportError, reportInfo } from '@/utils/diagnostics';
 /**
  * Keycloak Plugin Configuration
  *
@@ -103,7 +104,7 @@ export function setupKeycloak(app: App, options: KeycloakPluginOptions) {
       callbacks.onAuthLogout ||
       (() => {
         if (init.enableLogging) {
-          console.log('User logged out from Keycloak');
+          reportInfo('User logged out from Keycloak');
         }
       }),
     onReady: (keycloakInstance: any) => {
@@ -111,7 +112,7 @@ export function setupKeycloak(app: App, options: KeycloakPluginOptions) {
       if (exposeGlobally) {
         (window as any).$keycloak = keycloakInstance;
         if (init.enableLogging) {
-          console.log('Keycloak ready, instance exposed globally');
+          reportInfo('Keycloak ready, instance exposed globally');
         }
       }
       // Call user-provided callback
@@ -119,7 +120,7 @@ export function setupKeycloak(app: App, options: KeycloakPluginOptions) {
     },
     onInitError: (error: any) => {
       if (init.enableLogging !== false) {
-        console.error('Keycloak initialization error:', error);
+        reportError('Keycloak initialization error:', error);
       }
       callbacks.onInitError?.(error);
     }

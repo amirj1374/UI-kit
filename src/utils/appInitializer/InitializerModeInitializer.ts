@@ -1,3 +1,4 @@
+import { reportError } from '@/utils/diagnostics';
 /**
  * Initializer/Dev mode initializer
  * Uses AppInitializer pattern for app initialization
@@ -47,8 +48,6 @@ export class InitializerModeInitializer extends AuthModeInitializer {
 
   async initialize(): Promise<void> {
     try {
-      console.log('📱 Initializing app via AppInitializer...');
-
       const initPromise = this.initializerConfig.appInitializer.initializeApp();
 
       // Set loading state if callback provided
@@ -60,11 +59,8 @@ export class InitializerModeInitializer extends AuthModeInitializer {
         await this.initializerConfig.appInitializer.startInitialization();
         await initPromise;
 
-        console.log('✅ App initialization completed successfully');
-
         // In dev mode, force loading to false
         if (this.initializerConfig.mode === 'dev') {
-          console.log('🔧 Dev mode: forcing loading false');
           if (this.initializerConfig.setLoading) {
             this.initializerConfig.setLoading(false);
             // Double-check after a short delay
@@ -78,7 +74,7 @@ export class InitializerModeInitializer extends AuthModeInitializer {
 
         this.handleSuccess();
       } catch (error) {
-        console.error('❌ App initialization failed:', error);
+        reportError('❌ App initialization failed:', error);
 
         // Redirect to login if callback provided
         if (this.initializerConfig.redirectToLogin) {

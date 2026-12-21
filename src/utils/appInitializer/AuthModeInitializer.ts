@@ -1,3 +1,4 @@
+import { reportError } from '@/utils/diagnostics';
 /**
  * Abstract base class for authentication mode initializers
  *
@@ -50,7 +51,7 @@ export abstract class AuthModeInitializer {
     if (this.config.onError) {
       this.config.onError(error);
     } else {
-      console.error(`[${this.getMode()}] Initialization error:`, error);
+      reportError(`[${this.getMode()}] Initialization error:`, error);
     }
   }
 

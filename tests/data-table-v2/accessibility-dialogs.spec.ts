@@ -20,9 +20,10 @@ describe('CustomDataTableV2 accessibility', () => {
         defaultExpanded: true
       }
     });
-    expect(wrapper.find('.group-header').attributes('aria-label')).toContain('Collapse group');
-    expect(wrapper.find('[aria-label="Select row a"]').exists()).toBe(true);
-    expect(wrapper.find('[aria-label="Copy Name"]').exists()).toBe(true);
+    // Labels come from the UI Kit message catalog (default locale fa-IR).
+    expect(wrapper.find('.group-header').attributes('aria-label')).toContain('بستن گروه');
+    expect(wrapper.find('[aria-label="انتخاب ردیف a"]').exists()).toBe(true);
+    expect(wrapper.find('[aria-label="کپی Name"]').exists()).toBe(true);
   });
 
   it('labels and cancels the create and delete dialogs', async () => {
@@ -31,13 +32,13 @@ describe('CustomDataTableV2 accessibility', () => {
     });
     await findActionButton(wrapper, 'ایجاد')!.trigger('click');
     await flushTable();
-    expect(document.querySelector('[aria-label="Create or edit row"]')).not.toBeNull();
+    expect(document.querySelector('[aria-label="ایجاد یا ویرایش ردیف"]')).not.toBeNull();
     const cancel = [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'انصراف');
     cancel!.click();
     await flushTable();
     await findActionButton(wrapper, 'حذف')!.trigger('click');
     await flushTable();
-    expect(document.querySelector('[aria-label="Delete row confirmation"]')).not.toBeNull();
+    expect(document.querySelector('[aria-label="تأیید حذف ردیف"]')).not.toBeNull();
   });
 
   it('keeps HTTP errors concise and accessible across representative statuses', async () => {

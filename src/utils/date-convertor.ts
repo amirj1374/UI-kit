@@ -1,3 +1,4 @@
+import { reportError } from '@/utils/diagnostics';
 // utils/dateConverter.ts
 import * as jalaali from 'jalaali-js';
 
@@ -26,7 +27,7 @@ export class DateConverter {
       const { jy, jm, jd } = jalaali.toJalaali(gy, gm, gd);
       return `${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`;
     } catch (error) {
-      console.error('Error converting date to Shamsi:', error, dateStr);
+      reportError('Error converting date to Shamsi:', error, dateStr);
       return '';
     }
   }

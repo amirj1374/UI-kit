@@ -43,7 +43,7 @@ const overflowContainsActiveItem = computed(() => overflowItems.value.some(itemM
 </script>
 
 <template>
-  <nav :class="['header-menu-container', { 'header-menu-container--menu': display === 'menu' }]" aria-label="Primary navigation">
+  <nav :class="['header-menu-container', { 'header-menu-container--menu': display === 'menu' }]" :aria-label="ui.t('primaryNavigation')">
     <template v-for="(item, index) in visibleItems" :key="index">
       <v-btn
         v-if="!item.children && !item.header && !item.divider"
