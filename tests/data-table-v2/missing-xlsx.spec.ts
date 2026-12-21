@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { findActionButton, mountDataTable } from './harness';
 
-vi.mock('xlsx', () => { throw new Error('Cannot find module xlsx'); });
+vi.mock('xlsx', () => {
+  throw new Error('Cannot find module xlsx');
+});
 
 describe('CustomDataTableV2 missing XLSX behavior', () => {
   it('shows the clear optional-dependency error, performs no download, and clears loading', async () => {

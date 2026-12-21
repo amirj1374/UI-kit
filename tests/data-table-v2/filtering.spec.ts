@@ -9,7 +9,12 @@ describe('CustomDataTableV2 filtering', () => {
     await mountDataTable({
       axios,
       props: { inlineFilter: true },
-      slots: { 'inline-filter-actions': (props: any) => { slotProps = props; return 'filters'; } }
+      slots: {
+        'inline-filter-actions': (props: any) => {
+          slotProps = props;
+          return 'filters';
+        }
+      }
     });
     slotProps.filterModel.name = 'Alpha';
     slotProps.filterModel.status = '';
@@ -30,7 +35,12 @@ describe('CustomDataTableV2 filtering', () => {
         inlineFilter: true,
         headers: [{ title: 'Name', key: 'name', filterOperators: ['contains'], defaultFilterOperator: 'contains' }]
       },
-      slots: { 'inline-filter-actions': (props: any) => { slotProps = props; return 'filters'; } }
+      slots: {
+        'inline-filter-actions': (props: any) => {
+          slotProps = props;
+          return 'filters';
+        }
+      }
     });
     slotProps.filterModel.name = 'Ali';
     slotProps.applyFilter();
@@ -47,7 +57,12 @@ describe('CustomDataTableV2 filtering', () => {
     await mountDataTable({
       axios,
       props: { inlineFilter: true, filterAdapter: adapter },
-      slots: { 'inline-filter-actions': (props: any) => { slotProps = props; return 'filters'; } }
+      slots: {
+        'inline-filter-actions': (props: any) => {
+          slotProps = props;
+          return 'filters';
+        }
+      }
     });
     slotProps.filterModel.name = 'A';
     slotProps.applyFilter();
@@ -64,7 +79,12 @@ describe('CustomDataTableV2 filtering', () => {
     await mountDataTable({
       axios,
       props: { inlineFilter: true },
-      slots: { 'inline-filter-actions': (props: any) => { slotProps = props; return 'filters'; } }
+      slots: {
+        'inline-filter-actions': (props: any) => {
+          slotProps = props;
+          return 'filters';
+        }
+      }
     });
     slotProps.filterModel.name = 'A';
     slotProps.resetFilter();

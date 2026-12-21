@@ -62,7 +62,7 @@ describe('CustomDataTableV2 Excel export (real workbook round trip)', () => {
   it('writes formula-like user text as literal strings, never as formulas', async () => {
     const XLSX = await import('xlsx');
     captured.bytes = undefined as unknown as Uint8Array;
-    const payloads =['=HYPERLINK("http://example.invalid","x")', '+cmd|\'/c calc\'!A1', '-2+3', '@SUM(1,1)', '=1+1'];
+    const payloads = ['=HYPERLINK("http://example.invalid","x")', "+cmd|'/c calc'!A1", '-2+3', '@SUM(1,1)', '=1+1'];
     const { wrapper } = await mountDataTable({
       props: {
         enableExport: true,
