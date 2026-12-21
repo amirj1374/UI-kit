@@ -109,35 +109,33 @@ describe('AppCommandPalette', () => {
   });
 });
 
-describe('AppNavPanel', () => {
+describe('AppNavPanel (expandable tree)', () => {
   async function mountPanel(props: Record<string, unknown>) {
     const mounted = mountWithApp(AppNavPanel, { props: { index, ...props } });
     await mounted.router.push('/');
     await flushPromises();
     return mounted;
   }
-  const visibleIds = (wrapper: { findAll: (s: string) => Array<{ attributes: (n: string) => string | undefined }> }) =>
-    wrapper.findAll('[data-test="nav-level"] [data-nav-id]').map((element) => element.attributes('data-nav-id'));
+  const ids = (wrapper: { findAll: (s: string) => Array<{ attributes: (n: string) => string | undefined }> }) =>
+    wrapper.findAll('[data-test="nav-tree"] [data-nav-id]').map((element) => element.attributes('data-nav-id'));
 
-  it('shows modules first and drills into one level at a time with a back button', async () => {
+  it('shows modules and expands groups in place (aria-expanded)', async () => {
     const { wrapper } = await mountPanel({});
-    expect(visibleIds(wrapper)).toEqual(['home', 'loans']);
+    expect(ids(wrapper)).toEqual(['home', 'loans']);
     await wrapper.find('[data-nav-id="loans"]').trigger('click');
-    await flushPromises();
-    expect(visibleIds(wrapper)).toEqual(['loans.collateral', 'loans.reports']);
-    expect(wrapper.find('[data-test="nav-back"]').text()).toContain('تسهیلات');
-    await wrapper.find('[data-test="nav-back"]').trigger('click');
-    await flushPromises();
-    expect(visibleIds(wrapper)).toEqual(['home', 'loans']);
+    expect(wrapper.find('[data-nav-id="loans"]').attributes('aria-expanded')).toBe('true');
+    expect(ids(wrapper)).toEqual(['home', 'loans', 'loans.collateral', 'loans.reports']);
+    await wrapper.find('[data-nav-id="loans"]').trigger('click');
+    expect(ids(wrapper)).toEqual(['home', 'loans']);
   });
 
-  it('opens the level of the current page and marks it active (and its ancestors)', async () => {
+  it('keeps the whole active hierarchy expanded, visible and highlighted', async () => {
     const { wrapper } = await mountPanel({ activeId: 'loans.reports.overdue' });
-    expect(visibleIds(wrapper)).toEqual(['loans.reports.overdue']);
+    expect(ids(wrapper)).toEqual(['home', 'loans', 'loans.collateral', 'loans.reports', 'loans.reports.overdue']);
     expect(wrapper.find('[aria-current="page"]').attributes('data-nav-id')).toBe('loans.reports.overdue');
-    await wrapper.find('[data-test="nav-back"]').trigger('click');
-    await flushPromises();
+    expect(wrapper.find('[data-nav-id="loans"]').classes()).toContain('app-nav-panel__item--ancestor');
     expect(wrapper.find('[data-nav-id="loans.reports"]').classes()).toContain('app-nav-panel__item--ancestor');
+    expect(wrapper.find('[data-depth="2"]').exists()).toBe(true);
   });
 
   it('rail mode shows module icons only and asks the host to expand', async () => {

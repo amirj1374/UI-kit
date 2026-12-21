@@ -69,6 +69,7 @@ export type { SectionValidation, FormSectionRegistration } from './components/fo
 export { default as AppCommandPalette } from './components/navigation/AppCommandPalette.vue';
 export { default as AppNavPanel } from './components/navigation/AppNavPanel.vue';
 export { default as AppNavBreadcrumbs } from './components/navigation/AppNavBreadcrumbs.vue';
+export { default as AppNavSearch } from './components/navigation/AppNavSearch.vue';
 export * from './navigation';
 
 // Components - Chat primitives (transport/store agnostic)
