@@ -40,3 +40,12 @@ Frontend-Base) inject HTTP clients and permission evaluators. Canonical knowledg
 - Components must not depend on consumer-defined icon aliases (use built-ins or `svg:` + `@mdi/js`).
 - User-facing strings come from the platform messages (`ui.t(...)`), default locale `fa-IR`, RTL-safe.
 - Never publish without approval; keep `bun.lock` committed.
+
+## Model selection (owner preference; never overrides system or tool restrictions)
+
+- **Opus** (`claude-opus-5-5`): shared UI Kit infrastructure (AppForm/FormSection, platform, DataTable
+  core, build/packaging), architecture, security-sensitive changes, complex debugging.
+- **Fable** (owner's default `claude-fable-5-1`; this build also lists `claude-fable-5-2`): component
+  styling and routine component work that does not change shared infrastructure contracts.
+- The active session model is switched by the user (`/model <id>`); an agent must not claim a switch it
+  cannot verify.
