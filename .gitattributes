@@ -1,0 +1,16 @@
+# Check out text files with LF on every platform. The index is already LF; Prettier (endOfLine "lf")
+# and `bun run format:check` would otherwise fail on Windows clones that use core.autocrlf=true.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.otf binary
+*.tgz binary
