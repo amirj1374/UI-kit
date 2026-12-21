@@ -25,9 +25,11 @@ Frontend-Base) inject HTTP clients and permission evaluators. Canonical knowledg
 | Layout, header, Customizer | `docs/components/LAYOUT.md`, `docs/architecture/STYLES_AND_FONTS.md` | `src/components/layout/`, `src/stores/customizer.ts` | `tests/components/AppHeader.spec.ts` |
 | Loading overlay | `docs/components/COMMON.md` | `src/components/Loading.vue` | `tests/components/Loading.spec.ts` |
 | Platform context (locale, messages, icons, permissions) | `docs/PLATFORM_FOUNDATIONS.md` | `src/platform/` | `tests/components/*` |
+| Localization (`ui.t` catalog), diagnostics sink | `docs/architecture/LOCALIZATION.md` | `src/platform/defaults.ts`, `src/platform/types/messages.ts`, `src/utils/diagnostics.ts` | `tests/quality/ui-text-localization.spec.ts` |
+| Money values, precision | `docs/architecture/MONEY_PRECISION.md` | `MoneyInput.vue`, `src/utils/number-formatter.ts`, `data-table-v2/moneyExport.ts` | `tests/components/MoneyInputRules.spec.ts`, `tests/data-table-v2/money-precision.spec.ts` |
 | Validation utilities | `docs/utils/VALIDATION.md` | `src/validators/`, `src/utils/NationalCodeValidator.ts` | `src/validators/*.spec.ts`, `tests/components/NationalCodeRule.vuetify.spec.ts` |
 | Styles, fonts | `docs/architecture/STYLES_AND_FONTS.md` | `src/scss/`, `vite.config.ts` (font plugin) | `bun run test:consumer` |
-| Excel export security | `docs/security/EXCEL.md` | DataTable export | `tests/data-table-v2/excel-roundtrip.spec.ts`, `tests/quality/xlsx-write-only.spec.ts` |
+| Excel export security | `docs/security/EXCEL.md` | DataTable export | `tests/data-table-v2/excel-roundtrip.spec.ts`, `server-export.spec.ts`, `tests/quality/xlsx-write-only.spec.ts` |
 | Independence guards | `docs/MIGRATION_NEXT_MAJOR.md` | deprecated auth/bootstrap modules | `tests/quality/independence.spec.ts` |
 | Build, release | `docs/development/BUILD_AND_RELEASE.md` | `vite.config.ts`, `scripts/` | `bun run validate` |
 

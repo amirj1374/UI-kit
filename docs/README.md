@@ -14,6 +14,8 @@ Welcome to the `@amirjalili1374/ui-kit` documentation. This library provides a c
 
 ### Architecture, development, security, decisions
 - [Styles, fonts and the global CSS contract](./architecture/STYLES_AND_FONTS.md)
+- [Money values and numeric precision](./architecture/MONEY_PRECISION.md)
+- [Localization contract (`ui.t`, message catalog)](./architecture/LOCALIZATION.md)
 - [Build, verification and release](./development/BUILD_AND_RELEASE.md)
 - [Excel export security](./security/EXCEL.md)
 - [Next major: deprecated exports and migration](./MIGRATION_NEXT_MAJOR.md)

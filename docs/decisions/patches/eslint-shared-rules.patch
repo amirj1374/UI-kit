@@ -1,0 +1,26 @@
+diff --git a/eslint.config.js b/eslint.config.js
+index f8f3cdb..13814dd 100644
+--- a/eslint.config.js
++++ b/eslint.config.js
+@@ -28,10 +28,20 @@ export default [
+     files: ['**/*.{js,ts,vue}'],
+     rules: {
+       'no-unused-vars': 'warn',
+-      'no-console': process.env.NODE_ENV === 'production' ? 'error' : 'warn',
++      // Same result in every environment (was NODE_ENV-dependent). Intentional diagnostics go
++      // through one documented sink with an inline justification.
++      'no-console': 'error',
+       '@typescript-eslint/no-unused-vars': 'warn',
+       '@typescript-eslint/no-explicit-any': 'warn',
+       'vue/multi-word-component-names': 'warn'
+     }
++  },
++  {
++    // TypeScript provides the semantic unused-variable rule; the core rule double-reports
++    // type-only imports and TypeScript signatures (same override as Frontend-Base).
++    files: ['**/*.{ts,vue}'],
++    rules: {
++      'no-unused-vars': 'off'
++    }
+   }
+ ];

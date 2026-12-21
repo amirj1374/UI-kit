@@ -61,8 +61,34 @@ Guard: `tests/quality/xlsx-write-only.spec.ts` fails if `src/` calls a parsing A
 | Migration | — | drop-in (same API) | rewrite of the export + visual re-verification |
 
 Scale and precision (0.18.5, Node, 4 columns): 10,000 rows 110 ms / 1.9 MB; 100,000 rows 0.9 s /
-20 MB. Money values pass through `Number()`: amounts above 2^53 (≈ 9×10^15 Rial) lose precision —
-the same limit as `MoneyInput` and the rest of the client money pipeline.
+20 MB. Money values: amounts a JavaScript number represents exactly are numeric cells (as before);
+integer amounts beyond 2^53 (≈ 9×10^15 Rial) supplied as strings/bigint are written as exact text and
+totalled with BigInt (`moneyExport.ts`, `docs/architecture/MONEY_PRECISION.md`).
+
+## Official SheetJS release and an internal mirror (approved investigation, 2026-12-21)
+
+- The official current release is **SheetJS CE 0.20.3**, distributed only from
+  `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` (npm's `xlsx` stops at 0.18.5). Same API and
+  Apache-2.0 license; it fixes both advisories above.
+- **Security benefit for this code base: small.** Both fixed advisories are in the parser, which UI Kit
+  never calls (guarded by a test). The benefit is compliance (a clean `bun audit`) and staying on a
+  maintained line, not closing a reachable vulnerability.
+- **An internal mirror makes it auditable.** Publish the unmodified tarball to the internal npm
+  registry/proxy as `xlsx@0.20.3` (or a scoped name), verify its SHA-512 against the upstream tarball,
+  and reference it like any registry package so `bun.lock` pins the integrity. `bun audit` then sees
+  it again, so future advisories for `xlsx` are reported.
+- Without a mirror (direct CDN URL), `bun audit` cannot check it ("checked 0 packages") and every
+  install depends on an external host — not recommended.
+- **Recommendation:** switch to 0.20.3 **only through an internal mirror**, once one exists; until then
+  keep 0.18.5 with the write-only guard. Package source unchanged (approval required).
+
+## Server-side export failures (fixed 2026-12-21)
+
+A failed `exportUrl` request (network/HTTP error or a response without a base64 workbook) used to be
+logged only, and the published library strips console calls, so users saw nothing. It now shows a
+localized alert and snackbar (`exportFailed`), loading behavior is unchanged, and nothing is
+downloaded. Client-side export shows `exportUnavailable` when `xlsx` is missing.
+Tests: `tests/data-table-v2/server-export.spec.ts`, `tests/data-table-v2/missing-xlsx.spec.ts`.
 
 ## Decision
 

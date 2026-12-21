@@ -164,6 +164,14 @@ const items = ['Option 1', 'Option 2', 'Option 3']
 </template>
 ```
 
+### Tooltips
+
+`tooltip` (a string, or a function `(item) => string | undefined`) shows a tooltip on list items using
+Vuetify's `VTooltip` with `tooltipLocation` (`top` | `bottom` | `start` | `end`; start/end follow
+RTL), `tooltipOpenDelay` and `tooltipCloseDelay`. Items whose function returns no text get no tooltip.
+Group items keep their member list and show the text above it; the `tooltip` slot replaces the group
+content.
+
 ## ShamsiDatePicker
 
 A Persian (Jalali) date picker component.
@@ -215,6 +223,25 @@ const amount = ref(0)
 ```vue
 <MoneyInput v-model="filters.amount" :empty-value="null" label="Amount" />
 ```
+
+### Validation rules
+
+`rules` uses the Vuetify rule shape, but function rules receive the **numeric amount**, never the
+formatted text: `1234567` for "1,234,567", and `null` for an empty field. Write required rules as
+`v !== null` (an explicit `0` is a value). String/boolean rules and `error-messages` work as in Vuetify.
+
+```vue
+<MoneyInput
+  v-model="amount"
+  :rules="[(v) => v !== null || 'Required', (v) => v === null || v >= 1000 || 'At least 1,000']"
+  label="Amount"
+/>
+```
+
+The `min`/`max` props are not enforced (they never were); use rules. Display groups the integer part
+only (`1234.5678` → `1,234.5678`; negatives keep their sign). Typing or pasting more than
+`Number.MAX_SAFE_INTEGER` is refused instead of silently rounding — see
+`docs/architecture/MONEY_PRECISION.md`.
 
 ## ConfirmDialog
 

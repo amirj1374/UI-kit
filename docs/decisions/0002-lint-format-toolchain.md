@@ -1,12 +1,13 @@
 # ADR 0002 — Lint and format toolchain (UI Kit and Frontend-Base)
 
-Status: **Accepted** (toolchain) · **Proposed — blocked** (shared ESLint rule block, see below).
+Status: **Accepted** (toolchain, approved 2026-12-21) · environment-dependent errors **resolved in
+source** · shared ESLint rule block **awaiting manual approval** (patch ready, see below).
 Date: 2026-12-21. Applies to both repositories; keep them aligned.
 
 ## Decision
 
 Keep **ESLint 10 (flat config) + typescript-eslint 8 + eslint-plugin-vue 10 + Prettier 3**, run
-through Bun. Do not adopt Oxlint or Biome now. Do not enable type-aware typescript-eslint rules by
+through Bun. Do not adopt Oxlint or Biome. Do not enable type-aware typescript-eslint rules by
 default yet.
 
 ## Evidence (measured 2026-12-21, Windows, warm cache)
@@ -24,71 +25,64 @@ default yet.
   promise was checked: the callees (`fetchData`, `loadPdf`, the access store's `load`) catch their own
   errors by design; the switches have `default` branches. Cost 2–6× lint time for no defect found.
   Revisit `no-floating-promises` when new async code lands; UI Kit `tests/` would first need a
-  tsconfig that includes them (the probe could not parse 36 spec files).
+  tsconfig that includes them.
 - **Oxlint/Biome** would add a second linter (and a second config) without Vue template coverage;
   the speed gain is ~2–3 s per run. Not worth the duplication.
 
 ## Hygiene applied (no configuration change needed)
 
 - Frontend-Base imported `globals` without declaring it and it was absent from `bun.lock`: a clean
-  `bun install --frozen-lockfile` (as in CI) crashed ESLint. Declared `globals ^17.13.0` (same as UI Kit).
-- Removed the unused `@vue/eslint-config-prettier` from both (never imported; the active presets contain
-  no formatting rules, so ESLint and Prettier do not conflict).
-- Prettier applied once to `src/` in both repos as a formatting-only commit (build output proven
-  equivalent; see the commit message), listed in `.git-blame-ignore-revs`; `format:check` added to
-  `validate` and CI in both repos.
-- UI Kit: 27 dead imports/locals removed in source (lint warnings 586 → 531).
+  `bun install --frozen-lockfile` (as in CI) crashed ESLint. Declared `globals ^17.13.0`.
+- Removed the unused `@vue/eslint-config-prettier` from both.
+- Prettier applied once to `src/` in both repos (formatting-only commit, build output proven
+  equivalent), listed in `.git-blame-ignore-revs`; `format:check` in `validate` and CI;
+  `.gitattributes` (`eol=lf`) so Windows checkouts pass the format check.
 
-## Blocked change — shared ESLint rule block
+## Environment-dependent errors — resolved in source
 
-### Why it is needed
+`no-console` severity depends on `NODE_ENV` in both configs. UI Kit lint failed with **48 errors**
+under `NODE_ENV=production` (e.g. a publish pipeline) while passing locally. Fixed without touching
+the config:
 
-1. `no-console` severity depends on `NODE_ENV`. Measured: **UI Kit lint fails with 48 errors when
-   `NODE_ENV=production`** (e.g. a publish pipeline), but passes locally — the same commit gives
-   different results.
-2. UI Kit lacks Frontend-Base's override that disables the core `no-unused-vars` for TS/Vue files, so
-   type-only names and TS signatures are double-reported (171 warnings, mostly false positives).
+- 15 unconditional `console.log` traces removed (the published build strips console calls anyway).
+- Intentional diagnostics (`console.error`/`warn`, and the opt-in Keycloak `enableLogging` output)
+  go through `src/utils/diagnostics.ts` — same arguments, same output; the only `eslint-disable`
+  comments are in that sink, each with a reason.
 
-### Why it is not applied
+Result: **0 errors in both repositories with and without `NODE_ENV=production`.**
 
-The ECC plugin hook `config-protection` (PreToolUse on Edit/Write) blocks modification of existing
-linter/formatter configs (`eslint.config.*`, `.prettierrc*`, `.prettierignore`, `biome.json`, Oxlint
-config, …). Purpose: stop an agent from weakening lint rules to make checks pass instead of fixing code.
-It only allows first-time creation of a config. The hook was not bypassed or modified. The change below
-is therefore a **proposal for a human to apply** (or for an agent after the user explicitly authorizes
-disabling that hook, e.g. `ECC_DISABLED_HOOKS=pre:config-protection` for one session).
+## Shared ESLint rule block — awaiting manual approval
 
-### Exact proposed change (both `eslint.config.js` files)
+### Authorized workflow?
 
-Replace the final rules block(s) with:
+The ECC hook `config-protection` (PreToolUse on Edit/Write) blocks modifying existing lint/format
+configs to stop agents weakening rules instead of fixing code. Its source
+(`scripts/hooks/config-protection.js`) has **no approval, allowlist or override path** — only
+first-time creation of a config is allowed, and the only off-switch is disabling the hook
+(`ECC_DISABLED_HOOKS`), which is not authorized. Creating a second config to shadow the protected one
+would circumvent the hook and was not done. So the change is delivered as a patch for a human to
+review and apply.
 
-```js
-  {
-    files: ['**/*.{js,ts,vue}'],
-    rules: {
-      // Reproducible in every environment; diagnostics via console.warn/error stay allowed.
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': 'warn',
-      'vue/multi-word-component-names': 'warn'
-    }
-  },
-  {
-    // TypeScript provides the semantic unused-variable rule; the core rule double-reports.
-    files: ['**/*.{ts,vue}'],
-    rules: { 'no-unused-vars': 'off' }
-  }
-```
+### The patch
 
-(Frontend-Base additionally keeps its existing `src/components/sections/**/relatedInfo.vue` block.)
+- Frontend-Base: `docs/decisions/patches/eslint-shared-rules.patch`
+- UI Kit: `docs/decisions/patches/eslint-shared-rules.patch`
 
-### Measured effect (temporary config passed with `-c`, not committed)
+Both make `no-console` **`'error'` in every environment** (stricter than today's
+`warn`-locally/`error`-in-production, and reproducible). UI Kit additionally gets Frontend-Base's
+existing override that turns off the core `no-unused-vars` for TS/Vue files (typescript-eslint's
+rule already covers them; the core rule double-reports type-only imports and signatures). No rule is
+weakened.
 
-| | Current | Current, `NODE_ENV=production` | Proposed (any `NODE_ENV`) |
-|---|---|---|---|
-| UI Kit | 0 errors / 531 warnings | **48 errors** / 483 warnings | 0 errors / 328 warnings |
-| Frontend-Base | 0 / 29 | 0 / 29 | 0 / 32 (3 now-unneeded `eslint-disable` comments to delete) |
+Apply (in each repository): `git apply docs/decisions/patches/eslint-shared-rules.patch`, then
+`bun run lint:check`. Both patches were verified with `git apply --check`.
 
-Remaining UI Kit warnings after the proposal: 308 `no-explicit-any` (typed incrementally when code is
-touched), 15 `no-console` (`console.log`/`debug` to remove), 5 unused names that are real signals (a dead
-`tooltip` prop in `CustomAutocomplete`, public stub signatures in `useRouteGuard`/`useTableHeaders`).
+### Measured effect (proposed config passed with `-c`, not committed)
+
+| | Today (default / `NODE_ENV=production`) | With patch (any `NODE_ENV`) |
+|---|---|---|
+| Frontend-Base | 0 errors / 29 warnings | 0 errors / 29 warnings |
+| UI Kit | 0 errors / 486 warnings | 0 errors / 313 warnings (−173 duplicate core `no-unused-vars`) |
+
+Remaining UI Kit warnings: ~308 `no-explicit-any` (typed incrementally when code is touched) and a
+few unused names that are real signals (public stub signatures in `useRouteGuard`/`useTableHeaders`).
