@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, type PropType } from 'vue';
+import { computed, type PropType } from 'vue';
 
 const props = defineProps({
   modelValue: {
@@ -66,10 +66,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:modelValue']);
-
-// Memoization for better performance
-const lastProcessedValue = ref<string | number | null | undefined>(null);
-const lastFormattedValue = ref<string>('');
 
 const displayValue = computed({
   get() {

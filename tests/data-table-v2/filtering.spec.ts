@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAxiosMock, flushTable, mountDataTable } from './harness';
+import { createAxiosMock, mountDataTable } from './harness';
 
 describe('CustomDataTableV2 filtering', () => {
   it('debounces inline filters and excludes empty values', async () => {

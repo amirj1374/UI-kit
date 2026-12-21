@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref, watch, onMounted } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 
 // Your Regex for thousand separator
 const THOUSAND_SEPARATOR_REGEX = /\B(?=(\d{3})+(?!\d))/g;
@@ -93,7 +93,7 @@ const handleInput = (event: Event) => {
     const diff = newFormattedLength - oldFormattedLength;
     try {
       inputElement.setSelectionRange(caretPosition + diff, caretPosition + diff);
-    } catch (e) {
+    } catch {
       // Some browsers might have issues if not fully visible or other edge cases
     }
   }

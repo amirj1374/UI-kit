@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createAxiosMock, findActionButton, findTableRows, flushTable, mountDataTable } from './harness';
+import { describe, expect, it } from 'vitest';
+import { createAxiosMock, findActionButton, flushTable, mountDataTable } from './harness';
 
 describe('CustomDataTableV2 accessibility', () => {
   it('names the table region from its title and reports busy state', async () => {

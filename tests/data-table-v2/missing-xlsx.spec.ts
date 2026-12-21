@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { findActionButton, flushTable, mountDataTable } from './harness';
+import { findActionButton, mountDataTable } from './harness';
 
 vi.mock('xlsx', () => { throw new Error('Cannot find module xlsx'); });
 

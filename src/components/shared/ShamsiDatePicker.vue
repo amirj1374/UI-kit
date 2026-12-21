@@ -162,7 +162,7 @@ const selectedDate = computed({
 
     return props.modelValue;
   },
-  set: (val) => {
+  set: () => {
     // تغییرات از طریق onDateChange هندل می‌شود
   }
 });

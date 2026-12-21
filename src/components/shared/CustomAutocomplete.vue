@@ -250,7 +250,7 @@ function isItemDisabled(item: any): boolean {
 }
 
 // فیلتر سفارشی برای جستجو
-function customFilter(item: any, queryText: string, itemText: string): boolean {
+function customFilter(item: any, queryText: string): boolean {
   // اگر آیتم disabled باشد، در جستجو نشان نده
   if (isItemDisabled(item.raw ?? item)) {
     return false;
@@ -278,7 +278,7 @@ const model = computed({
 // تماشای تغییرات modelValue برای اعمال منطق (backup)
 watch(
   () => props.modelValue,
-  (newValue, oldValue) => {
+  (newValue) => {
     if (props.multiple && Array.isArray(newValue)) {
       const processed = processSelectionChange(newValue);
       if (JSON.stringify(processed) !== JSON.stringify(newValue)) {

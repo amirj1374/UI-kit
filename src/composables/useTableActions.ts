@@ -119,7 +119,7 @@ export function useTableActions(options: ActionOptions = {}) {
 
     // Add route actions
     if (options.routes) {
-      Object.entries(options.routes).forEach(([key, route]) => {
+      Object.keys(options.routes).forEach((key) => {
         actions.push({
           label: key.charAt(0).toUpperCase() + key.slice(1),
           icon: icons.arrowRight,
@@ -134,7 +134,7 @@ export function useTableActions(options: ActionOptions = {}) {
 
     // Add download actions
     if (options.downloadLink) {
-      Object.entries(options.downloadLink).forEach(([key, url]) => {
+      Object.keys(options.downloadLink).forEach((key) => {
         actions.push({
           label: `Download ${key}`,
           icon: icons.download,

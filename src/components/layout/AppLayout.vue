@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { type PropType } from 'vue';
 import AppHeader from './AppHeader.vue';
 import AppSidebar from './AppSidebar.vue';
 
@@ -34,7 +33,7 @@ interface Props {
   sidebar: SidebarProps;
 }
 
-const props = defineProps<Props>();
+defineProps<Props>();
 </script>
 
 <template>

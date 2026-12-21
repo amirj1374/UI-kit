@@ -55,4 +55,39 @@ describe('CustomDataTableV2 Excel export (real workbook round trip)', () => {
     expect(sheet.B5.t).toBe('n');
     expect(sheet['!merges']).toEqual([{ s: { r: 0, c: 0 }, e: { r: 0, c: 2 } }]);
   });
+
+  // Formula injection: user-controlled text that looks like a formula (= + - @, DDE payloads)
+  // must reach the file as a literal text cell, never as a formula Excel would evaluate.
+  // There is no CSV export in either repository; this guards the only spreadsheet export.
+  it('writes formula-like user text as literal strings, never as formulas', async () => {
+    const XLSX = await import('xlsx');
+    captured.bytes = undefined as unknown as Uint8Array;
+    const payloads =['=HYPERLINK("http://example.invalid","x")', '+cmd|\'/c calc\'!A1', '-2+3', '@SUM(1,1)', '=1+1'];
+    const { wrapper } = await mountDataTable({
+      props: {
+        enableExport: true,
+        items: payloads.map((note, id) => ({ id, note })),
+        headers: [{ title: 'یادداشت', key: 'note' }]
+      }
+    });
+    await findActionButton(wrapper, 'گزارش کلی')!.trigger('click');
+    await flushTable();
+    await vi.waitFor(() => expect(captured.bytes).toBeDefined());
+
+    const sheet = XLSX.read(captured.bytes, { type: 'array', cellFormula: true }).Sheets.Report;
+    const cells = payloads.map((_, i) => sheet[`A${5 + i}`]);
+    expect(cells.map((cell) => cell.v)).toEqual(payloads);
+    for (const cell of cells) {
+      expect(cell.t).toBe('s');
+      expect(cell.f).toBeUndefined();
+    }
+
+    // The raw worksheet XML must contain no formula element at all.
+    const { CFB } = await vi.importActual<typeof import('xlsx')>('xlsx');
+    // `write({ type: 'array' })` yields an ArrayBuffer; CFB.read needs a byte view.
+    const zip = CFB.read(new Uint8Array(captured.bytes), { type: 'buffer' });
+    const sheetIndex = zip.FullPaths.findIndex((path) => path.endsWith('xl/worksheets/sheet1.xml'));
+    const sheetXml = new TextDecoder().decode(zip.FileIndex[sheetIndex].content as Uint8Array);
+    expect(sheetXml).not.toMatch(/<f[\s>]/);
+  });
 });

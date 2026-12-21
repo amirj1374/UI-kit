@@ -1,12 +1,5 @@
 import type { AxiosInstance } from 'axios';
-import type {
-  CustomAction,
-  CustomButtonAction,
-  DataTableProps,
-  FilterOperator,
-  Header,
-  TableItem
-} from '@/types/componentTypes/DataTableTypes';
+import type { CustomAction, DataTableProps, Header, TableItem } from '@/types/componentTypes/DataTableTypes';
 import type { Ref } from 'vue';
 
 export type { ApiResponse, CustomAction, CustomButtonAction, FilterOperator, Header, TableItem } from '@/types/componentTypes/DataTableTypes';

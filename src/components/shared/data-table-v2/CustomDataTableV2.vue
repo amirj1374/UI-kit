@@ -138,7 +138,6 @@ const pageSizeOptions = [10, 25, 50, 100];
 const filterDialog = ref(false);
 const filterModel = ref<Record<string, any>>({});
 const filterOperatorModel = ref<Record<string, FilterOperator>>({});
-const tableRef = ref<HTMLElement | null>(null);
 const isLoadingMore = ref(false);
 const hasMore = ref(true);
 let latestRequestId = 0;
@@ -187,7 +186,6 @@ const selectAll = computed({
 const groupedItems = selection.groupedItems as unknown as Ref<
   Array<{ groupKey: string | number; groupLabel: string; items: any[]; isExpanded: boolean; count: number }>
 >;
-const expandedGroups = selection.expandedGroups;
 
 // Computed flag to determine if any actions should be shown
 const hasAnyActions = computed(() => {
@@ -481,22 +479,6 @@ const getUniqueValue = (item: any): string | number => {
   return item.id;
 };
 
-// Helper function to get group value from item
-const getGroupValue = (item: any): string | number => {
-  if (!props.groupBy) return '';
-
-  if (typeof props.groupBy === 'function') {
-    return props.groupBy(item);
-  }
-
-  if (typeof props.groupBy === 'string') {
-    // Handle nested properties like "user.department"
-    return props.groupBy.split('.').reduce((obj, key) => obj?.[key], item);
-  }
-
-  return item[props.groupBy] || '';
-};
-
 // Note: Grouping logic is handled by useTableSelection composable
 
 // Selection methods
@@ -654,6 +636,9 @@ const handleExportClientSide = async () => {
 
   const range = XLSX.utils.decode_range(ws['!ref']!);
 
+  // NOTE: community SheetJS writes values, RTL, merges, autofilter and number formats (`cell.z`)
+  // but silently ignores `!freeze` and cell styles (`cell.s`: fonts, fills, borders) — those
+  // need a styling-capable writer. Kept to avoid behavior churn; see docs/security/EXCEL.md.
   ws['!freeze'] = { xSplit: 0, ySplit: 3 };
 
   ws['!autofilter'] = {
@@ -932,10 +917,6 @@ const buildFilterParams = (): Record<string, unknown> => {
 
   return base;
 };
-
-const hasFilterComponent = computed(() => {
-  return !!props.filterComponent;
-});
 
 /**
  * Fetches data from server using current filters, query params, and pagination.
@@ -1811,7 +1792,7 @@ const getTranslatedValue = (value: any, column: any, item: any) => {
   if (String(header.type).toLowerCase() === 'money') {
     try {
       return formatNumberWithCommas(value ?? 0, 0);
-    } catch (e) {
+    } catch {
       return value;
     }
   }
@@ -1914,7 +1895,7 @@ const copyToClipboard = async (text: string) => {
       document.body.removeChild(textArea);
       snackbarMessage.value = '✅ متن با موفقیت کپی شد!';
       snackbar.value = true;
-    } catch (fallbackErr) {
+    } catch {
       snackbarMessage.value = '❌ خطا در کپی کردن متن!';
       snackbar.value = true;
     }

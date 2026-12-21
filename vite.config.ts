@@ -45,10 +45,10 @@ const isLibrary = process.env.BUILD_LIB === 'true';
 const isLibraryWatch = process.env.BUILD_LIB_WATCH === 'true';
 
 // https://vitejs.dev/config/
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   // Load env file based on `mode` in the current working directory.
   const env = loadEnv(mode, process.cwd(), '');
-  
+
   // Library build configuration
   if (isLibrary) {
     return {
@@ -170,7 +170,7 @@ export default defineConfig(({ command, mode }) => {
       }
     };
   }
-  
+
   // Application build configuration (default)
   return {
     plugins: [
@@ -237,6 +237,6 @@ export default defineConfig(({ command, mode }) => {
       }
     },
     // Dynamic base URL based on environment
-    base: env.VITE_BASE_URL || '/',
+    base: env.VITE_BASE_URL || '/'
   };
 });

@@ -1,4 +1,4 @@
-import { isRef, unref, type Ref } from 'vue';
+import { isRef, unref } from 'vue';
 import type { Header } from '@/types/componentTypes/DataTableTypes';
 import type { AutocompleteItemsSource, EnhancedHeader, TableItem } from './types';
 
