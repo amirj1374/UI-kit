@@ -40,10 +40,17 @@ const offsetOf = (sectionIndex: number) =>
 const optionId = (index: number) => `${listboxId}-option-${index}`;
 const pathText = (entry: NavEntry) => entry.pathTitles.slice(0, -1).join(ui.direction.value === 'rtl' ? ' ‹ ' : ' › ');
 
-watch(query, () => {
+watch(query, (value) => {
   activeIndex.value = 0;
-  open.value = true;
+  if (value.trim()) open.value = true;
 });
+// Fixed positioning measured from the field, so a header with overflow:hidden cannot clip the dropdown.
+const popoverStyle = ref<Record<string, string>>({});
+function place() {
+  const rect = root.value?.getBoundingClientRect();
+  if (rect) popoverStyle.value = { top: `${rect.bottom + 6}px`, left: `${rect.left}px`, width: `${rect.width}px` };
+}
+watch(open, (value) => value && place());
 
 function select(entry: NavEntry | undefined) {
   if (!entry?.to) return;
@@ -93,10 +100,12 @@ function onDocumentPointer(event: Event) {
 }
 onMounted(() => {
   window.addEventListener('keydown', onShortcut);
+  window.addEventListener('resize', place);
   document.addEventListener('pointerdown', onDocumentPointer);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onShortcut);
+  window.removeEventListener('resize', place);
   document.removeEventListener('pointerdown', onDocumentPointer);
 });
 defineExpose({ focus: () => input.value?.focus() });
@@ -130,7 +139,7 @@ defineExpose({ focus: () => input.value?.focus() });
       <kbd class="app-nav-search__kbd" aria-hidden="true">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
     </div>
 
-    <div v-if="open && (flat.length || query.trim())" class="app-nav-search__popover" data-test="nav-search-popover">
+    <div v-if="open && (flat.length || query.trim())" class="app-nav-search__popover" :style="popoverStyle" data-test="nav-search-popover">
       <ul v-if="flat.length" :id="listboxId" role="listbox" class="app-nav-search__list" :aria-label="ui.t('searchMenus')">
         <template v-for="(section, sectionIndex) in sections" :key="section.key">
           <li v-if="section.title" role="presentation" class="app-nav-search__section">{{ section.title }}</li>
@@ -217,10 +226,8 @@ defineExpose({ focus: () => input.value?.focus() });
   white-space: nowrap;
 }
 .app-nav-search__popover {
-  position: absolute;
-  z-index: 1010;
-  inset-inline: 0;
-  top: calc(100% + 6px);
+  position: fixed;
+  z-index: 2000;
   max-height: min(60vh, 440px);
   overflow-y: auto;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue';
+import { computed, nextTick, reactive, watch } from 'vue';
 import { useUiKit } from '../../platform/uiKit';
 import type { NavEntry, NavIndex } from '../../navigation/types';
 
@@ -33,7 +33,11 @@ const activePath = computed(() => new Set(activeEntry.value ? [...activeEntry.va
 // Keep the active hierarchy open whenever the page changes (other open groups stay as the user left them).
 watch(
   () => [props.activeId, props.index] as const,
-  () => activeEntry.value?.ancestorIds.forEach((id) => expanded.add(id)),
+  () => {
+    activeEntry.value?.ancestorIds.forEach((id) => expanded.add(id));
+    // Keep the active page visible in long trees.
+    void nextTick(() => document.querySelector('.app-nav-panel [aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' }));
+  },
   { immediate: true }
 );
 
