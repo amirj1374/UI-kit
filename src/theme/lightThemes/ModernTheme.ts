@@ -45,7 +45,6 @@ const ModernTheme: ThemeTypes = {
     primary800: '#0b0b5a',
     primary900: '#03031b',
 
-
     secondary400: '#e9d5ff', // Purple 200
     secondary600: '#7c3aed', // Purple 600
     secondary800: '#5b21b6' // Purple 800

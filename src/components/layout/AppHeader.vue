@@ -11,33 +11,33 @@ const ui = useUiKit();
 const props = defineProps({
   menuOrientation: {
     type: String,
-    default: 'horizontal',
+    default: 'horizontal'
   },
   miniSidebar: {
     type: Boolean,
-    default: false,
+    default: false
   },
   userInfoLoaded: {
     type: Boolean,
-    default: false,
+    default: false
   },
   headerMenu: {
     type: Array as PropType<MenuItem[]>,
-    default: () => [],
+    default: () => []
   },
   // Events sent back to project
   onToggleMiniSidebar: {
     type: Function as PropType<() => void>,
-    default: undefined,
+    default: undefined
   },
   onToggleCustomizer: {
     type: Function as PropType<() => void>,
-    default: undefined,
+    default: undefined
   },
   onToggleSidebarDrawer: {
     type: Function as PropType<() => void>,
-    default: undefined,
-  },
+    default: undefined
+  }
 });
 
 // Compute menu
@@ -90,7 +90,7 @@ const computedHeaderMenu = computed(() => {
       :aria-label="ui.t('themeCustomizer')"
       @click.stop="props.onToggleCustomizer && props.onToggleCustomizer()"
     >
-    <IconPalette size="20" stroke-width="1.5" />
+      <IconPalette size="20" stroke-width="1.5" />
     </v-btn>
 
     <!-- MENU ITEMS -->
@@ -102,7 +102,15 @@ const computedHeaderMenu = computed(() => {
 
     <!-- NOTIFICATION SLOT -->
     <slot name="notifications">
-      <v-btn icon :aria-label="ui.t('notifications')" class="text-secondary mx-3" color="lightsecondary" rounded="sm" size="small" variant="flat">
+      <v-btn
+        icon
+        :aria-label="ui.t('notifications')"
+        class="text-secondary mx-3"
+        color="lightsecondary"
+        rounded="sm"
+        size="small"
+        variant="flat"
+      >
         <v-icon size="20">mdi-bell-outline</v-icon>
       </v-btn>
     </slot>
@@ -193,16 +201,16 @@ const computedHeaderMenu = computed(() => {
 
     &--active {
       color: rgb(var(--v-theme-primary)) !important;
-      background: rgba(var(--v-theme-primary), .1);
-      box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), .18);
+      background: rgba(var(--v-theme-primary), 0.1);
+      box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), 0.18);
     }
   }
 
   .header-menu-overflow-list {
     padding: 6px;
-    border: 1px solid rgba(var(--v-theme-primary), .12);
+    border: 1px solid rgba(var(--v-theme-primary), 0.12);
     border-radius: var(--ui-shell-radius, 8px);
-    box-shadow: 0 12px 30px rgba(17, 26, 43, .14);
+    box-shadow: 0 12px 30px rgba(17, 26, 43, 0.14);
 
     .v-list-item {
       min-height: 42px;
@@ -211,7 +219,7 @@ const computedHeaderMenu = computed(() => {
 
     .v-list-item--active {
       color: rgb(var(--v-theme-primary));
-      background: rgba(var(--v-theme-primary), .1);
+      background: rgba(var(--v-theme-primary), 0.1);
     }
   }
 }
@@ -245,4 +253,3 @@ const computedHeaderMenu = computed(() => {
   }
 }
 </style>
-

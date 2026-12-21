@@ -11,7 +11,7 @@ export class DateConverter {
 
     try {
       const date = new Date(dateStr);
-      
+
       // Check if the date is valid
       if (isNaN(date.getTime())) {
         return '';
@@ -20,7 +20,7 @@ export class DateConverter {
       const { gy, gm, gd } = {
         gy: date.getFullYear(),
         gm: date.getMonth() + 1, // JS months are 0-based
-        gd: date.getDate(),
+        gd: date.getDate()
       };
 
       const { jy, jm, jd } = jalaali.toJalaali(gy, gm, gd);

@@ -37,17 +37,20 @@ const stepRefs = ref<Array<HTMLElement | null>>([]);
 const currentStepComponentRef = ref();
 
 function setStepRef(el: Element | ComponentPublicInstance | null, index: number) {
-  stepRefs.value[index] = (el instanceof HTMLElement) ? el : null;
+  stepRefs.value[index] = el instanceof HTMLElement ? el : null;
 }
 
 // Auto-scroll to active step with cleanup
-const stopWatch = watch(() => props.modelValue, async () => {
-  await nextTick();
-  const activeStepEl = stepRefs.value[props.modelValue - 1];
-  if (activeStepEl) {
-    activeStepEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+const stopWatch = watch(
+  () => props.modelValue,
+  async () => {
+    await nextTick();
+    const activeStepEl = stepRefs.value[props.modelValue - 1];
+    if (activeStepEl) {
+      activeStepEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
   }
-});
+);
 
 onMounted(() => {
   nextTick(() => {
@@ -81,7 +84,7 @@ function selectStep(index: number) {
         <button
           v-for="(step, index) in steps"
           :key="index"
-          :ref="el => setStepRef(el, index)"
+          :ref="(el) => setStepRef(el, index)"
           class="app-stepper-step"
           type="button"
           :disabled="disableClick || step.disabled"
@@ -94,14 +97,19 @@ function selectStep(index: number) {
             'no-click': disableClick
           }"
         >
-          <span class="app-stepper-badge"
-                :class="{
+          <span
+            class="app-stepper-badge"
+            :class="{
               'badge-active': modelValue === index + 1,
               'badge-resolved': modelValue > index + 1,
               'badge-pending': modelValue < index + 1
             }"
           >
-            <slot name="badge" :status="modelValue > index + 1 ? 'resolved' : modelValue === index + 1 ? 'active' : 'pending'" :index="index">
+            <slot
+              name="badge"
+              :status="modelValue > index + 1 ? 'resolved' : modelValue === index + 1 ? 'active' : 'pending'"
+              :index="index"
+            >
               <template v-if="modelValue > index + 1">
                 <IconCheck :size="16" />
               </template>
@@ -116,18 +124,12 @@ function selectStep(index: number) {
           <span class="app-stepper-title">{{ step.title }}</span>
           <span
             v-if="index < steps.length - 1"
-            :class="[
-              'app-stepper-connector',
-              { 'active': modelValue > index + 1, 'resolved': modelValue > index + 1 }
-            ]"
+            :class="['app-stepper-connector', { active: modelValue > index + 1, resolved: modelValue > index + 1 }]"
           ></span>
         </button>
       </div>
     </div>
-    <div
-      class="app-stepper-content"
-      :style="props.contentMinHeight ? { minHeight: props.contentMinHeight } : undefined"
-    >
+    <div class="app-stepper-content" :style="props.contentMinHeight ? { minHeight: props.contentMinHeight } : undefined">
       <component :is="steps[modelValue - 1].section" ref="currentStepComponentRef" v-bind="stepProps" />
     </div>
   </div>

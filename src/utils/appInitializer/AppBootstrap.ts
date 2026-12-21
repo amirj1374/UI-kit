@@ -1,6 +1,6 @@
 /**
  * App Bootstrap Manager
- * 
+ *
  * Orchestrates the initialization of Vue app with different authentication modes
  * and plugin registration.
  */
@@ -229,4 +229,3 @@ export async function bootstrapApp(config: AppBootstrapConfig): Promise<void> {
   const bootstrap = new AppBootstrap(config);
   await bootstrap.bootstrap();
 }
-

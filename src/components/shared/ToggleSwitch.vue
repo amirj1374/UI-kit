@@ -51,7 +51,7 @@ const isActive = computed(() => {
 // For string mode - get current index
 const currentIndex = computed(() => {
   if (isStringMode.value && props.options.length > 0) {
-    return props.options.findIndex(opt => opt.value === props.modelValue);
+    return props.options.findIndex((opt) => opt.value === props.modelValue);
   }
   return 0;
 });
@@ -111,8 +111,8 @@ const displayIcon = computed(() => {
         :aria-checked="isToggleActive"
         :disabled="disabled"
         class="theme-toggle"
-        :class="{ 
-          'active': isToggleActive,
+        :class="{
+          active: isToggleActive,
           'string-mode': isStringMode
         }"
         :style="{
@@ -129,7 +129,6 @@ const displayIcon = computed(() => {
         </div>
       </button>
     </div>
- 
   </div>
 </template>
 
@@ -203,4 +202,3 @@ const displayIcon = computed(() => {
   }
 }
 </style>
-

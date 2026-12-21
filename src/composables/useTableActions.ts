@@ -149,7 +149,7 @@ export function useTableActions(options: ActionOptions = {}) {
 
     // Add custom actions
     if (options.customActions) {
-      options.customActions.forEach(action => {
+      options.customActions.forEach((action) => {
         if (shouldShowAction(action, item)) {
           actions.push({
             label: action.title,

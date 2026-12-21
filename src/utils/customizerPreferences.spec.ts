@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  customizerPreferenceDefaults,
-  parseCustomizerPreferences,
-  serializeCustomizerPreferences
-} from './customizerPreferences';
+import { customizerPreferenceDefaults, parseCustomizerPreferences, serializeCustomizerPreferences } from './customizerPreferences';
 
 describe('customizer preference payload', () => {
   it('serializes and restores the versioned UI Kit payload', () => {
@@ -22,8 +18,10 @@ describe('customizer preference payload', () => {
   });
 
   it('reads legacy objects and fails safely for malformed strings', () => {
-    expect(parseCustomizerPreferences({ actTheme: 'ModernTheme', menuOrientation: 'horizontal' }))
-      .toMatchObject({ actTheme: 'ModernTheme', menuOrientation: 'horizontal' });
+    expect(parseCustomizerPreferences({ actTheme: 'ModernTheme', menuOrientation: 'horizontal' })).toMatchObject({
+      actTheme: 'ModernTheme',
+      menuOrientation: 'horizontal'
+    });
     expect(parseCustomizerPreferences('{invalid}')).toEqual(customizerPreferenceDefaults);
   });
 });

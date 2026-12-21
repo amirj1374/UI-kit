@@ -1,7 +1,7 @@
 /**
  * UI Kit Library Entry Point
- * 
- * This file exports only generic, reusable components, composables, utilities, directives, 
+ *
+ * This file exports only generic, reusable components, composables, utilities, directives,
  * stores, and component types - NO business logic or app-specific types.
  */
 
@@ -89,7 +89,14 @@ export type { CustomizerThemeOption } from './components/layout/AppCustomizerPan
 export { default as AppCustomizerSubmit } from './components/layout/AppCustomizerSubmit.vue';
 export type { TextFieldHeight, TextFieldVariant } from './components/layout/AppCustomizerControls.vue';
 export { parseCustomizerPreferences, serializeCustomizerPreferences, customizerPreferenceDefaults } from './utils/customizerPreferences';
-export type { AppDirection, AppLanguage, ContentWidth, CustomizerPreferences, MenuOrientation, SurfaceStyle } from './utils/customizerPreferences';
+export type {
+  AppDirection,
+  AppLanguage,
+  ContentWidth,
+  CustomizerPreferences,
+  MenuOrientation,
+  SurfaceStyle
+} from './utils/customizerPreferences';
 export { default as AppLayout } from './components/layout/AppLayout.vue';
 export type { MenuItem, HeaderAction } from './types/components/layout/menu';
 
@@ -234,6 +241,5 @@ export const UiKitPlugin = { install };
 
 // Default export for plugin usage
 export default {
-  install,
+  install
 };
-

@@ -36,7 +36,7 @@ const DarkModernTheme: ThemeTypes = {
     primary200: '#312e81', // Indigo 800
     secondary200: '#5b21b6', // Purple 800
     white: '#FFFFFF',
-    // Additional color variations  
+    // Additional color variations
     primary300: '#c7d2fe',
     primary400: '#7590f1',
     primary500: '#5a4fe4',

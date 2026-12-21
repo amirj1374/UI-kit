@@ -24,64 +24,63 @@
       </v-card-actions>
     </v-card>
   </v-dialog>
-  
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
-import { useUiKit } from '../../platform/uiKit'
+import { computed, useId } from 'vue';
+import { useUiKit } from '../../platform/uiKit';
 
-const id = useId()
-const titleId = `confirm-dialog-title-${id}`
-const messageId = `confirm-dialog-message-${id}`
+const id = useId();
+const titleId = `confirm-dialog-title-${id}`;
+const messageId = `confirm-dialog-message-${id}`;
 
-const props = withDefaults(defineProps<{
-  modelValue: boolean
-  title?: string
-  message?: string
-  confirmText?: string
-  cancelText?: string
-  color?: string
-  persistent?: boolean
-  loading?: boolean
-  width?: string | number
-}>(), {
-  title: '',
-  message: '',
-  confirmText: undefined,
-  cancelText: undefined,
-  color: 'primary',
-  persistent: false,
-  loading: false,
-  width: 420,
-})
+const props = withDefaults(
+  defineProps<{
+    modelValue: boolean;
+    title?: string;
+    message?: string;
+    confirmText?: string;
+    cancelText?: string;
+    color?: string;
+    persistent?: boolean;
+    loading?: boolean;
+    width?: string | number;
+  }>(),
+  {
+    title: '',
+    message: '',
+    confirmText: undefined,
+    cancelText: undefined,
+    color: 'primary',
+    persistent: false,
+    loading: false,
+    width: 420
+  }
+);
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: boolean): void
-  (e: 'confirm'): void
-  (e: 'cancel'): void
-}>()
-const ui = useUiKit()
-const resolvedTitle = computed(() => props.title ?? '')
-const resolvedConfirmText = computed(() => props.confirmText ?? ui.t('confirm'))
-const resolvedCancelText = computed(() => props.cancelText ?? ui.t('cancel'))
+  (e: 'update:modelValue', value: boolean): void;
+  (e: 'confirm'): void;
+  (e: 'cancel'): void;
+}>();
+const ui = useUiKit();
+const resolvedTitle = computed(() => props.title ?? '');
+const resolvedConfirmText = computed(() => props.confirmText ?? ui.t('confirm'));
+const resolvedCancelText = computed(() => props.cancelText ?? ui.t('cancel'));
 
 const isOpen = computed({
   get: () => props.modelValue,
-  set: (value: boolean) => emit('update:modelValue', value),
-})
+  set: (value: boolean) => emit('update:modelValue', value)
+});
 
 function onCancel() {
-  emit('cancel')
-  isOpen.value = false
+  emit('cancel');
+  isOpen.value = false;
 }
 
 function onConfirm() {
-  emit('confirm')
+  emit('confirm');
 }
 </script>
 
-<style scoped>
-</style>
-
-
+<style scoped></style>

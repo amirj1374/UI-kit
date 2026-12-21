@@ -46,13 +46,16 @@ const reducedMotion =
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false;
 
-const props = withDefaults(defineProps<{
-  label?: string;
-  animationLink?: string;
-}>(), {
-  label: undefined,
-  animationLink: '/persian.json'
-});
+const props = withDefaults(
+  defineProps<{
+    label?: string;
+    animationLink?: string;
+  }>(),
+  {
+    label: undefined,
+    animationLink: '/persian.json'
+  }
+);
 
 const customizer = useCustomizerStore();
 const ui = useUiKit();
@@ -61,19 +64,25 @@ const resolvedLabel = computed(() => props.label ?? ui.t('loading'));
 
 <style scoped>
 /* Fade transition for the loading overlay */
-.fade-enter-active, .fade-leave-active {
+.fade-enter-active,
+.fade-leave-active {
   transition: opacity 0.5s ease;
 }
-.fade-enter-from, .fade-leave-to {
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
 }
-.fade-enter-to, .fade-leave-from {
+.fade-enter-to,
+.fade-leave-from {
   opacity: 1;
 }
 
 /* Fade and slide transition for the span */
-.fade-slide-enter-active, .fade-slide-leave-active {
-  transition: opacity 0.5s ease, transform 0.5s ease;
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
 }
 .fade-slide-enter-from {
   opacity: 0;

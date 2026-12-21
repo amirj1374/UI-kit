@@ -26,9 +26,7 @@ describe('computeActionColumnWidth', () => {
   });
 
   it('adds width for custom actions and download links', () => {
-    const result = computeActionColumnWidth(
-      props({ customActions: [{} as any], downloadLink: { pdf: '/p' } as any })
-    );
+    const result = computeActionColumnWidth(props({ customActions: [{} as any], downloadLink: { pdf: '/p' } as any }));
     // customAction(140) + download(120) = 260; gap 8; padding 32 => 300
     expect(result).toBe(300);
   });

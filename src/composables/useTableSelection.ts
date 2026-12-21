@@ -54,9 +54,7 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
   // Toggle selection for a single item
   const toggleSelection = (item: T) => {
     const itemUniqueValue = getUniqueValue(item);
-    const index = (selectedItems.value as unknown as T[]).findIndex((selected: T) =>
-      getUniqueValue(selected) === itemUniqueValue
-    );
+    const index = (selectedItems.value as unknown as T[]).findIndex((selected: T) => getUniqueValue(selected) === itemUniqueValue);
 
     if (index > -1) {
       (selectedItems.value as unknown as T[]).splice(index, 1);
@@ -79,9 +77,7 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
   // Check if an item is selected
   const isSelected = (item: T): boolean => {
     const itemUniqueValue = getUniqueValue(item);
-    return (selectedItems.value as unknown as T[]).some((selected: T) =>
-      getUniqueValue(selected) === itemUniqueValue
-    );
+    return (selectedItems.value as unknown as T[]).some((selected: T) => getUniqueValue(selected) === itemUniqueValue);
   };
 
   // Clear all selections
@@ -93,15 +89,15 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
   const toggleGroup = (groupKey: string | number) => {
     // Prevent multiple rapid toggles and ensure state consistency
     const isCurrentlyExpanded = expandedGroups.value.has(groupKey);
-    
+
     if (isCurrentlyExpanded) {
       expandedGroups.value.delete(groupKey);
     } else {
       expandedGroups.value.add(groupKey);
     }
-    
+
     // Update the isExpanded property in groupedItems
-    const groupIndex = groupedItems.value.findIndex(group => group.groupKey === groupKey);
+    const groupIndex = groupedItems.value.findIndex((group) => group.groupKey === groupKey);
     if (groupIndex !== -1) {
       groupedItems.value[groupIndex].isExpanded = !isCurrentlyExpanded;
     }
@@ -109,7 +105,7 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
 
   // Expand all groups
   const expandAllGroups = () => {
-    groupedItems.value.forEach(group => {
+    groupedItems.value.forEach((group) => {
       expandedGroups.value.add(group.groupKey);
       group.isExpanded = true;
     });
@@ -118,7 +114,7 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
   // Collapse all groups
   const collapseAllGroups = () => {
     expandedGroups.value.clear();
-    groupedItems.value.forEach(group => {
+    groupedItems.value.forEach((group) => {
       group.isExpanded = false;
     });
   };
@@ -165,11 +161,15 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
   };
 
   // Watch for changes in items and group them if needed
-  watch(() => items.value, (newItems) => {
-    if (options.groupBy) {
-      groupItems(newItems as T[]);
-    }
-  }, { immediate: true, deep: true });
+  watch(
+    () => items.value,
+    (newItems) => {
+      if (options.groupBy) {
+        groupItems(newItems as T[]);
+      }
+    },
+    { immediate: true, deep: true }
+  );
 
   // Check if all items are selected
   const allSelected = computed(() => {

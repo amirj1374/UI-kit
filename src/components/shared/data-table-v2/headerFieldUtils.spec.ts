@@ -88,9 +88,7 @@ describe('autocomplete resolvers', () => {
   it('resolveAutocompleteItems handles arrays, refs and functions', () => {
     expect(resolveAutocompleteItems(h({ autocompleteItems: [1, 2] } as any), undefined, {})).toEqual([1, 2]);
     expect(resolveAutocompleteItems(h({ autocompleteItems: ref([3, 4]) } as any), undefined, {})).toEqual([3, 4]);
-    expect(
-      resolveAutocompleteItems(h({ autocompleteItems: (() => [5, 6]) as any } as any), undefined, {})
-    ).toEqual([5, 6]);
+    expect(resolveAutocompleteItems(h({ autocompleteItems: (() => [5, 6]) as any } as any), undefined, {})).toEqual([5, 6]);
   });
 
   it('resolveAutocompleteItems returns [] when no source', () => {

@@ -34,7 +34,6 @@ export interface ActionData {
   validRoles: ValidRole[];
 }
 
-
 export interface SignerData {
   name: string;
   username: string;
@@ -62,10 +61,9 @@ export interface SubmitReferencePayload {
   description: string;
   actionType: string;
   usernameList: string[];
-  correctionDeadline ?: string;
+  correctionDeadline?: string;
   expertReportIsSeen?: boolean;
 }
-
 
 export interface SubmitChangeSignerPayload {
   username: string;
@@ -116,13 +114,13 @@ export interface Cartable {
   trackingCode: string;
   loanRequestId: number;
   status: string;
-  
+
   // Timestamps
   createdAt: string;
   updatedAt: string;
   createdBy: string;
   updatedBy: string | null;
-  
+
   // Dates and times
   creationDate: string;
   creationTime: string;
@@ -131,29 +129,29 @@ export interface Cartable {
   requestDate: string;
   signDate: string | null;
   correctionDeadline: string | null;
-  
+
   // User information
   createdByUsername: string;
   createByName: string;
   roleName: string | null;
   description: string | null;
-  
+
   // Branch information
   branchCode: number;
   branchName: string;
-  
+
   // Customer information
   customerCode: string;
   customerName: string;
   customerGroup: string;
   customerType: 'Corporate' | 'Individual';
-  
+
   // File URLs
   expertReportUrl: string | null;
   report1016Url: string | null;
   formLetterUrl: string | null;
   formCreditApprovalUrl: string | null;
-  
+
   // Permissions and flags
   hasSignPermission: boolean;
   canAddComment: boolean;
@@ -162,7 +160,7 @@ export interface Cartable {
   isExpertSeen: boolean;
   committeeTask: boolean;
   mainAssignee: boolean;
-  
+
   // Comments and inquiries
   currentUserComment: string | null;
   commiteInquiries: CommitteeInquiry[];

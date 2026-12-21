@@ -59,9 +59,12 @@ const emit = defineEmits<{
 const internalValue = ref(props.modelValue);
 
 // Watch for external modelValue changes
-watch(() => props.modelValue, (newValue) => {
-  internalValue.value = newValue;
-});
+watch(
+  () => props.modelValue,
+  (newValue) => {
+    internalValue.value = newValue;
+  }
+);
 
 // Watch for internal value changes and emit
 watch(internalValue, (newValue) => {
@@ -82,7 +85,7 @@ const handleKeydown = (event: KeyboardEvent) => {
     event.preventDefault();
     insertNumberedLine(target, true);
   }
-  
+
   // Handle Inter key (new line with decrementing number)
   if (key === 'Inter' || (key === 'Enter' && shiftKey)) {
     event.preventDefault();
@@ -93,23 +96,23 @@ const handleKeydown = (event: KeyboardEvent) => {
 // Insert a numbered line
 const insertNumberedLine = (textarea: HTMLTextAreaElement, increment: boolean) => {
   const { selectionStart, selectionEnd, value } = textarea;
-  
+
   // Get current line number
   const currentLineNumber = getCurrentLineNumber(value, selectionStart);
-  
+
   // Calculate new line number
   const newLineNumber = increment ? currentLineNumber + 1 : Math.max(1, currentLineNumber - 1);
-  
+
   // Create the new line text
   const newLineText = `\n${newLineNumber} - `;
-  
+
   // Insert the new line
   const newValue = value.slice(0, selectionStart) + newLineText + value.slice(selectionEnd);
   internalValue.value = newValue;
-  
+
   // Set cursor position after the new line
   const newCursorPosition = selectionStart + newLineText.length;
-  
+
   // Use nextTick to ensure DOM is updated
   setTimeout(() => {
     textarea.setSelectionRange(newCursorPosition, newCursorPosition);
@@ -122,27 +125,27 @@ const getCurrentLineNumber = (text: string, cursorPosition: number): number => {
   // Find the current line
   const lines = text.split('\n');
   let currentPos = 0;
-  
+
   for (let i = 0; i < lines.length; i++) {
     const lineLength = lines[i].length + 1; // +1 for newline
-    
+
     if (currentPos + lineLength > cursorPosition) {
       // We found the current line
       const line = lines[i];
-      
+
       // Check if line starts with a number pattern (e.g., "1 - ", "2 - ", etc.)
       const numberMatch = line.match(/^(\d+)\s*-\s*/);
       if (numberMatch) {
         return parseInt(numberMatch[1]);
       }
-      
+
       // If no number found, return the line index + startNumber
       return props.startNumber + i;
     }
-    
+
     currentPos += lineLength;
   }
-  
+
   // If we're at the end, return the next number
   return props.startNumber + lines.length;
 };
@@ -151,7 +154,7 @@ const getCurrentLineNumber = (text: string, cursorPosition: number): number => {
 const handleInput = (event: Event) => {
   const target = event.target as HTMLTextAreaElement;
   const value = target.value;
-  
+
   // Auto-format existing text to add numbering if needed
   if (props.autoNumbering && value && !value.match(/^\d+\s*-\s/)) {
     const formattedValue = formatTextWithNumbering(value);
@@ -169,16 +172,16 @@ const formatTextWithNumbering = (text: string): string => {
     if (!line.trim()) {
       return line;
     }
-    
+
     // If line already has numbering, keep it
     if (line.match(/^\d+\s*-\s/)) {
       return line;
     }
-    
+
     // Add numbering
     return `${props.startNumber + index} - ${line}`;
   });
-  
+
   return formattedLines.join('\n');
 };
 

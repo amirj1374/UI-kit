@@ -22,8 +22,6 @@ import { DarkTealTheme } from '@/theme/darkThemes/DarkTealTheme';
 import { DarkSilverTheme } from '@/theme/darkThemes/DarkSilverTheme';
 import { DarkRedTheme } from '@/theme/darkThemes/DarkRedTheme';
 
-
-
 export default createVuetify({
   components,
   directives,

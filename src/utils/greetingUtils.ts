@@ -21,12 +21,16 @@ const TIME_PERIODS: readonly PeriodEntry[] = [
 
 const PERIOD_TEXT: Record<GreetingLocale, Record<TimePeriod, { greeting: string; label: string }>> = {
   fa: {
-    morning: { greeting: 'صبح بخیر', label: 'صبح' }, noon: { greeting: 'ظهر بخیر', label: 'ظهر' },
-    afternoon: { greeting: 'عصر بخیر', label: 'عصر' }, evening: { greeting: 'شب بخیر', label: 'شب' }
+    morning: { greeting: 'صبح بخیر', label: 'صبح' },
+    noon: { greeting: 'ظهر بخیر', label: 'ظهر' },
+    afternoon: { greeting: 'عصر بخیر', label: 'عصر' },
+    evening: { greeting: 'شب بخیر', label: 'شب' }
   },
   en: {
-    morning: { greeting: 'Good morning', label: 'Morning' }, noon: { greeting: 'Good afternoon', label: 'Noon' },
-    afternoon: { greeting: 'Good evening', label: 'Afternoon' }, evening: { greeting: 'Good evening', label: 'Evening' }
+    morning: { greeting: 'Good morning', label: 'Morning' },
+    noon: { greeting: 'Good afternoon', label: 'Noon' },
+    afternoon: { greeting: 'Good evening', label: 'Afternoon' },
+    evening: { greeting: 'Good evening', label: 'Evening' }
   }
 };
 

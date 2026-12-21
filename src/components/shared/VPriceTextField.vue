@@ -41,18 +41,22 @@ const displayValue = ref('');
 const isFocused = ref(false);
 
 // When the underlying modelValue changes, update the displayValue (formatted)
-watch(() => props.modelValue, (newModelValue) => {
-  if (!isFocused.value) {
-    displayValue.value = formatNumber(newModelValue);
-  } else {
-    // If focused, the display value should be unformatted for editing
-    // but ensure it syncs if modelValue changes externally while focused
-    const unformattedModel = unformatNumber(newModelValue !== null && newModelValue !== undefined ? newModelValue.toString() : '');
-    if (unformatNumber(displayValue.value) !== unformattedModel) {
-      displayValue.value = unformattedModel;
+watch(
+  () => props.modelValue,
+  (newModelValue) => {
+    if (!isFocused.value) {
+      displayValue.value = formatNumber(newModelValue);
+    } else {
+      // If focused, the display value should be unformatted for editing
+      // but ensure it syncs if modelValue changes externally while focused
+      const unformattedModel = unformatNumber(newModelValue !== null && newModelValue !== undefined ? newModelValue.toString() : '');
+      if (unformatNumber(displayValue.value) !== unformattedModel) {
+        displayValue.value = unformattedModel;
+      }
     }
-  }
-}, { immediate: true });
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   displayValue.value = formatNumber(props.modelValue);
@@ -78,7 +82,7 @@ const handleInput = (event: Event) => {
   // Update displayValue immediately with formatted version for the input field
   // This can be tricky with cursor position.
   const currentFormatted = formatNumber(unformatted);
-  
+
   // Calculate difference in length to adjust caret
   const oldFormattedLength = displayValue.value.length;
   const newFormattedLength = currentFormatted.length;
@@ -110,7 +114,6 @@ const handleBlur = (event: FocusEvent) => {
   displayValue.value = formatNumber(props.modelValue); // Format on blur
   emit('blur', event);
 };
-
 </script>
 
 <template>
@@ -125,7 +128,7 @@ const handleBlur = (event: FocusEvent) => {
     @input="handleInput"
     @focus="handleFocus"
     @blur="handleBlur"
-    inputmode="numeric" 
+    inputmode="numeric"
     pattern="[0-9,]*"
   >
     <!-- Pass through slots if needed -->
@@ -133,4 +136,4 @@ const handleBlur = (event: FocusEvent) => {
       <slot :name="slot" v-bind="scope || {}" />
     </template>
   </v-text-field>
-</template> 
+</template>

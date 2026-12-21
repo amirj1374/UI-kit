@@ -30,20 +30,15 @@ export const resolveHeaderKey = (header: Header): string => header.key;
 export const resolveHeaderTitle = (header: Header): string => header.title;
 export const isHeaderDisabled = (header: Header): boolean => header.editable === false;
 
-export const hasAutocomplete = (header: Header): header is EnhancedHeader =>
-  Boolean((header as EnhancedHeader).autocompleteItems);
+export const hasAutocomplete = (header: Header): header is EnhancedHeader => Boolean((header as EnhancedHeader).autocompleteItems);
 
-export const resolveAutocompleteItemTitle = (header: Header): string =>
-  (header as EnhancedHeader).autocompleteItemTitle ?? 'title';
+export const resolveAutocompleteItemTitle = (header: Header): string => (header as EnhancedHeader).autocompleteItemTitle ?? 'title';
 
-export const resolveAutocompleteItemValue = (header: Header): string =>
-  (header as EnhancedHeader).autocompleteItemValue ?? 'value';
+export const resolveAutocompleteItemValue = (header: Header): string => (header as EnhancedHeader).autocompleteItemValue ?? 'value';
 
-export const resolveAutocompleteReturnObject = (header: Header): boolean =>
-  (header as EnhancedHeader).autocompleteReturnObject !== false;
+export const resolveAutocompleteReturnObject = (header: Header): boolean => (header as EnhancedHeader).autocompleteReturnObject !== false;
 
-export const resolveAutocompleteMultiple = (header: Header): boolean =>
-  (header as EnhancedHeader).autocompleteMultiple === true;
+export const resolveAutocompleteMultiple = (header: Header): boolean => (header as EnhancedHeader).autocompleteMultiple === true;
 
 export const resolveAutocompleteItems = (
   header: Header,
@@ -95,8 +90,7 @@ export const getUniqueValueFromItem = (
     return String(uniqueKey)
       .split('.')
       .reduce<unknown>((obj, key) => (obj && typeof obj === 'object' ? (obj as Record<string, unknown>)[key] : undefined), item) as
-      | string
-      | number;
+      string | number;
   }
   return (item.id as string | number) ?? '';
 };

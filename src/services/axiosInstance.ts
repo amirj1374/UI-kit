@@ -1,6 +1,6 @@
 /**
  * Axios instance for the UI Kit library
- * 
+ *
  * This allows consuming apps to provide their own configured axios instance.
  * If not configured, it falls back to the default axios instance.
  */
@@ -26,4 +26,3 @@ export default function getAxiosInstance(): AxiosInstance {
 // For backward compatibility, also export as default axios
 // This allows direct import: import axiosInstance from '@amirjalili1374/ui-kit'
 export const defaultAxios = axios;
-

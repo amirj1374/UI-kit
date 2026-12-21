@@ -25,5 +25,5 @@ export interface UserInfoResponse {
   email: string | null;
   roles: string[];
   lotusRoles: string[];
-  customizer: CustomizerDTO
-} 
+  customizer: CustomizerDTO;
+}

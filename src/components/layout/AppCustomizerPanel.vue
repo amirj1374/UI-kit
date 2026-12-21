@@ -37,7 +37,17 @@ const props = withDefaults(
     width?: number;
     fontLabel?: (font: string) => string;
   }>(),
-  { width: 400, fontLabel: (font: string) => font, surfaceStyle: 'elevated', contentWidth: 'wide', compactHeader: false, language: 'fa', direction: 'rtl', inputBg: false, layoutType: 'SideBar' }
+  {
+    width: 400,
+    fontLabel: (font: string) => font,
+    surfaceStyle: 'elevated',
+    contentWidth: 'wide',
+    compactHeader: false,
+    language: 'fa',
+    direction: 'rtl',
+    inputBg: false,
+    layoutType: 'SideBar'
+  }
 );
 
 const emit = defineEmits<{
@@ -61,16 +71,80 @@ const emit = defineEmits<{
 
 const activeBaseTheme = computed(() => props.activeTheme.replace(/^Dark/, ''));
 const activeTab = ref('style');
-const copy = computed(() => props.language === 'en'
-  ? {
-      title: 'Customize', reset: 'Reset', styleTab: 'Appearance', surfacesTab: 'Surfaces', fontTab: 'Font', themeMode: 'Light / dark mode', colors: 'Color theme', direction: 'Layout direction', rtl: 'Right to left', ltr: 'Left to right', contentWidth: 'Page content width', compact: 'Compact content', wide: 'Wide content', projectStyle: 'Project surface style', projectStyleHint: 'The color theme stays the same; only surfaces, cards, menus, and panels change.', menuLayout: 'Menu layout', menuLayoutHint: 'Choose navigation in the sidebar or top bar.', sidebarMenu: 'Sidebar menu', topMenu: 'Top menu', headerSize: 'Header size', compactHeader: 'Compact header', compactHeaderHint: 'Reduce the top bar height and icon size.', font: 'Font selection', elevated: 'Elevated', elevatedDescription: 'Cards with a clear shadow and separation', rounded: 'Rounded', roundedDescription: 'Soft edges and rounded cards', tonal: 'Tonal', tonalDescription: 'Flat surfaces with subtle boundaries', executive: 'Executive', executiveDescription: 'Professional shell with dark navigation'
-    }
-  : {
-      title: 'شخصی سازی', reset: 'بارنشانی', styleTab: 'ظاهر', surfacesTab: 'سبک', fontTab: 'فونت', themeMode: 'حالت روز / شب', colors: 'رنگ بندی', direction: 'جهت چیدمان', rtl: 'راست به چپ', ltr: 'چپ به راست', contentWidth: 'عرض محتوای صفحه', compact: 'محتوای کم‌عرض', wide: 'محتوای عریض', projectStyle: 'سبک کلی پروژه', projectStyleHint: 'رنگ‌بندی ثابت می‌ماند؛ فقط جنس سطوح، کارت‌ها، منوها و پنل‌ها تغییر می‌کند.', menuLayout: 'چیدمان منو', menuLayoutHint: 'نمایش ناوبری را در سایدبار یا نوار بالایی انتخاب کنید.', sidebarMenu: 'منوی کناری', topMenu: 'منوی بالایی', headerSize: 'اندازه هدر', compactHeader: 'هدر فشرده', compactHeaderHint: 'ارتفاع نوار بالایی و اندازه آیکن‌های آن را کاهش می‌دهد.', font: 'انتخاب فونت', elevated: 'برجسته', elevatedDescription: 'کارت با سایه و تفکیک واضح', rounded: 'گرد', roundedDescription: 'لبه‌های نرم و کارت‌های گرد', tonal: 'صاف', tonalDescription: 'سطوح تخت با مرزبندی ملایم', executive: 'مدیریتی', executiveDescription: 'پوستهٔ حرفه‌ای با ناوبری تیره'
-    });
+const copy = computed(() =>
+  props.language === 'en'
+    ? {
+        title: 'Customize',
+        reset: 'Reset',
+        styleTab: 'Appearance',
+        surfacesTab: 'Surfaces',
+        fontTab: 'Font',
+        themeMode: 'Light / dark mode',
+        colors: 'Color theme',
+        direction: 'Layout direction',
+        rtl: 'Right to left',
+        ltr: 'Left to right',
+        contentWidth: 'Page content width',
+        compact: 'Compact content',
+        wide: 'Wide content',
+        projectStyle: 'Project surface style',
+        projectStyleHint: 'The color theme stays the same; only surfaces, cards, menus, and panels change.',
+        menuLayout: 'Menu layout',
+        menuLayoutHint: 'Choose navigation in the sidebar or top bar.',
+        sidebarMenu: 'Sidebar menu',
+        topMenu: 'Top menu',
+        headerSize: 'Header size',
+        compactHeader: 'Compact header',
+        compactHeaderHint: 'Reduce the top bar height and icon size.',
+        font: 'Font selection',
+        elevated: 'Elevated',
+        elevatedDescription: 'Cards with a clear shadow and separation',
+        rounded: 'Rounded',
+        roundedDescription: 'Soft edges and rounded cards',
+        tonal: 'Tonal',
+        tonalDescription: 'Flat surfaces with subtle boundaries',
+        executive: 'Executive',
+        executiveDescription: 'Professional shell with dark navigation'
+      }
+    : {
+        title: 'شخصی سازی',
+        reset: 'بارنشانی',
+        styleTab: 'ظاهر',
+        surfacesTab: 'سبک',
+        fontTab: 'فونت',
+        themeMode: 'حالت روز / شب',
+        colors: 'رنگ بندی',
+        direction: 'جهت چیدمان',
+        rtl: 'راست به چپ',
+        ltr: 'چپ به راست',
+        contentWidth: 'عرض محتوای صفحه',
+        compact: 'محتوای کم‌عرض',
+        wide: 'محتوای عریض',
+        projectStyle: 'سبک کلی پروژه',
+        projectStyleHint: 'رنگ‌بندی ثابت می‌ماند؛ فقط جنس سطوح، کارت‌ها، منوها و پنل‌ها تغییر می‌کند.',
+        menuLayout: 'چیدمان منو',
+        menuLayoutHint: 'نمایش ناوبری را در سایدبار یا نوار بالایی انتخاب کنید.',
+        sidebarMenu: 'منوی کناری',
+        topMenu: 'منوی بالایی',
+        headerSize: 'اندازه هدر',
+        compactHeader: 'هدر فشرده',
+        compactHeaderHint: 'ارتفاع نوار بالایی و اندازه آیکن‌های آن را کاهش می‌دهد.',
+        font: 'انتخاب فونت',
+        elevated: 'برجسته',
+        elevatedDescription: 'کارت با سایه و تفکیک واضح',
+        rounded: 'گرد',
+        roundedDescription: 'لبه‌های نرم و کارت‌های گرد',
+        tonal: 'صاف',
+        tonalDescription: 'سطوح تخت با مرزبندی ملایم',
+        executive: 'مدیریتی',
+        executiveDescription: 'پوستهٔ حرفه‌ای با ناوبری تیره'
+      }
+);
 const surfaceOptions = computed<Array<{ value: SurfaceStyle; title: string; description: string }>>(() => [
-  { value: 'elevated', title: copy.value.elevated, description: copy.value.elevatedDescription }, { value: 'rounded', title: copy.value.rounded, description: copy.value.roundedDescription },
-  { value: 'tonal', title: copy.value.tonal, description: copy.value.tonalDescription }, { value: 'premium-executive', title: copy.value.executive, description: copy.value.executiveDescription }
+  { value: 'elevated', title: copy.value.elevated, description: copy.value.elevatedDescription },
+  { value: 'rounded', title: copy.value.rounded, description: copy.value.roundedDescription },
+  { value: 'tonal', title: copy.value.tonal, description: copy.value.tonalDescription },
+  { value: 'premium-executive', title: copy.value.executive, description: copy.value.executiveDescription }
 ]);
 function chooseTheme(themeName: string) {
   emit('update:activeTheme', props.themeMode === 'dark' ? `Dark${themeName}` : themeName);
@@ -135,7 +209,9 @@ function applyCustomizer() {
 
       <v-card class="app-customizer-panel__card">
         <v-tabs v-model="activeTab" bg-color="lightprimary" align-tabs="center" fixed-tabs color="primary">
-          <v-tab value="style">{{ copy.styleTab }}</v-tab><v-tab value="surfaces">{{ copy.surfacesTab }}</v-tab><v-tab value="font">{{ copy.fontTab }}</v-tab>
+          <v-tab value="style">{{ copy.styleTab }}</v-tab
+          ><v-tab value="surfaces">{{ copy.surfacesTab }}</v-tab
+          ><v-tab value="font">{{ copy.fontTab }}</v-tab>
         </v-tabs>
         <v-card-text>
           <v-tabs-window v-model="activeTab">
@@ -178,8 +254,24 @@ function applyCustomizer() {
                 <section class="app-customizer-panel__direction">
                   <h6 class="text-subtitle-1 font-weight-bold">{{ copy.direction }}</h6>
                   <div class="app-customizer-panel__direction-options">
-                    <v-btn :color="direction === 'rtl' ? 'primary' : undefined" :variant="direction === 'rtl' ? 'flat' : 'outlined'" icon :aria-label="copy.rtl" :title="copy.rtl" @click="selectDirection('rtl')"><span class="direction-preview direction-preview--rtl" aria-hidden="true" /></v-btn>
-                    <v-btn :color="direction === 'ltr' ? 'primary' : undefined" :variant="direction === 'ltr' ? 'flat' : 'outlined'" icon :aria-label="copy.ltr" :title="copy.ltr" @click="selectDirection('ltr')"><span class="direction-preview direction-preview--ltr" aria-hidden="true" /></v-btn>
+                    <v-btn
+                      :color="direction === 'rtl' ? 'primary' : undefined"
+                      :variant="direction === 'rtl' ? 'flat' : 'outlined'"
+                      icon
+                      :aria-label="copy.rtl"
+                      :title="copy.rtl"
+                      @click="selectDirection('rtl')"
+                      ><span class="direction-preview direction-preview--rtl" aria-hidden="true"
+                    /></v-btn>
+                    <v-btn
+                      :color="direction === 'ltr' ? 'primary' : undefined"
+                      :variant="direction === 'ltr' ? 'flat' : 'outlined'"
+                      icon
+                      :aria-label="copy.ltr"
+                      :title="copy.ltr"
+                      @click="selectDirection('ltr')"
+                      ><span class="direction-preview direction-preview--ltr" aria-hidden="true"
+                    /></v-btn>
                   </div>
                 </section>
                 <AppCustomizerControls
@@ -196,7 +288,9 @@ function applyCustomizer() {
                   @update:text-scale="emit('update:textScale', $event)"
                 />
                 <section class="app-customizer-panel__content-width">
-                  <div><h6 class="text-subtitle-1 font-weight-bold">{{ copy.contentWidth }}</h6></div>
+                  <div>
+                    <h6 class="text-subtitle-1 font-weight-bold">{{ copy.contentWidth }}</h6>
+                  </div>
                   <div class="app-customizer-panel__width-options">
                     <v-btn
                       :color="contentWidth === 'compact' ? 'primary' : undefined"
@@ -273,7 +367,8 @@ function applyCustomizer() {
                         :class="{ active: !compactHeader }"
                         :aria-label="copy.headerSize"
                         @click="emit('update:compactHeader', false)"
-                      ><span class="header-preview header-preview--standard" aria-hidden="true" /></v-btn>
+                        ><span class="header-preview header-preview--standard" aria-hidden="true"
+                      /></v-btn>
                       <v-btn
                         class="menu-orientation-option flex-1"
                         variant="outlined"
@@ -281,7 +376,8 @@ function applyCustomizer() {
                         :class="{ active: compactHeader }"
                         :aria-label="copy.compactHeader"
                         @click="emit('update:compactHeader', true)"
-                      ><span class="header-preview header-preview--compact" aria-hidden="true" /></v-btn>
+                        ><span class="header-preview header-preview--compact" aria-hidden="true"
+                      /></v-btn>
                     </div>
                   </div>
                 </section>
@@ -358,17 +454,66 @@ function applyCustomizer() {
   display: grid;
   gap: 12px;
 }
-.app-customizer-panel__direction { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; }
-.app-customizer-panel__direction h6 { margin: 0; }
-.app-customizer-panel__direction-options { display: flex; flex: 0 0 auto; gap: 4px; }
-.app-customizer-panel__direction-options :deep(.v-btn) { height: 44px; width: 44px; min-width: 44px; padding: 0; border-radius: 6px; }
-.direction-preview { display: block; width: 30px; height: 20px; position: relative; border: 2px solid currentColor; border-radius: 3px; opacity: .9; }
-.direction-preview::before { content: ''; position: absolute; top: 3px; bottom: 3px; width: 7px; background: currentColor; opacity: .75; }
-.direction-preview::after { content: ''; position: absolute; top: 4px; bottom: 4px; width: 12px; border-block: 1px solid currentColor; opacity: .55; }
-.direction-preview--rtl::before { right: 3px; }
-.direction-preview--rtl::after { left: 4px; }
-.direction-preview--ltr::before { left: 3px; }
-.direction-preview--ltr::after { right: 4px; }
+.app-customizer-panel__direction {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-customizer-panel__direction h6 {
+  margin: 0;
+}
+.app-customizer-panel__direction-options {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+.app-customizer-panel__direction-options :deep(.v-btn) {
+  height: 44px;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  border-radius: 6px;
+}
+.direction-preview {
+  display: block;
+  width: 30px;
+  height: 20px;
+  position: relative;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  opacity: 0.9;
+}
+.direction-preview::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 7px;
+  background: currentColor;
+  opacity: 0.75;
+}
+.direction-preview::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 12px;
+  border-block: 1px solid currentColor;
+  opacity: 0.55;
+}
+.direction-preview--rtl::before {
+  right: 3px;
+}
+.direction-preview--rtl::after {
+  left: 4px;
+}
+.direction-preview--ltr::before {
+  left: 3px;
+}
+.direction-preview--ltr::after {
+  right: 4px;
+}
 .app-customizer-panel__card {
   border-radius: 0;
 }
@@ -529,8 +674,12 @@ function applyCustomizer() {
   background: #027efb;
   border-radius: 1px;
 }
-.header-preview--standard::before { height: 12px; }
-.header-preview--compact::before { height: 5px; }
+.header-preview--standard::before {
+  height: 12px;
+}
+.header-preview--compact::before {
+  height: 5px;
+}
 .app-customizer-panel__header-size h6,
 .app-customizer-panel__header-size p {
   margin: 0;

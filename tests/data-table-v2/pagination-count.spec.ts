@@ -3,7 +3,11 @@ import { createAxiosMock, createPaginatedResponse, flushTable, mountDataTable } 
 
 // Footer record count ("start–end / total"). Found in the browser smoke test:
 // with client-provided items the footer showed "1–0 / 0" while rows were visible.
-const footer = (text: string) => text.match(/(\d+)–(\d+) \/ (\d+)/)?.slice(1).map(Number);
+const footer = (text: string) =>
+  text
+    .match(/(\d+)–(\d+) \/ (\d+)/)
+    ?.slice(1)
+    .map(Number);
 
 describe('CustomDataTableV2 pagination count', () => {
   const rows = [

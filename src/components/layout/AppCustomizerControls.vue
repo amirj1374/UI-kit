@@ -36,14 +36,56 @@ const emit = defineEmits<{
   reset: [];
 }>();
 
-const copy = computed(() => props.language === 'en'
-  ? { radius: 'Text field radius', radiusSlider: 'Adjust text field radius', textScale: 'Interface text size', textScaleSlider: 'Adjust interface text size', fieldStyle: 'Field style', fieldHeight: 'Field height', outlined: 'Outlined', filled: 'Filled', solo: 'Elevated', plain: 'Plain', underlined: 'Underlined', compact: 'Compact', default: 'Default', comfortable: 'Comfortable', saveHint: 'Changes are saved after confirmation.', save: 'Apply and save settings' }
-  : { radius: 'گردی فیلدهای متنی', radiusSlider: 'تنظیم گردی فیلدهای متنی', textScale: 'اندازه متن رابط', textScaleSlider: 'تنظیم اندازه متن رابط', fieldStyle: 'سبک فیلدها', fieldHeight: 'ارتفاع فیلدها', outlined: 'دورخطی', filled: 'پرشده', solo: 'سایه‌دار', plain: 'تخت', underlined: 'زیرخطی', compact: 'کوتاه', default: 'متوسط', comfortable: 'بلند', saveHint: 'تغییرات پس از تأیید ذخیره می‌شوند.', save: 'اعمال و ذخیره تنظیمات' });
+const copy = computed(() =>
+  props.language === 'en'
+    ? {
+        radius: 'Text field radius',
+        radiusSlider: 'Adjust text field radius',
+        textScale: 'Interface text size',
+        textScaleSlider: 'Adjust interface text size',
+        fieldStyle: 'Field style',
+        fieldHeight: 'Field height',
+        outlined: 'Outlined',
+        filled: 'Filled',
+        solo: 'Elevated',
+        plain: 'Plain',
+        underlined: 'Underlined',
+        compact: 'Compact',
+        default: 'Default',
+        comfortable: 'Comfortable',
+        saveHint: 'Changes are saved after confirmation.',
+        save: 'Apply and save settings'
+      }
+    : {
+        radius: 'گردی فیلدهای متنی',
+        radiusSlider: 'تنظیم گردی فیلدهای متنی',
+        textScale: 'اندازه متن رابط',
+        textScaleSlider: 'تنظیم اندازه متن رابط',
+        fieldStyle: 'سبک فیلدها',
+        fieldHeight: 'ارتفاع فیلدها',
+        outlined: 'دورخطی',
+        filled: 'پرشده',
+        solo: 'سایه‌دار',
+        plain: 'تخت',
+        underlined: 'زیرخطی',
+        compact: 'کوتاه',
+        default: 'متوسط',
+        comfortable: 'بلند',
+        saveHint: 'تغییرات پس از تأیید ذخیره می‌شوند.',
+        save: 'اعمال و ذخیره تنظیمات'
+      }
+);
 const variants = computed<Array<{ value: TextFieldVariant; title: string }>>(() => [
-  { value: 'outlined', title: copy.value.outlined }, { value: 'filled', title: copy.value.filled }, { value: 'solo', title: copy.value.solo }, { value: 'plain', title: copy.value.plain }, { value: 'underlined', title: copy.value.underlined }
+  { value: 'outlined', title: copy.value.outlined },
+  { value: 'filled', title: copy.value.filled },
+  { value: 'solo', title: copy.value.solo },
+  { value: 'plain', title: copy.value.plain },
+  { value: 'underlined', title: copy.value.underlined }
 ]);
 const heights = computed<Array<{ value: TextFieldHeight; title: string }>>(() => [
-  { value: 'compact', title: copy.value.compact }, { value: 'default', title: copy.value.default }, { value: 'comfortable', title: copy.value.comfortable }
+  { value: 'compact', title: copy.value.compact },
+  { value: 'default', title: copy.value.default },
+  { value: 'comfortable', title: copy.value.comfortable }
 ]);
 
 function clamp(value: number, min: number, max: number) {

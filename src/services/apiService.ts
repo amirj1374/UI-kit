@@ -1,6 +1,6 @@
 /**
  * API Service for making CRUD operations
- * 
+ *
  * This service provides a simple interface for common API operations.
  * It works with any axios-compatible instance.
  */
@@ -20,10 +20,7 @@ export interface ApiService {
  * @param axiosInst - Axios instance to use (defaults to library's configured instance)
  * @param resource - API resource path (e.g., '/api/users')
  */
-export default function apiService(
-  axiosInst: AxiosInstance,
-  resource: string
-): ApiService {
+export default function apiService(axiosInst: AxiosInstance, resource: string): ApiService {
   const baseUrl = resource.startsWith('/') ? resource : `/${resource}`;
 
   return {
@@ -55,10 +52,9 @@ export default function apiService(
     async exportExcel(params: Record<string, any> = {}, customUrl?: string) {
       const url = customUrl || baseUrl;
       const response = await axiosInst.get(url, {
-        params,
+        params
       });
       return response;
     }
   };
 }
-

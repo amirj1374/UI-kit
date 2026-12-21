@@ -32,13 +32,13 @@ const ui = useUiKit();
             <v-breadcrumbs :items="props.breadcrumbs" class="text-h5 justify-md-end pa-1">
               <template v-slot:divider>
                 <div class="d-flex align-center gap-2">
-                  <IconArrowBadgeLeft stroke={2} />
+                  <IconArrowBadgeLeft stroke="{2}" />
                 </div>
               </template>
               <template v-slot:prepend>
                 <IconHome size="16" class="text-secondary ml-2" />
                 <div class="d-flex align-center gap-2">
-                  <IconArrowBadgeLeft stroke={2} />
+                  <IconArrowBadgeLeft stroke="{2}" />
                 </div>
               </template>
             </v-breadcrumbs>

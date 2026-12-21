@@ -6,13 +6,13 @@
  */
 export const formatNumberWithCommas = (value: number | string, decimals: number = 0): string => {
   if (value === null || value === undefined) return '';
-  
+
   // Convert to number if string
   const numValue = typeof value === 'string' ? parseFloat(value) : value;
-  
+
   // Check if the value is a valid number
   if (isNaN(numValue)) return '';
-  
+
   // Format the number with commas and specified decimal places
   return numValue.toLocaleString('en-US', {
     minimumFractionDigits: decimals,
@@ -30,4 +30,4 @@ export const formatNumberWithCommas = (value: number | string, decimals: number 
 export const formatPrice = (value: number | string, currency: string = '', decimals: number = 0): string => {
   const formattedNumber = formatNumberWithCommas(value, decimals);
   return currency ? `${currency}${formattedNumber}` : formattedNumber;
-}; 
+};

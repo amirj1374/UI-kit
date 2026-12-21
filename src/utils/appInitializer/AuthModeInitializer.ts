@@ -1,6 +1,6 @@
 /**
  * Abstract base class for authentication mode initializers
- * 
+ *
  * Each authentication mode (keycloak, jwt, initializer/dev) should extend this class
  * and implement the initialization logic.
  */
@@ -63,4 +63,3 @@ export abstract class AuthModeInitializer {
     }
   }
 }
-

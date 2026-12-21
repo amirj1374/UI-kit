@@ -28,7 +28,16 @@ import getAxiosInstance from '@/services/axiosInstance';
 import { DateConverter } from '@/utils/date-convertor';
 import { formatNumberWithCommas } from '@/utils/number-formatter';
 import { defaultFilterAdapter } from '@/utils/defaultFilterAdapter';
-import { IconCheck, IconChevronDown, IconChevronRight, IconCopy, IconSquareX, IconFileExport, IconSettings, IconX } from '@tabler/icons-vue';
+import {
+  IconCheck,
+  IconChevronDown,
+  IconChevronRight,
+  IconCopy,
+  IconSquareX,
+  IconFileExport,
+  IconSettings,
+  IconX
+} from '@tabler/icons-vue';
 import { useDebounceFn } from '@vueuse/core';
 import { type Component, type Ref } from 'vue';
 import { computed, inject, isRef, onBeforeUnmount, onMounted, ref, shallowRef, unref, watch } from 'vue';
@@ -262,8 +271,11 @@ const mobileDetailHeaders = computed(() => {
   const summaryKeys = new Set(mobileSummaryHeaders.value.map((header) => header.key));
   return mobileCardHeaders.value.filter((header) => !summaryKeys.has(header.key));
 });
-const mobileTitleHeader = computed(() =>
-  mobileCardHeaders.value.find((header) => header.key === props.mobileTitleKey) ?? mobileSummaryHeaders.value[0] ?? mobileCardHeaders.value[0]
+const mobileTitleHeader = computed(
+  () =>
+    mobileCardHeaders.value.find((header) => header.key === props.mobileTitleKey) ??
+    mobileSummaryHeaders.value[0] ??
+    mobileCardHeaders.value[0]
 );
 const mobileDisplaySummaryHeaders = computed(() =>
   mobileSummaryHeaders.value.filter((header) => header.key !== mobileTitleHeader.value?.key)
@@ -583,10 +595,9 @@ const handleExportClientSide = async () => {
   try {
     XLSXmod = await import('xlsx');
   } catch (error) {
-    throw new Error(
-      'Client-side Excel export requires the optional "xlsx" dependency. Install it with "npm install xlsx".',
-      { cause: error }
-    );
+    throw new Error('Client-side Excel export requires the optional "xlsx" dependency. Install it with "npm install xlsx".', {
+      cause: error
+    });
   }
   const XLSX: any = (XLSXmod as any).default ?? XLSXmod;
 
@@ -1291,7 +1302,7 @@ const openDialog = (item?: any) => {
 
     if (enhancedHeader.autocompleteReturnObject === false) {
       if (Array.isArray(currentValue)) {
-        formModel.value[header.key] = currentValue.map((item: any) => (item && typeof item === 'object' ? item[valueKey] ?? null : item));
+        formModel.value[header.key] = currentValue.map((item: any) => (item && typeof item === 'object' ? (item[valueKey] ?? null) : item));
       } else if (currentValue && typeof currentValue === 'object') {
         formModel.value[header.key] = currentValue[valueKey] ?? null;
       }
@@ -1980,7 +1991,9 @@ watch(
     <v-btn v-if="props.actions?.includes('filter')" class="me-2" @click="filterDialog = true">{{ ui.t('filters') }} 🔍</v-btn>
     <v-btn v-if="props.actions?.includes('manual')" color="primary" class="me-2" @click="fetchData()">{{ ui.t('search') }} 🔍</v-btn>
     <v-btn v-if="props.showRefreshButton" @click="debouncedFetchData()" :loading="loading">{{ ui.t('refresh') }} 🔄</v-btn>
-    <v-btn v-if="props.globalFetch" color="primary" class="me-2" @click="resetFilter()" :loading="loading">{{ ui.t('globalSearch') }}</v-btn>
+    <v-btn v-if="props.globalFetch" color="primary" class="me-2" @click="resetFilter()" :loading="loading">{{
+      ui.t('globalSearch')
+    }}</v-btn>
     <v-btn
       v-if="enableExport"
       color="primary"
@@ -1989,7 +2002,7 @@ watch(
       @click="onExportClick"
       :loading="exportLoading"
       :disabled="loading"
-      >
+    >
       <IconFileExport :size="18" class="me-1" />
       {{ ui.t('exportReport') }}</v-btn
     >
@@ -2006,78 +2019,78 @@ watch(
         <!-- Individual Actions for Selected Items (only in bulk mode) -->
         <template v-if="props.bulkMode">
           <template v-for="item in validSelectedItems" :key="getUniqueValue(item)">
-          <!-- CRUD Actions -->
-          <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" class="me-2" @click="openDialog(item)">
-            <span class="me-1">✏️</span>
-            {{ ui.t('edit') }}
-          </v-btn>
-
-          <v-btn v-if="props.actions?.includes('delete')" color="red" size="small" class="me-2" @click="openDeleteDialog(item)">
-            <span class="me-1">🗑️</span>
-            {{ ui.t('delete') }}
-          </v-btn>
-
-          <v-btn v-if="props.actions?.includes('view')" color="purple" size="small" class="me-2" @click="goToRoute('view', item)">
-            <span class="me-1">👁️</span>
-            {{ ui.t('view') }}
-          </v-btn>
-
-          <!-- Route Actions -->
-          <template v-for="(routePath, routeKey) in getRoutesForItem(item)" :key="routeKey">
-            <v-btn color="primary" size="small" class="me-2" @click="goToRoute(routeKey, item)">
-              <span class="me-1">➡️</span>
-              {{ String(routeKey) }}
+            <!-- CRUD Actions -->
+            <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" class="me-2" @click="openDialog(item)">
+              <span class="me-1">✏️</span>
+              {{ ui.t('edit') }}
             </v-btn>
-          </template>
 
-          <!-- Download Actions -->
-          <v-btn v-for="(value, key) in props.downloadLink" size="small" class="me-2" :key="key" @click="download(key, item)">
-            <span class="me-1">⬇️</span>
-            {{ key }}
-          </v-btn>
+            <v-btn v-if="props.actions?.includes('delete')" color="red" size="small" class="me-2" @click="openDeleteDialog(item)">
+              <span class="me-1">🗑️</span>
+              {{ ui.t('delete') }}
+            </v-btn>
 
-          <!-- Custom Actions -->
-          <template v-for="(action, index) in props.customActions" :key="action.title || index">
-            <v-btn
-              v-if="!action.condition || action.condition(item)"
-              color="primary"
-              size="small"
-              class="me-2"
-              @click="openCustomActionDialog(action, item)"
-            >
-              {{ action.title }}
+            <v-btn v-if="props.actions?.includes('view')" color="purple" size="small" class="me-2" @click="goToRoute('view', item)">
+              <span class="me-1">👁️</span>
+              {{ ui.t('view') }}
             </v-btn>
-          </template>
 
-          <!-- Custom Buttons -->
-          <template v-if="props.customButtonsFn">
-            <v-btn
-              v-for="button in props.customButtonsFn(item)"
-              :key="button.label"
-              :color="button.color || 'primary'"
-              size="small"
-              class="me-2"
-              :disabled="button.disabled"
-              @click="button.onClick(item)"
-            >
-              <span v-if="(button as any).icon" class="me-1">{{ (button as any).icon }}</span>
-              {{ button.label }}
+            <!-- Route Actions -->
+            <template v-for="(routePath, routeKey) in getRoutesForItem(item)" :key="routeKey">
+              <v-btn color="primary" size="small" class="me-2" @click="goToRoute(routeKey, item)">
+                <span class="me-1">➡️</span>
+                {{ String(routeKey) }}
+              </v-btn>
+            </template>
+
+            <!-- Download Actions -->
+            <v-btn v-for="(value, key) in props.downloadLink" size="small" class="me-2" :key="key" @click="download(key, item)">
+              <span class="me-1">⬇️</span>
+              {{ key }}
             </v-btn>
-          </template>
-          <template v-else>
-            <v-btn
-              v-for="button in props.customButtons"
-              :key="button.label"
-              :color="button.color || 'primary'"
-              size="small"
-              class="me-2"
-              :disabled="button.disabled"
-              @click="button.onClick(item)"
-            >
-              <span v-if="(button as any).icon" class="me-1">{{ (button as any).icon }}</span>
-              {{ button.label }}
-            </v-btn>
-          </template>
+
+            <!-- Custom Actions -->
+            <template v-for="(action, index) in props.customActions" :key="action.title || index">
+              <v-btn
+                v-if="!action.condition || action.condition(item)"
+                color="primary"
+                size="small"
+                class="me-2"
+                @click="openCustomActionDialog(action, item)"
+              >
+                {{ action.title }}
+              </v-btn>
+            </template>
+
+            <!-- Custom Buttons -->
+            <template v-if="props.customButtonsFn">
+              <v-btn
+                v-for="button in props.customButtonsFn(item)"
+                :key="button.label"
+                :color="button.color || 'primary'"
+                size="small"
+                class="me-2"
+                :disabled="button.disabled"
+                @click="button.onClick(item)"
+              >
+                <span v-if="(button as any).icon" class="me-1">{{ (button as any).icon }}</span>
+                {{ button.label }}
+              </v-btn>
+            </template>
+            <template v-else>
+              <v-btn
+                v-for="button in props.customButtons"
+                :key="button.label"
+                :color="button.color || 'primary'"
+                size="small"
+                class="me-2"
+                :disabled="button.disabled"
+                @click="button.onClick(item)"
+              >
+                <span v-if="(button as any).icon" class="me-1">{{ (button as any).icon }}</span>
+                {{ button.label }}
+              </v-btn>
+            </template>
           </template>
         </template>
       </div>
@@ -2085,13 +2098,7 @@ watch(
     <v-spacer />
     <v-menu v-if="props.settings" :close-on-content-click="false" location="bottom start">
       <template #activator="{ props: menuProps }">
-        <v-btn
-          v-bind="menuProps"
-          class="data-table-settings-button"
-          color="primary"
-          variant="flat"
-          :aria-label="ui.t('tableSettings')"
-        >
+        <v-btn v-bind="menuProps" class="data-table-settings-button" color="primary" variant="flat" :aria-label="ui.t('tableSettings')">
           <IconSettings :size="19" />
         </v-btn>
       </template>
@@ -2147,7 +2154,12 @@ watch(
           <small>{{ visibleDataColumnKeys.length }} / {{ configurableHeaders.length }}</small>
         </div>
         <v-list density="compact" max-height="260" class="data-table-column-settings__list overflow-y-auto">
-          <v-list-item v-for="header in configurableHeaders" :key="header.key" :title="header.title" class="data-table-column-settings__item">
+          <v-list-item
+            v-for="header in configurableHeaders"
+            :key="header.key"
+            :title="header.title"
+            class="data-table-column-settings__item"
+          >
             <template #prepend>
               <v-checkbox-btn
                 :model-value="isColumnVisible(header.key)"
@@ -2402,8 +2414,12 @@ watch(
                                     getHeaderForColumn(column.key || '')
                                   )
                                 "
-                                :text="getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column) ?? ''"
-                                :disabled="!getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column)"
+                                :text="
+                                  getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column) ?? ''
+                                "
+                                :disabled="
+                                  !getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column)
+                                "
                                 content-class="data-table-cell-tooltip"
                               >
                                 <template #activator="{ props: tooltipProps }">
@@ -2425,8 +2441,12 @@ watch(
                               </v-tooltip>
                               <v-tooltip
                                 v-else
-                                :text="getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column) ?? ''"
-                                :disabled="!getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column)"
+                                :text="
+                                  getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column) ?? ''
+                                "
+                                :disabled="
+                                  !getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column)
+                                "
                                 content-class="data-table-cell-tooltip"
                               >
                                 <template #activator="{ props: tooltipProps }">
@@ -2434,11 +2454,11 @@ watch(
                                     v-bind="tooltipProps"
                                     @click.stop="
                                       shouldShowCopyButton(getHeaderForColumn(column.key || '')) &&
-                                        openTextPreview(
-                                          getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                                          (column.title || column.key || '') as string,
-                                          item
-                                        )
+                                      openTextPreview(
+                                        getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
+                                        (column.title || column.key || '') as string,
+                                        item
+                                      )
                                     "
                                     :style="{ cursor: shouldShowCopyButton(getHeaderForColumn(column.key || '')) ? 'pointer' : 'default' }"
                                   >
@@ -2491,7 +2511,11 @@ watch(
             <div class="mobile-data-card__heading">
               <span class="mobile-data-card__eyebrow">{{ mobileTitleHeader?.title }}</span>
               <strong>
-                {{ mobileTitleHeader ? getTranslatedValue(getNestedValue(item, mobileTitleHeader.key), mobileTitleHeader, item) : getUniqueValue(item) }}
+                {{
+                  mobileTitleHeader
+                    ? getTranslatedValue(getNestedValue(item, mobileTitleHeader.key), mobileTitleHeader, item)
+                    : getUniqueValue(item)
+                }}
               </strong>
             </div>
             <v-checkbox-btn
@@ -2548,8 +2572,12 @@ watch(
 
             <div v-if="hasAnyActions" class="mobile-data-card__actions" @click.stop>
               <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" @click="openDialog(item)">{{ ui.t('edit') }}</v-btn>
-              <v-btn v-if="props.actions?.includes('delete')" color="red" size="small" @click="openDeleteDialog(item)">{{ ui.t('delete') }}</v-btn>
-              <v-btn v-if="props.actions?.includes('view')" color="purple" size="small" @click="goToRoute('view', item)">{{ ui.t('view') }}</v-btn>
+              <v-btn v-if="props.actions?.includes('delete')" color="red" size="small" @click="openDeleteDialog(item)">{{
+                ui.t('delete')
+              }}</v-btn>
+              <v-btn v-if="props.actions?.includes('view')" color="purple" size="small" @click="goToRoute('view', item)">{{
+                ui.t('view')
+              }}</v-btn>
               <v-btn
                 v-for="(_routePath, routeKey) in getRoutesForItem(item)"
                 :key="routeKey"
@@ -2650,7 +2678,7 @@ watch(
               <!-- Selection Checkbox/Radio -->
               <template v-if="column.key === 'selection'">
                 <v-radio
-                              v-if="props.bulkMode && !props.multiSelect"
+                  v-if="props.bulkMode && !props.multiSelect"
                   :model-value="radioGroupValue"
                   :value="getUniqueValue(item)"
                   @click.stop="selectSingleItem(item)"
@@ -2766,11 +2794,11 @@ watch(
                         v-bind="tooltipProps"
                         @click.stop="
                           shouldShowCopyButton(getHeaderForColumn(column.key || '')) &&
-                            openTextPreview(
-                              getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                              (column.title || column.key || '') as string,
-                              item
-                            )
+                          openTextPreview(
+                            getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
+                            (column.title || column.key || '') as string,
+                            item
+                          )
                         "
                         :style="{ cursor: shouldShowCopyButton(getHeaderForColumn(column.key || '')) ? 'pointer' : 'default' }"
                       >
@@ -2791,8 +2819,8 @@ watch(
                         item
                       )
                     "
-                  style="min-width: 24px; width: 24px; height: 24px"
-                  :aria-label="`Copy ${(column.title || column.key || 'cell') as string}`"
+                    style="min-width: 24px; width: 24px; height: 24px"
+                    :aria-label="`Copy ${(column.title || column.key || 'cell') as string}`"
                   >
                     <IconCopy :size="16" />
                   </v-btn>
@@ -2813,7 +2841,8 @@ watch(
     <div v-if="props.showPagination" class="pagination-wrapper">
       <div class="d-flex justify-space-between align-center pa-3">
         <div class="text-subtitle-3">
-          {{ totalSize === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalSize) }} / {{ totalSize }} {{ ui.t('records') }}
+          {{ totalSize === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalSize) }} /
+          {{ totalSize }} {{ ui.t('records') }}
         </div>
         <v-pagination v-model="currentPage" :length="totalPages" :total-visible="5" size="small" @update:model-value="handlePageChange" />
       </div>

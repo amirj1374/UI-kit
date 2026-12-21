@@ -144,9 +144,7 @@ function processSelectionChange(newValue: any): any {
   // بررسی برای هر آیتم انتخاب شده
   newValue.forEach((selected) => {
     const selectedValue = props.returnObject ? resolveValue(selected) : selected;
-    const selectedItem = props.items.find((item) =>
-      resolveValue(item) === selectedValue
-    );
+    const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
 
     if (!selectedItem) return;
 
@@ -157,9 +155,9 @@ function processSelectionChange(newValue: any): any {
 
     if (isMain) {
       // اگر گروه اصلی انتخاب شد، تمام اعضای گروه را حذف کن
-      result = result.filter(item => {
+      result = result.filter((item) => {
         const itemValue = props.returnObject ? resolveValue(item) : item;
-        const itemObj = props.items.find(i => resolveValue(i) === itemValue);
+        const itemObj = props.items.find((i) => resolveValue(i) === itemValue);
         if (!itemObj) return true;
 
         const itemGroupId = getGroupId(itemObj);
@@ -170,9 +168,9 @@ function processSelectionChange(newValue: any): any {
       });
     } else {
       // اگر عضو گروه انتخاب شد، گروه اصلی را حذف کن
-      result = result.filter(item => {
+      result = result.filter((item) => {
         const itemValue = props.returnObject ? resolveValue(item) : item;
-        const itemObj = props.items.find(i => resolveValue(i) === itemValue);
+        const itemObj = props.items.find((i) => resolveValue(i) === itemValue);
         if (!itemObj) return true;
 
         const itemGroupId = getGroupId(itemObj);
@@ -191,18 +189,14 @@ function processSelectionChange(newValue: any): any {
 function isMainGroupSelected(groupId: any): boolean {
   if (!props.multiple) {
     const selectedValue = props.returnObject ? props.modelValue : props.modelValue;
-    const selectedItem = props.items.find((item) =>
-      resolveValue(item) === selectedValue
-    );
+    const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
     return selectedItem && getGroupId(selectedItem) === groupId && isMainGroup(selectedItem);
   } else {
     return (
       Array.isArray(props.modelValue) &&
       props.modelValue.some((selected) => {
         const selectedValue = props.returnObject ? resolveValue(selected) : selected;
-        const selectedItem = props.items.find((item) =>
-          resolveValue(item) === selectedValue
-        );
+        const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
         return selectedItem && getGroupId(selectedItem) === groupId && isMainGroup(selectedItem);
       })
     );
@@ -213,18 +207,14 @@ function isMainGroupSelected(groupId: any): boolean {
 function isGroupMemberSelected(groupId: any): boolean {
   if (!props.multiple) {
     const selectedValue = props.returnObject ? props.modelValue : props.modelValue;
-    const selectedItem = props.items.find((item) =>
-      resolveValue(item) === selectedValue
-    );
+    const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
     return selectedItem && getGroupId(selectedItem) === groupId && !isMainGroup(selectedItem);
   } else {
     return (
       Array.isArray(props.modelValue) &&
       props.modelValue.some((selected) => {
         const selectedValue = props.returnObject ? resolveValue(selected) : selected;
-        const selectedItem = props.items.find((item) =>
-          resolveValue(item) === selectedValue
-        );
+        const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
         return selectedItem && getGroupId(selectedItem) === groupId && !isMainGroup(selectedItem);
       })
     );

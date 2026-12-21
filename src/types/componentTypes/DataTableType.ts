@@ -7,8 +7,8 @@ export interface DataTableType {
 }
 
 export interface IHeader {
-  title: string,
-  align: 'start'| 'center' | 'end',
-  sortable: boolean,
-  key: string,
+  title: string;
+  align: 'start' | 'center' | 'end';
+  sortable: boolean;
+  key: string;
 }

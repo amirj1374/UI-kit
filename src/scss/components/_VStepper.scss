@@ -3,7 +3,7 @@ $stepper-header-height: 80px;
 $stepper-badge-size: 25px;
 $stepper-connector-width: 35px;
 $stepper-border-radius: 12px;
-$stepper-shadow: 0 2px 8px rgba(0,0,0,0.04);
+$stepper-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 
 // Root container
 .app-stepper-root {
@@ -105,7 +105,10 @@ $stepper-shadow: 0 2px 8px rgba(0,0,0,0.04);
   background: rgb(var(--v-theme-borderLight));
   color: rgb(var(--v-theme-lightText));
   border: 2px solid rgb(var(--v-theme-borderLight));
-  transition: background 0.3s, color 0.3s, border 0.3s;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border 0.3s;
 }
 
 // Badge states
@@ -134,7 +137,9 @@ $stepper-shadow: 0 2px 8px rgba(0,0,0,0.04);
   font-weight: 500;
   margin-left: 2px;
   margin-right: 2px;
-  transition: color 0.3s, font-weight 0.3s;
+  transition:
+    color 0.3s,
+    font-weight 0.3s;
   display: flex;
   align-items: center;
   min-width: 60px;
@@ -179,7 +184,7 @@ $stepper-shadow: 0 2px 8px rgba(0,0,0,0.04);
   background: rgb(var(--v-theme-surface));
   border-top: 1px solid rgb(var(--v-theme-borderLight));
   border-radius: 0 0 $stepper-border-radius $stepper-border-radius;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
   position: relative;
   z-index: 2;
 }
@@ -194,9 +199,11 @@ $stepper-shadow: 0 2px 8px rgba(0,0,0,0.04);
   background: rgb(var(--v-theme-lightprimary));
   color: rgb(var(--v-theme-darkText));
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s;
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 
   &:disabled {
     background: rgb(var(--v-theme-borderLight));

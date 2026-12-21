@@ -1,6 +1,6 @@
 /**
  * Generic fetch wrapper for HTTP requests
- * 
+ *
  * This is a simple wrapper around fetch API. Consuming apps can extend this
  * or provide their own authentication headers by configuring the authHeader function.
  */
@@ -71,10 +71,10 @@ function authHeader(url: string): Record<string, string> {
 
   const token = authConfig.getToken?.();
   const apiBaseUrl = authConfig.getApiBaseUrl?.();
-  
+
   const isLoggedIn = !!token;
   const isApiUrl = apiBaseUrl ? url.startsWith(apiBaseUrl) : false;
-  
+
   if (isLoggedIn && isApiUrl) {
     return { Authorization: `Bearer ${token}` };
   } else {

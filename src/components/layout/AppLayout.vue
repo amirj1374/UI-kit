@@ -38,10 +38,7 @@ defineProps<Props>();
 
 <template>
   <v-app>
-    <AppHeader 
-      v-bind="header" 
-      class="app-header"
-    >
+    <AppHeader v-bind="header" class="app-header">
       <!-- Pass through header slots -->
       <template #notifications>
         <slot name="notifications" />

@@ -18,7 +18,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{ apply: [] }>();
 const resolvedLabel = computed(() => props.label || (props.language === 'en' ? 'Apply and save settings' : 'اعمال و ذخیره تنظیمات'));
-const resolvedHint = computed(() => props.hint || (props.language === 'en' ? 'Changes are saved after confirmation.' : 'تغییرات پس از تأیید ذخیره می‌شوند.'));
+const resolvedHint = computed(
+  () => props.hint || (props.language === 'en' ? 'Changes are saved after confirmation.' : 'تغییرات پس از تأیید ذخیره می‌شوند.')
+);
 </script>
 
 <template>
@@ -39,5 +41,7 @@ const resolvedHint = computed(() => props.hint || (props.language === 'en' ? 'Ch
   text-align: center;
 }
 
-.app-customizer-submit__button { font-weight: 700; }
+.app-customizer-submit__button {
+  font-weight: 700;
+}
 </style>

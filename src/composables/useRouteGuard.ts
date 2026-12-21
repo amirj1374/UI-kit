@@ -33,4 +33,4 @@ export function useRouteGuard() {
     navigateWithPermission,
     requirePermission
   };
-} 
+}

@@ -8,13 +8,13 @@ import { PerfectScrollbar } from 'vue3-perfect-scrollbar';
 import { useDisplay } from 'vuetify';
 
 const props = defineProps<{
-  sidebarItems: MenuItem[]
-  getFilteredSidebarItems: () => MenuItem[]
-  logoComponent: any
-  sidebarDrawer: boolean
-  miniSidebar: boolean
-  version?: string
-}>()
+  sidebarItems: MenuItem[];
+  getFilteredSidebarItems: () => MenuItem[];
+  logoComponent: any;
+  sidebarDrawer: boolean;
+  miniSidebar: boolean;
+  version?: string;
+}>();
 
 const emit = defineEmits<{
   (e: 'update:sidebarDrawer', value: boolean): void;

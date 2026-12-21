@@ -107,7 +107,7 @@ function onKeyPress(event: KeyboardEvent) {
     type="text"
     @keypress="onKeyPress"
   >
-    <template v-for="(slot) in $slots" #[slot]="scope">
+    <template v-for="slot in $slots" #[slot]="scope">
       <slot :name="slot" v-bind="scope || {}" />
     </template>
   </v-text-field>

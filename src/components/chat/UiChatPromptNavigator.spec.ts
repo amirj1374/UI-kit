@@ -6,7 +6,10 @@ describe('UiChatPromptNavigator', () => {
   it('marks the active prompt and emits its index', async () => {
     const wrapper = mount(UiChatPromptNavigator, {
       props: {
-        prompts: [{ id: 'one', content: 'First prompt' }, { id: 'two', content: 'Second prompt' }],
+        prompts: [
+          { id: 'one', content: 'First prompt' },
+          { id: 'two', content: 'Second prompt' }
+        ],
         activeIndex: 1
       },
       global: { stubs: { VTooltip: { template: '<span><slot name="activator" :props="{}"/><slot/></span>' } } }

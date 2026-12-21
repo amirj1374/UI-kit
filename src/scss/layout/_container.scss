@@ -35,22 +35,22 @@ html {
   backdrop-filter: blur(10px);
 }
 $sizes: (
-        'display-1': 44px,
-        'display-2': 40px,
-        'display-3': 30px,
-        'h1': 36px,
-        'h2': 30px,
-        'h3': 21px,
-        'h4': 18px,
-        'h5': 16px,
-        'h6': 14px,
-        'text-8': 8px,
-        'text-10': 10px,
-        'text-13': 13px,
-        'text-18': 18px,
-        'text-20': 20px,
-        'text-24': 24px,
-        'body-text-1': 10px
+  'display-1': 44px,
+  'display-2': 40px,
+  'display-3': 30px,
+  'h1': 36px,
+  'h2': 30px,
+  'h3': 21px,
+  'h4': 18px,
+  'h5': 16px,
+  'h6': 14px,
+  'text-8': 8px,
+  'text-10': 10px,
+  'text-13': 13px,
+  'text-18': 18px,
+  'text-20': 20px,
+  'text-24': 24px,
+  'body-text-1': 10px
 );
 
 @each $pixel, $size in $sizes {
@@ -64,8 +64,7 @@ $sizes: (
   position: fixed;
   top: 9%;
   left: 0;
-  border-radius: 0 20px 20px 20px ;
-
+  border-radius: 0 20px 20px 20px;
 }
 
 .text-white {

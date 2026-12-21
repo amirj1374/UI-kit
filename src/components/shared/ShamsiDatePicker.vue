@@ -1,9 +1,5 @@
 <template>
-  <div
-    class="shamsi-date-picker"
-    :data-variant="resolvedVariant"
-    :data-density="resolvedDensity"
-  >
+  <div class="shamsi-date-picker" :data-variant="resolvedVariant" :data-density="resolvedDensity">
     <v-text-field
       :id="inputId"
       :label="resolvedLabel"
@@ -226,8 +222,7 @@ const clearDate = () => onDateChange(null);
 const isFieldVariant = (value?: string): value is FieldVariant =>
   value === 'outlined' || value === 'filled' || value === 'solo' || value === 'plain' || value === 'underlined';
 
-const isFieldDensity = (value?: string): value is FieldDensity =>
-  value === 'compact' || value === 'default' || value === 'comfortable';
+const isFieldDensity = (value?: string): value is FieldDensity => value === 'compact' || value === 'default' || value === 'comfortable';
 
 let appearanceObserver: MutationObserver | undefined;
 
@@ -247,7 +242,6 @@ onBeforeUnmount(() => appearanceObserver?.disconnect());
 
 const resolvedVariant = computed(() => props.variant ?? documentAppearance.value.variant);
 const resolvedDensity = computed(() => props.density ?? documentAppearance.value.density);
-
 </script>
 
 <style scoped>

@@ -1,109 +1,59 @@
 <template>
-  <div class="pdf-viewer-container" :class="{ 'fullscreen': isFullscreen }">
+  <div class="pdf-viewer-container" :class="{ fullscreen: isFullscreen }">
     <!-- Header with controls -->
     <div class="pdf-viewer-header" v-if="showHeader">
       <div class="pdf-viewer-title">
         <h3>{{ title || 'PDF Viewer' }}</h3>
       </div>
-      
+
       <div class="pdf-viewer-controls">
-                 <!-- Zoom Controls -->
-         <div class="zoom-controls" v-if="showZoomControls">
-           <v-btn
-             size="small"
-             variant="text"
-             @click="zoomOut"
-             :disabled="zoom <= minZoom"
-             title="Zoom Out"
-           >
-             <IconMinus size="16" color="white" />
-           </v-btn>
-           <span class="zoom-level">{{ Math.round(zoom * 100) }}%</span>
-           <v-btn
-             size="small"
-             variant="text"
-             @click="zoomIn"
-             :disabled="zoom >= maxZoom"
-             title="Zoom In"
-           >
-             <IconPlus size="16" color="white" />
-           </v-btn>
-           <v-btn
-             size="small"
-             variant="text"
-             @click="resetZoom"
-             title="Reset Zoom"
-           >
-             <IconRefresh size="16" color="white" />
-           </v-btn>
-         </div>
+        <!-- Zoom Controls -->
+        <div class="zoom-controls" v-if="showZoomControls">
+          <v-btn size="small" variant="text" @click="zoomOut" :disabled="zoom <= minZoom" title="Zoom Out">
+            <IconMinus size="16" color="white" />
+          </v-btn>
+          <span class="zoom-level">{{ Math.round(zoom * 100) }}%</span>
+          <v-btn size="small" variant="text" @click="zoomIn" :disabled="zoom >= maxZoom" title="Zoom In">
+            <IconPlus size="16" color="white" />
+          </v-btn>
+          <v-btn size="small" variant="text" @click="resetZoom" title="Reset Zoom">
+            <IconRefresh size="16" color="white" />
+          </v-btn>
+        </div>
 
-                 <!-- Navigation Controls -->
-         <div class="navigation-controls" v-if="showNavigationControls">
-           <v-btn
-             size="small"
-             variant="text"
-             @click="previousPage"
-             :disabled="currentPage <= 1"
-             title="Previous Page"
-           >
-             <IconChevronLeft size="16" color="white" />
-           </v-btn>
-           <span class="page-info">
-             {{ currentPage }} / {{ totalPages }}
-           </span>
-           <v-btn
-             size="small"
-             variant="text"
-             @click="nextPage"
-             :disabled="currentPage >= totalPages"
-             title="Next Page"
-           >
-             <IconChevronRight size="16" color="white" />
-           </v-btn>
-         </div>
+        <!-- Navigation Controls -->
+        <div class="navigation-controls" v-if="showNavigationControls">
+          <v-btn size="small" variant="text" @click="previousPage" :disabled="currentPage <= 1" title="Previous Page">
+            <IconChevronLeft size="16" color="white" />
+          </v-btn>
+          <span class="page-info"> {{ currentPage }} / {{ totalPages }} </span>
+          <v-btn size="small" variant="text" @click="nextPage" :disabled="currentPage >= totalPages" title="Next Page">
+            <IconChevronRight size="16" color="white" />
+          </v-btn>
+        </div>
 
-                 <!-- Action Controls -->
-         <div class="action-controls">
-           <v-btn
-             v-if="showDownload"
-             size="small"
-             variant="text"
-             @click="downloadPdf"
-             :loading="downloading"
-             title="Download PDF"
-           >
-             <IconDownload size="16" color="white" />
-           </v-btn>
-           <v-btn
-             v-if="showPrint"
-             size="small"
-             variant="text"
-             @click="printPdf"
-             title="Print PDF"
-           >
-             <IconPrinter size="16" color="white" />
-           </v-btn>
-           <v-btn
-             v-if="showFullscreen"
-             size="small"
-             variant="text"
-             @click="toggleFullscreen"
-             :title="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'"
-           >
-             <IconMaximize v-if="!isFullscreen" size="16" color="white" />
-             <IconMinimize v-else size="16" color="white" />
-           </v-btn>
-           <v-btn
-             v-if="showClose"
-             size="small"
-             variant="text"
-             @click="$emit('close')"
-             title="Close"
-           >
-             <IconX size="16" color="white" />
-           </v-btn>
-         </div>
+        <!-- Action Controls -->
+        <div class="action-controls">
+          <v-btn v-if="showDownload" size="small" variant="text" @click="downloadPdf" :loading="downloading" title="Download PDF">
+            <IconDownload size="16" color="white" />
+          </v-btn>
+          <v-btn v-if="showPrint" size="small" variant="text" @click="printPdf" title="Print PDF">
+            <IconPrinter size="16" color="white" />
+          </v-btn>
+          <v-btn
+            v-if="showFullscreen"
+            size="small"
+            variant="text"
+            @click="toggleFullscreen"
+            :title="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'"
+          >
+            <IconMaximize v-if="!isFullscreen" size="16" color="white" />
+            <IconMinimize v-else size="16" color="white" />
+          </v-btn>
+          <v-btn v-if="showClose" size="small" variant="text" @click="$emit('close')" title="Close">
+            <IconX size="16" color="white" />
+          </v-btn>
+        </div>
       </div>
     </div>
 
@@ -111,60 +61,35 @@
     <div class="pdf-viewer-content" :style="contentStyle">
       <!-- Loading State -->
       <div v-if="loading" class="pdf-loading">
-        <v-progress-circular
-          indeterminate
-          color="primary"
-          size="64"
-        />
+        <v-progress-circular indeterminate color="primary" size="64" />
         <p>{{ loadingText || 'Loading PDF...' }}</p>
       </div>
 
-             <!-- Error State -->
-       <div v-else-if="error" class="pdf-error">
-         <IconFileText size="64" color="error" />
-         <h3>{{ errorTitle || 'Error Loading PDF' }}</h3>
+      <!-- Error State -->
+      <div v-else-if="error" class="pdf-error">
+        <IconFileText size="64" color="error" />
+        <h3>{{ errorTitle || 'Error Loading PDF' }}</h3>
         <p>{{ error }}</p>
-        <v-btn
-          color="primary"
-          @click="loadPdf"
-          :loading="loading"
-        >
-          Retry
-        </v-btn>
+        <v-btn color="primary" @click="loadPdf" :loading="loading"> Retry </v-btn>
       </div>
 
       <!-- PDF Display -->
       <div v-else class="pdf-display">
-        <iframe
-          v-if="pdfUrl"
-          :src="pdfUrl"
-          :style="iframeStyle"
-          @load="onPdfLoad"
-          @error="onPdfError"
-          :title="title || 'PDF Document'"
-        />
-        
-                 <!-- Fallback for browsers that don't support PDF -->
-         <div v-else class="pdf-fallback">
-           <IconFileText size="64" color="grey" />
-           <h3>PDF Preview Not Available</h3>
+        <iframe v-if="pdfUrl" :src="pdfUrl" :style="iframeStyle" @load="onPdfLoad" @error="onPdfError" :title="title || 'PDF Document'" />
+
+        <!-- Fallback for browsers that don't support PDF -->
+        <div v-else class="pdf-fallback">
+          <IconFileText size="64" color="grey" />
+          <h3>PDF Preview Not Available</h3>
           <p>Your browser does not support PDF preview.</p>
-          <v-btn
-            color="primary"
-            @click="downloadPdf"
-            :loading="downloading"
-          >
-            Download PDF
-          </v-btn>
+          <v-btn color="primary" @click="downloadPdf" :loading="downloading"> Download PDF </v-btn>
         </div>
       </div>
     </div>
 
     <!-- Footer with page info -->
     <div class="pdf-viewer-footer" v-if="showFooter">
-      <div class="page-info">
-        Page {{ currentPage }} of {{ totalPages }}
-      </div>
+      <div class="page-info">Page {{ currentPage }} of {{ totalPages }}</div>
       <div class="file-info" v-if="fileSize">
         {{ formatFileSize(fileSize) }}
       </div>
@@ -174,18 +99,18 @@
 
 <script lang="ts" setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { 
-  IconMinus, 
-  IconPlus, 
-  IconRefresh, 
-  IconChevronLeft, 
-  IconChevronRight, 
-  IconDownload, 
-  IconPrinter, 
-  IconMaximize, 
-  IconMinimize, 
-  IconX, 
-  IconFileText 
+import {
+  IconMinus,
+  IconPlus,
+  IconRefresh,
+  IconChevronLeft,
+  IconChevronRight,
+  IconDownload,
+  IconPrinter,
+  IconMaximize,
+  IconMinimize,
+  IconX,
+  IconFileText
 } from '@tabler/icons-vue';
 
 // Props
@@ -253,12 +178,12 @@ const zoom = ref(props.initialZoom);
 // Computed properties
 const pdfUrl = computed(() => {
   if (!props.src) return null;
-  
+
   // If it's already a blob URL or data URL, return as is
   if (props.src.startsWith('blob:') || props.src.startsWith('data:')) {
     return props.src;
   }
-  
+
   // For regular URLs, add zoom parameter if supported
   const url = new URL(props.src, window.location.origin);
   url.searchParams.set('zoom', zoom.value.toString());
@@ -281,10 +206,10 @@ const iframeStyle = computed(() => ({
 // Methods
 const loadPdf = async () => {
   if (!props.src) return;
-  
+
   loading.value = true;
   error.value = null;
-  
+
   try {
     // For now, we'll just set the URL and let the iframe handle loading
     // In a real implementation, you might want to fetch and validate the PDF
@@ -345,21 +270,21 @@ const nextPage = () => {
 
 const downloadPdf = async () => {
   if (!props.src) return;
-  
+
   downloading.value = true;
-  
+
   try {
     const response = await fetch(props.src);
     const blob = await response.blob();
     const url = window.URL.createObjectURL(blob);
-    
+
     const link = document.createElement('a');
     link.href = url;
     link.download = props.downloadFileName;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
+
     window.URL.revokeObjectURL(url);
     emit('download', props.src);
   } catch (err) {
@@ -373,7 +298,7 @@ const downloadPdf = async () => {
 
 const printPdf = () => {
   if (!props.src) return;
-  
+
   const printWindow = window.open(props.src, '_blank');
   if (printWindow) {
     printWindow.onload = () => {
@@ -385,7 +310,7 @@ const printPdf = () => {
 
 const toggleFullscreen = () => {
   isFullscreen.value = !isFullscreen.value;
-  
+
   if (isFullscreen.value) {
     document.body.style.overflow = 'hidden';
   } else {
@@ -395,18 +320,18 @@ const toggleFullscreen = () => {
 
 const formatFileSize = (bytes: number): string => {
   if (bytes === 0) return '0 Bytes';
-  
+
   const k = 1024;
   const sizes = ['Bytes', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  
+
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
 // Keyboard shortcuts
 const handleKeydown = (event: KeyboardEvent) => {
   if (!isFullscreen.value) return;
-  
+
   switch (event.key) {
     case 'Escape':
       if (isFullscreen.value) {
@@ -437,7 +362,7 @@ onMounted(() => {
   if (props.autoLoad) {
     loadPdf();
   }
-  
+
   document.addEventListener('keydown', handleKeydown);
 });
 
@@ -447,11 +372,14 @@ onUnmounted(() => {
 });
 
 // Watch for src changes
-watch(() => props.src, () => {
-  if (props.autoLoad) {
-    loadPdf();
+watch(
+  () => props.src,
+  () => {
+    if (props.autoLoad) {
+      loadPdf();
+    }
   }
-});
+);
 
 // Expose methods
 defineExpose({
@@ -476,7 +404,7 @@ defineExpose({
   background: white;
   overflow: hidden;
   height: 456px;
-  
+
   &.fullscreen {
     position: fixed;
     top: 0;
@@ -496,7 +424,7 @@ defineExpose({
   padding: 12px 16px;
   background: #fff9f9;
   border-bottom: 1px solid #e0e0e0;
-  
+
   .pdf-viewer-title {
     h3 {
       margin: 0;
@@ -505,19 +433,19 @@ defineExpose({
       color: #333;
     }
   }
-  
+
   .pdf-viewer-controls {
     display: flex;
     align-items: center;
     gap: 8px;
-    
+
     .zoom-controls,
     .navigation-controls,
     .action-controls {
       display: flex;
       align-items: center;
       gap: 4px;
-      
+
       .zoom-level,
       .page-info {
         font-size: 14px;
@@ -534,7 +462,7 @@ defineExpose({
   position: relative;
   overflow: auto;
   background: #f9f9f9;
-  
+
   .pdf-loading,
   .pdf-error,
   .pdf-fallback {
@@ -545,22 +473,22 @@ defineExpose({
     height: 100%;
     padding: 40px;
     text-align: center;
-    
+
     p {
       margin: 16px 0 0 0;
       color: #666;
     }
-    
+
     h3 {
       margin: 16px 0 8px 0;
       color: #333;
     }
   }
-  
+
   .pdf-display {
     width: 100%;
     height: 100%;
-    
+
     iframe {
       width: 100%;
       height: 100%;
@@ -578,7 +506,7 @@ defineExpose({
   border-top: 1px solid #e0e0e0;
   font-size: 12px;
   color: #666;
-  
+
   .page-info,
   .file-info {
     font-weight: 500;
@@ -590,13 +518,13 @@ defineExpose({
   .pdf-viewer-header {
     flex-direction: column;
     gap: 12px;
-    
+
     .pdf-viewer-controls {
       flex-wrap: wrap;
       justify-content: center;
     }
   }
-  
+
   .pdf-viewer-footer {
     flex-direction: column;
     gap: 4px;
@@ -610,32 +538,32 @@ defineExpose({
     background: #1e1e1e;
     border-color: #333;
   }
-  
+
   .pdf-viewer-header,
   .pdf-viewer-footer {
     background: #2d2d2d;
     border-color: #333;
-    
+
     .pdf-viewer-title h3 {
       color: #fff;
     }
-    
+
     .zoom-level,
     .page-info {
       color: #ccc;
     }
   }
-  
+
   .pdf-viewer-content {
     background: #1e1e1e;
-    
+
     .pdf-loading,
     .pdf-error,
     .pdf-fallback {
       p {
         color: #ccc;
       }
-      
+
       h3 {
         color: #fff;
       }

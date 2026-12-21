@@ -2,12 +2,16 @@ import type { AxiosInstance } from 'axios';
 import type { CustomAction, DataTableProps, Header, TableItem } from '@/types/componentTypes/DataTableTypes';
 import type { Ref } from 'vue';
 
-export type { ApiResponse, CustomAction, CustomButtonAction, FilterOperator, Header, TableItem } from '@/types/componentTypes/DataTableTypes';
+export type {
+  ApiResponse,
+  CustomAction,
+  CustomButtonAction,
+  FilterOperator,
+  Header,
+  TableItem
+} from '@/types/componentTypes/DataTableTypes';
 
-export type AutocompleteItemsSource =
-  | any[]
-  | Ref<any[] | undefined>
-  | ((context?: Record<string, any>) => any[] | undefined);
+export type AutocompleteItemsSource = any[] | Ref<any[] | undefined> | ((context?: Record<string, any>) => any[] | undefined);
 
 export type EnhancedHeader = Header & {
   autocompleteItems?: AutocompleteItemsSource;

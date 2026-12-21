@@ -1,10 +1,10 @@
 /**
  * Feature-based module exports
  * This file provides barrel exports for all features
- * 
+ *
  * Note: This is a placeholder for future feature-based organization.
  * Currently, the project uses a traditional structure which is working well.
- * 
+ *
  * Future structure could be:
  * src/features/
  *   ├── approval/
@@ -44,4 +44,3 @@ export * from '../composables/useRouteGuard';
 export * from '../composables/useTableActions';
 export * from '../composables/useTableHeaders';
 export * from '../composables/useTableSelection';
-

@@ -19,23 +19,23 @@ import type { UiSemanticIconName } from '../../platform/types';
 const props = defineProps({
   icon: {
     type: [String, Object, Function] as PropType<string | Component>,
-    required: false,
+    required: false
   },
   buttonClass: {
     type: String,
-    default: '',
+    default: ''
   },
   emitFunc: {
     type: Function,
-    required: false,
+    required: false
   },
   semantic: String as PropType<UiSemanticIconName>,
   rowData: Object,
   ariaLabel: String,
   interactive: {
     type: Boolean,
-    default: undefined,
-  },
+    default: undefined
+  }
 });
 
 const emit = defineEmits<{
@@ -67,4 +67,3 @@ function handleClick(event: MouseEvent) {
   cursor: pointer;
 }
 </style>
-

@@ -45,7 +45,6 @@ const SilverTheme: ThemeTypes = {
     primary800: '#1d2839',
     primary900: '#080b10',
 
-
     secondary400: '#cbd5e1', // Slate 300
     secondary600: '#64748b', // Slate 500
     secondary800: '#475569' // Slate 600

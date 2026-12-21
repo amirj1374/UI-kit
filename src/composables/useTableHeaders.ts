@@ -102,7 +102,7 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
         width: actionsWidth,
         fixed: 'right',
         align: 'center',
-        render: (data: { row: any, column: any, $index: number }) => {
+        render: (data: { row: any; column: any; $index: number }) => {
           // This will be handled by the parent component
           return null;
         }
@@ -112,7 +112,7 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
 
   // Final headers with all transformations applied
   const processedHeaders = computed<TableHeader[]>(() => {
-    return withActions.value.map(header => ({
+    return withActions.value.map((header) => ({
       sortable: false,
       resizable: true,
       minWidth: 80,
@@ -126,37 +126,37 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
 
   // Get column by key
   const getColumnByKey = (key: string): TableHeader | undefined => {
-    return processedHeaders.value.find(header => header.key === key);
+    return processedHeaders.value.find((header) => header.key === key);
   };
 
   // Get column index by key
   const getColumnIndex = (key: string): number => {
-    return processedHeaders.value.findIndex(header => header.key === key);
+    return processedHeaders.value.findIndex((header) => header.key === key);
   };
 
   // Get visible columns
   const visibleColumns = computed(() => {
-    return processedHeaders.value.filter(header => header.hidden !== true);
+    return processedHeaders.value.filter((header) => header.hidden !== true);
   });
 
   // Get fixed columns
   const fixedColumns = computed(() => {
-    return processedHeaders.value.filter(header => header.fixed === true || header.fixed === 'left' || header.fixed === 'right');
+    return processedHeaders.value.filter((header) => header.fixed === true || header.fixed === 'left' || header.fixed === 'right');
   });
 
   // Get left fixed columns
   const leftFixedColumns = computed(() => {
-    return processedHeaders.value.filter(header => header.fixed === 'left');
+    return processedHeaders.value.filter((header) => header.fixed === 'left');
   });
 
   // Get right fixed columns
   const rightFixedColumns = computed(() => {
-    return processedHeaders.value.filter(header => header.fixed === 'right');
+    return processedHeaders.value.filter((header) => header.fixed === 'right');
   });
 
   // Get scrollable columns (not fixed)
   const scrollableColumns = computed(() => {
-    return processedHeaders.value.filter(header => !header.fixed);
+    return processedHeaders.value.filter((header) => !header.fixed);
   });
 
   return {

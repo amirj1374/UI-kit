@@ -4,10 +4,10 @@ export interface PersonDTO {
 }
 
 export interface CustomizerDTO {
-  fontTheme: string,
-  inputBg: boolean,
-  layoutType: string,
-  actTheme: string,
-  themeMode: string,
-  menuOrientation: string
+  fontTheme: string;
+  inputBg: boolean;
+  layoutType: string;
+  actTheme: string;
+  themeMode: string;
+  menuOrientation: string;
 }
