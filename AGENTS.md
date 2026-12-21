@@ -21,7 +21,8 @@ Frontend-Base) inject HTTP clients and permission evaluators. Canonical knowledg
 | Public exports | `docs/README.md` | `src/index.ts` | `tests/consumer`, `bun run test:consumer` |
 | DataTable (CRUD, filters, export) | `docs/components/DATA_TABLE_V2.md`, `DATA_TABLE_V2_BEHAVIOR_CONTRACT.md` | `src/components/shared/data-table-v2/` | `tests/data-table-v2/` |
 | Inputs (Money, Shamsi date, autocomplete…) | `docs/components/SHARED.md` | `src/components/shared/` | `tests/components/` |
-| Form presentation | `docs/components/FORM_PRESENTATION.md`, `docs/decisions/0001-adaptive-form-system.md` | `src/components/form/` | `tests/components/FormPresentation.spec.ts` |
+| Form presentation | `docs/components/FORM_PRESENTATION.md` | `src/components/form/Ui*.vue` | `tests/components/FormPresentation.spec.ts` |
+| Adaptive forms (AppForm, FormSection, layout modes) | `docs/components/ADAPTIVE_FORM.md`, `docs/decisions/0001-adaptive-form-system.md` | `src/components/form/{AppForm,FormSection}.vue`, `formContext.ts`, `src/demo/` | `tests/components/AppForm.spec.ts` |
 | Layout, header, Customizer | `docs/components/LAYOUT.md`, `docs/architecture/STYLES_AND_FONTS.md` | `src/components/layout/`, `src/stores/customizer.ts` | `tests/components/AppHeader.spec.ts` |
 | Loading overlay | `docs/components/COMMON.md` | `src/components/Loading.vue` | `tests/components/Loading.spec.ts` |
 | Platform context (locale, messages, icons, permissions) | `docs/PLATFORM_FOUNDATIONS.md` | `src/platform/` | `tests/components/*` |

@@ -1,9 +1,13 @@
 # ADR 0001 — Adaptive Form System
 
-- Status: **Proposed — not started** (reviewed 2026-12-21, final engineering audit)
-- Reason not started: the audit was prioritized over the feature, and one tooling item (shared ESLint
-  rule block, ADR 0002) still awaits a decision. Implementation can start from the vertical slice below
-  once the user approves; nothing in the audit changes this design.
+- Status: **Accepted — first slice implemented** (2026-12-21, after user approval)
+- Implemented: `AppForm`, `FormSection` (`src/components/form/`), Customizer preference
+  `formPresentation` (continuous/accordion/tabs/stepper), numeric `rules` for `MoneyInput`, a realistic
+  three-section demo (`src/demo/AdaptiveFormDemo.vue`), `tests/components/AppForm.spec.ts`, browser check.
+  Usage: `docs/components/ADAPTIVE_FORM.md`.
+- Deviations from the proposal: section navigation chrome is AppForm's own markup (no Vuetify
+  windows/panels), which keeps every section mounted without relying on eager-rendering options;
+  `serverErrors` is deferred to the next slice; motion is limited to a chevron transition.
 
 ## Context
 

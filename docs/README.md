@@ -19,7 +19,8 @@ Welcome to the `@amirjalili1374/ui-kit` documentation. This library provides a c
 - [Build, verification and release](./development/BUILD_AND_RELEASE.md)
 - [Excel export security](./security/EXCEL.md)
 - [Next major: deprecated exports and migration](./MIGRATION_NEXT_MAJOR.md)
-- [ADR 0001 — Adaptive Form System (proposed)](./decisions/0001-adaptive-form-system.md)
+- [ADR 0001 — Adaptive Form System (first slice implemented)](./decisions/0001-adaptive-form-system.md)
+- [Adaptive forms: `AppForm` / `FormSection` usage](./components/ADAPTIVE_FORM.md)
 - [ADR 0002 — Lint and format toolchain (accepted; ESLint rule block blocked)](./decisions/0002-lint-format-toolchain.md)
 
 ### Utilities
