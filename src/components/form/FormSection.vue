@@ -134,12 +134,13 @@ defineExpose({ validate });
   width: 8px;
   height: 8px;
   margin-inline-start: auto;
-  border-inline-end: 2px solid currentColor;
+  /* Physical borders on purpose: the chevron points down (closed) / up (open) in LTR and RTL alike. */
+  border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
+  transform: translateY(-2px) rotate(45deg);
 }
 .app-adaptive-section__chevron--open {
-  transform: rotate(-135deg);
+  transform: translateY(2px) rotate(-135deg);
 }
 @media (prefers-reduced-motion: no-preference) {
   .app-adaptive-section__chevron {
