@@ -18,6 +18,7 @@ Welcome to the `@amirjalili1374/ui-kit` documentation. This library provides a c
 - [Excel export security](./security/EXCEL.md)
 - [Next major: deprecated exports and migration](./MIGRATION_NEXT_MAJOR.md)
 - [ADR 0001 — Adaptive Form System (proposed)](./decisions/0001-adaptive-form-system.md)
+- [ADR 0002 — Lint and format toolchain (accepted; ESLint rule block blocked)](./decisions/0002-lint-format-toolchain.md)
 
 ### Utilities
 - [App Bootstrap](./utils/APP_BOOTSTRAP.md) - **Deprecated** (application-specific; see MIGRATION_NEXT_MAJOR.md)

@@ -1,52 +1,76 @@
 # Excel export security (xlsx / SheetJS)
 
-Status: **accepted risk with guard**. Last reviewed: 2026-12-21.
+Status: **retain `xlsx@0.18.5` (write-only, guarded) — accepted risk**. Last reviewed: 2026-12-21
+(final engineering audit; evidence below was measured, not assumed).
 
-## Current behavior
+## Where spreadsheets are used
 
-- Only `CustomDataTableV2` uses Excel, for **client-side export** of the rows it already has
-  (`src/components/shared/data-table-v2/CustomDataTableV2.vue`, the client export function).
-- It **writes** workbooks only: `utils.json_to_sheet`, `utils.sheet_add_aoa`, `utils.book_new`,
-  `utils.book_append_sheet`, `writeFile`. No code reads or parses spreadsheet files.
-- `xlsx` is an `optionalDependency` (`^0.18.5`) and is **lazy-loaded** (`import('xlsx')`) only when
-  the user exports. If it is missing, the table shows a clear error and downloads nothing.
-- Server-side export (`exportFileName` + backend download) does not use `xlsx`.
-
-## Advisories
-
-`bun audit` reports two high-severity advisories for `xlsx@0.18.5`, the last version published to
-the npm registry:
-
-| Advisory | Affects | Code path |
+| Repository | Call site | Operation |
 |---|---|---|
-| GHSA-4r6h-8v6p-xvw6 prototype pollution | `< 0.19.3` | parsing (`read`/`readFile`) of crafted files |
-| GHSA-5pgg-2g8v-p4x9 ReDoS | `< 0.20.2` | parsing |
+| UI Kit | `CustomDataTableV2.vue`, client export (`handleExportClientSide`) | **write** `.xlsx`: `utils.json_to_sheet`, `sheet_add_aoa`, `book_new`, `book_append_sheet`, `writeFile` |
+| UI Kit | `CustomDataTableV2.vue`, server export (`handleExport`, prop `exportUrl`) | downloads a base64 `.xlsx` produced by the backend; no SheetJS involved |
+| Frontend-Base | none (uses the DataTable; `src/shims/empty.ts` only stubs a Node built-in for browser bundles) | — |
 
-**Reachability:** both are in the parser. UI Kit never parses spreadsheets, so neither is reachable
-through UI Kit today. This is an analysis of the current code, not a guarantee for future code.
+There is **no CSV import or export** in either repository, and no code parses spreadsheet files.
+`xlsx` is an `optionalDependency` and is lazy-loaded (`import('xlsx')`) only when the user exports.
 
-## Guard
+## What the client export actually writes (measured on xlsx 0.18.5)
 
-`tests/quality/xlsx-write-only.spec.ts` fails if any `src/` file calls a SheetJS parsing API
-(`XLSX.read`, `XLSX.readFile`, `utils.sheet_to_*`). **Before adding spreadsheet import, resolve the
-dependency first (see options).**
+| Feature | In the file? |
+|---|---|
+| Values, Persian text, title (A1), print date (A2), header row 4, totals row | yes |
+| RTL sheet (`<sheetView rightToLeft="1">`) | yes |
+| Title merge, autofilter | yes |
+| Money number format `#,##0;[Red]-#,##0` (`cell.z`) | yes |
+| Cell styles `cell.s` (B Nazanin font, header fill, borders, zebra rows) | **no** — community SheetJS ignores them |
+| Frozen header (`ws['!freeze']`) | **no** |
 
-## Tests
+The styling code is kept (no behavior change for users, who never received those styles); a comment
+in the export function records this.
 
-- `tests/data-table-v2/excel-roundtrip.spec.ts`: generates a real workbook with the real library,
-  reads it back (trusted test data), and checks sheet name, RTL view, title/merge, Persian headers,
-  numeric money cells (including `0`), totals row and yes/no labels.
-- `tests/data-table-v2/client-export.spec.ts`: row mapping and file name (mocked library).
-- `tests/data-table-v2/missing-xlsx.spec.ts`: optional-dependency error path.
+## Formula injection
 
-## Options (decision pending — needs approval)
+User text that looks like a formula (`=…`, `+…`, `-…`, `@…`, DDE payloads such as `+cmd|'/c calc'!A1`)
+is written as a literal **string cell** (`t: "s"`); the worksheet XML contains no `<f>` element, so
+Excel never evaluates it. Regression test: `tests/data-table-v2/excel-roundtrip.spec.ts`
+("writes formula-like user text as literal strings, never as formulas"); its XML assertion was
+checked to detect a real formula cell. CSV injection does not apply (no CSV export). If CSV export is
+ever added it must prefix cells starting with `= + - @ \t \r` (OWASP CSV injection guidance) and get
+its own test.
 
-| Option | Fixes advisories | Notes |
-|---|---|---|
-| A. Keep `xlsx@0.18.5` + guard (current) | No (unreachable) | No change for consumers. `bun audit` keeps reporting it. |
-| B. SheetJS CE `0.20.3` from `https://cdn.sheetjs.com` tarball | Yes | Same API and license (Apache-2.0). SheetJS no longer publishes to npm, so the dependency comes from an external CDN URL: requires an organizational supply-chain/proxy decision; lockfile pins the integrity hash. |
-| C. Replace with `exceljs` (MIT) | Yes | Different API → rewrite of the export and its styling; larger bundle; needs visual re-verification of reports. |
+## Advisories and reachability
 
-Recommendation: **B** if fetching from `cdn.sheetjs.com` (or mirroring that tarball into the internal
-registry) is acceptable; otherwise stay on **A** while export-only. Not changed without approval because
-it changes where a dependency is downloaded from.
+| Advisory | Affects | Code path | Reachable? |
+|---|---|---|---|
+| GHSA-4r6h-8v6p-xvw6 prototype pollution | `< 0.19.3` | parsing crafted files | no — UI Kit never parses |
+| GHSA-5pgg-2g8v-p4x9 ReDoS | `< 0.20.2` | parsing | no |
+
+Guard: `tests/quality/xlsx-write-only.spec.ts` fails if `src/` calls a parsing API
+(`read`, `readFile`, `utils.sheet_to_*`). **Before adding spreadsheet import, resolve the dependency.**
+
+## Alternatives evaluated (2026-12-21)
+
+| | SheetJS 0.18.5 (current, npm) | SheetJS CE 0.20.3 (latest) | ExcelJS 4.4.0 (latest) |
+|---|---|---|---|
+| Source | npm registry | `cdn.sheetjs.com` tarball only (not on npm) | npm registry |
+| Known advisories | 2 high, parser-only, unreachable | none known | **3** in its tree (high: `unzipper` Zip Slip; moderate: `uuid`, `glob`) |
+| Visible to `bun audit` | yes | **no** (audit checked 0 packages for the tarball) | yes |
+| Last release | 2022-03 | current | 2023-10 (no release since) |
+| Write-only bundle (min / gzip) | 291 KB / 95 KB | 342 KB / 109 KB | 940 KB / 270 KB |
+| Cell styles / frozen panes | no | no | yes |
+| Migration | — | drop-in (same API) | rewrite of the export + visual re-verification |
+
+Scale and precision (0.18.5, Node, 4 columns): 10,000 rows 110 ms / 1.9 MB; 100,000 rows 0.9 s /
+20 MB. Money values pass through `Number()`: amounts above 2^53 (≈ 9×10^15 Rial) lose precision —
+the same limit as `MoneyInput` and the rest of the client money pipeline.
+
+## Decision
+
+- **ExcelJS: rejected** — more unresolved advisories, unmaintained since 2023, 2.8× larger; its only
+  gain (styles, frozen panes) is not worth a new dependency with worse exposure.
+- **SheetJS 0.20.3: not adopted without approval** — it fixes only advisories that are unreachable
+  here, and it would move the dependency to an external CDN URL that `bun audit` cannot see, so future
+  advisories would go unnoticed. Adopt it only via an internal registry mirror of the tarball (pinned
+  integrity) plus a manual advisory check on each SheetJS release.
+- **Keep 0.18.5** with the write-only guard and the formula-injection test. Re-evaluate if spreadsheet
+  import, styled reports or amounts beyond 2^53 become requirements.

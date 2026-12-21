@@ -1,8 +1,9 @@
 # ADR 0001 — Adaptive Form System
 
-- Status: **Proposed — not started** (2026-12-21)
-- Reason not started: remediation is not fully closed (the shared ESLint configuration change is
-  blocked pending a decision); the agreed rule is to finish remediation first.
+- Status: **Proposed — not started** (reviewed 2026-12-21, final engineering audit)
+- Reason not started: the audit was prioritized over the feature, and one tooling item (shared ESLint
+  rule block, ADR 0002) still awaits a decision. Implementation can start from the vertical slice below
+  once the user approves; nothing in the audit changes this design.
 
 ## Context
 
@@ -25,8 +26,12 @@ fields, no form-wide validation schema.
 - **`FormSection`** — explicit section (`id`, `title`); wraps its own nested `VForm` so it can be
   validated alone (section-level validation). Fields stay ordinary templates written by the consumer.
 - **Fields** — plain Vuetify inputs or existing UI Kit inputs with field-level `:rules` (messages defined
-  by the consumer next to the field). Prerequisite: forward `rules`/`validate-on` in UI Kit wrappers
-  that do not yet do so (e.g. `MoneyInput` only has `errorMessages`), without changing their contracts.
+  by the consumer next to the field). Prerequisite: make `rules` meaningful on UI Kit wrappers without
+  changing their contracts. Measured 2026-12-21: `MoneyInput` passes `rules` through (attribute
+  fallthrough to its `v-text-field`), but the rule receives the **formatted display string**
+  (`"1,234,567"`), not the numeric model value — numeric rules such as `v => v >= 1000` would silently
+  misbehave. The slice must give money rules the numeric value (e.g. an explicit `rules` prop evaluated
+  against the model) with a regression test.
 - **Presentation modes** — `continuous`, `accordion`, `tabs`, `stepper` (sidebar later, only if it
   proves useful). Global default from a new Customizer preference; per-form override prop. Single-section
   forms always render as `continuous`. No silent substitution of another mode.
@@ -46,7 +51,7 @@ fields, no form-wide validation schema.
 ## Vertical slice (first implementation)
 
 `AppForm` + `FormSection` with `continuous`, `accordion`, `tabs`, `stepper`; Customizer preference;
-`rules` passthrough in `MoneyInput`; a realistic multi-section demo in Frontend-Base
+numeric-value `rules` for `MoneyInput`; a realistic multi-section demo in Frontend-Base
 (`/components`) with explicit templates; tests: field/section/form validation, first-error navigation
 per mode, stepper next and direct-selection guards, mode switch preserving values/errors, reduced
 motion, RTL; browser verification.

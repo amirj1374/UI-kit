@@ -5,11 +5,11 @@
 | Purpose | Command |
 |---|---|
 | Install (reproducible) | `bun install --frozen-lockfile` |
-| Lint / typecheck | `bun run lint:check`, `bun run typecheck` |
+| Lint / format / typecheck | `bun run lint:check`, `bun run format:check` (`src/`), `bun run typecheck` |
 | Tests / coverage | `bun run test`, `bun run test:coverage` |
 | Library build | `bun run build:lib` = typecheck → `BUILD_LIB=true vite build` → `build:types` |
 | Packed consumer check | `bun run test:consumer` (after `build:lib`) |
-| Everything (also `prepublishOnly`) | `bun run validate` |
+| Everything (also `prepublishOnly`, CI) | `bun run validate` = lint → format check → typecheck → coverage → `build:lib` → `test:consumer` |
 | Watch build for a linked consumer | `bun run dev:link` (Frontend-Base: `docs/development/UI_KIT_LOCAL_LINK.md`) |
 
 ## What the library build does
