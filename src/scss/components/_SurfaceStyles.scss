@@ -171,6 +171,35 @@
       background: rgba(255, 255, 255, 0.075) !important;
       color: #fff !important;
     }
+    // Navigation panel (AppNavPanel) on the dark executive drawer: same palette as list items.
+    .app-nav-panel {
+      color: #c2cedd;
+    }
+    .app-nav-panel__item,
+    .app-nav-panel__back,
+    .app-nav-panel__rail-item {
+      color: #c2cedd;
+    }
+    .app-nav-panel__back {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .app-nav-panel__item:hover,
+    .app-nav-panel__rail-item:hover {
+      background: rgba(255, 255, 255, 0.075);
+      color: #fff;
+    }
+    .app-nav-panel__item--active,
+    .app-nav-panel__rail-item--active,
+    .app-nav-panel__item--ancestor {
+      color: #fff;
+    }
+    .app-nav-panel__item--active,
+    .app-nav-panel__rail-item--active {
+      background: rgba(var(--v-theme-primary), 0.28);
+    }
+    .app-nav-panel__count {
+      background: rgba(255, 255, 255, 0.12);
+    }
     // Keep the active accent on the drawer's outer reading edge: right in RTL
     // and left in LTR. The explicit override below avoids a physical right-side
     // shadow being retained after the application direction changes at runtime.
