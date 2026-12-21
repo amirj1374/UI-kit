@@ -47,6 +47,7 @@ import { useUiKit } from '../../../platform/uiKit';
 import type { UiMessageKey } from '../../../platform/types';
 import DataTableFilterFields from './components/DataTableFilterFields.vue';
 import { computeActionColumnWidth } from './computeActionColumnWidth';
+import { sumExportAmounts, toExportAmount, type ExportAmount } from './moneyExport';
 const initialized = ref(false);
 const exportLoading = ref(false);
 
@@ -617,7 +618,7 @@ const handleExportClientSide = async () => {
 
   const title = props.exportFileName || ui.t('exportReport');
 
-  const moneyTotals: Record<string, number> = {};
+  const moneyAmounts: Record<string, ExportAmount[]> = {};
 
   const rows = sourceItems.map((item: TableItem) => {
     const row: Record<string, any> = {};
@@ -626,9 +627,8 @@ const handleExportClientSide = async () => {
       let value = h.nestedKey ? (item[h.key] as any)?.[h.nestedKey] : item[h.key];
 
       if (h.type === 'money') {
-        const num = Number(value);
-        value = !isNaN(num) ? num : 0;
-        moneyTotals[h.title] = (moneyTotals[h.title] || 0) + value;
+        value = toExportAmount(value);
+        (moneyAmounts[h.title] ??= []).push(value);
       }
 
       if (typeof value === 'boolean') value = value ? ui.t('yes') : ui.t('no');
@@ -642,7 +642,7 @@ const handleExportClientSide = async () => {
   const totalRow: Record<string, any> = {};
 
   headers.forEach((h, i) => {
-    if (h.type === 'money') totalRow[h.title] = moneyTotals[h.title] || 0;
+    if (h.type === 'money') totalRow[h.title] = sumExportAmounts(moneyAmounts[h.title] ?? []);
     else if (i === 0) totalRow[h.title] = ui.t('total');
     else totalRow[h.title] = '';
   });
