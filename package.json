@@ -60,10 +60,11 @@
     "lint:check": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{js,ts,vue,scss,css,json}\"",
+    "format:check": "prettier --check \"src/**/*.{js,ts,vue,scss,css,json}\"",
     "clean": "rimraf dist node_modules/.vite",
     "analyze": "vite build && bunx vite-bundle-analyzer dist/stats.html",
     "test:consumer": "bun scripts/verify-packed-package.mjs",
-    "validate": "bun run lint:check && bun run typecheck && bun run test:coverage && bun run build:lib && bun run test:consumer",
+    "validate": "bun run lint:check && bun run format:check && bun run typecheck && bun run test:coverage && bun run build:lib && bun run test:consumer",
     "prepublishOnly": "bun run validate"
   },
   "dependencies": {
@@ -106,7 +107,7 @@
     "eslint": "^10.12.0",
     "eslint-plugin-vue": "^10.11.1",
     "globals": "^17.13.0",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "pinia": "^4.0.3",
     "prettier": "^3.9.10",
     "rimraf": "^6.1.3",

@@ -23,6 +23,9 @@ jobs:
       - name: Lint
         run: bun run lint:check
 
+      - name: Format check
+        run: bun run format:check
+
       - name: Type check
         run: bun run typecheck
 
