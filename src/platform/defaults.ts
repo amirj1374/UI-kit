@@ -152,7 +152,18 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     copyField: 'Copy {field}',
     formSections: 'Form sections',
     sectionErrorCount: '{count} error(s)',
-    stepOf: 'Step {current} of {total}'
+    stepOf: 'Step {current} of {total}',
+    searchMenus: 'Search menus',
+    searchMenusShortcut: 'Search menus (Ctrl+K)',
+    noMenuResults: 'No menu matches “{query}”.',
+    menuSearchHint: 'Type a menu name, a part of its path or a known alias.',
+    favoriteMenus: 'Favorites',
+    recentMenus: 'Recently visited',
+    addFavorite: 'Add {title} to favorites',
+    removeFavorite: 'Remove {title} from favorites',
+    backTo: 'Back to {title}',
+    openSubmenu: 'Open {title}',
+    breadcrumb: 'Breadcrumb'
   },
   'fa-IR': {
     loading: 'لطفا منتظر بمانید',
@@ -302,7 +313,18 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     copyField: 'کپی {field}',
     formSections: 'بخش‌های فرم',
     sectionErrorCount: '{count} خطا',
-    stepOf: 'مرحله {current} از {total}'
+    stepOf: 'مرحله {current} از {total}',
+    searchMenus: 'جستجوی منو',
+    searchMenusShortcut: 'جستجوی منو (Ctrl+K)',
+    noMenuResults: 'منویی با «{query}» پیدا نشد.',
+    menuSearchHint: 'نام منو، بخشی از مسیر آن یا نام قدیمی آن را بنویسید.',
+    favoriteMenus: 'علاقه‌مندی‌ها',
+    recentMenus: 'بازدیدهای اخیر',
+    addFavorite: 'افزودن {title} به علاقه‌مندی‌ها',
+    removeFavorite: 'حذف {title} از علاقه‌مندی‌ها',
+    backTo: 'بازگشت به {title}',
+    openSubmenu: 'باز کردن {title}',
+    breadcrumb: 'مسیر صفحه'
   }
 };
 

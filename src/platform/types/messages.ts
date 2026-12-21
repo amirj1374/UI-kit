@@ -148,6 +148,17 @@ export interface UiMessages {
   formSections: string;
   sectionErrorCount: string;
   stepOf: string;
+  searchMenus: string;
+  searchMenusShortcut: string;
+  noMenuResults: string;
+  menuSearchHint: string;
+  favoriteMenus: string;
+  recentMenus: string;
+  addFavorite: string;
+  removeFavorite: string;
+  backTo: string;
+  openSubmenu: string;
+  breadcrumb: string;
 }
 export type UiMessageKey = keyof UiMessages;
 export type UiMessageOverrides = Partial<UiMessages>;

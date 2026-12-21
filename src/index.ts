@@ -65,6 +65,11 @@ export type { UiFieldMessageVariant, UiFormActionsAlign } from './components/for
 export { default as AppForm } from './components/form/AppForm.vue';
 export { default as FormSection } from './components/form/FormSection.vue';
 export type { SectionValidation, FormSectionRegistration } from './components/form/formContext';
+// Navigation: one metadata tree for sidebar, command palette, favorites/recents and breadcrumbs.
+export { default as AppCommandPalette } from './components/navigation/AppCommandPalette.vue';
+export { default as AppNavPanel } from './components/navigation/AppNavPanel.vue';
+export { default as AppNavBreadcrumbs } from './components/navigation/AppNavBreadcrumbs.vue';
+export * from './navigation';
 
 // Components - Chat primitives (transport/store agnostic)
 export { default as UiChatShell } from './components/chat/UiChatShell.vue';
