@@ -5,6 +5,9 @@ export type ContentWidth = 'wide' | 'compact';
 export type MenuOrientation = 'vertical' | 'horizontal';
 export type AppLanguage = 'fa' | 'en';
 export type AppDirection = 'rtl' | 'ltr';
+/** How multi-section forms (`AppForm`) present their sections. */
+export type FormPresentation = 'continuous' | 'accordion' | 'tabs' | 'stepper';
+export const FORM_PRESENTATIONS: readonly FormPresentation[] = ['continuous', 'accordion', 'tabs', 'stepper'];
 
 /** A schema-free, versioned preference payload for consumer applications. */
 export interface CustomizerPreferences {
@@ -24,6 +27,8 @@ export interface CustomizerPreferences {
   compactHeader: boolean;
   language: AppLanguage;
   direction: AppDirection;
+  /** Optional in stored payloads: older payloads without it load as 'continuous'. */
+  formPresentation: FormPresentation;
 }
 
 export const customizerPreferenceDefaults: CustomizerPreferences = {
@@ -42,7 +47,8 @@ export const customizerPreferenceDefaults: CustomizerPreferences = {
   contentWidth: 'wide',
   compactHeader: false,
   language: 'fa',
-  direction: 'rtl'
+  direction: 'rtl',
+  formPresentation: 'continuous'
 };
 
 const variants: TextFieldVariant[] = ['outlined', 'filled', 'solo', 'plain', 'underlined'];
@@ -93,7 +99,10 @@ export function parseCustomizerPreferences(value: unknown): CustomizerPreference
     contentWidth: source.contentWidth === 'compact' ? 'compact' : 'wide',
     compactHeader: typeof source.compactHeader === 'boolean' ? source.compactHeader : customizerPreferenceDefaults.compactHeader,
     language: source.language === 'en' ? 'en' : 'fa',
-    direction: source.direction === 'ltr' ? 'ltr' : 'rtl'
+    direction: source.direction === 'ltr' ? 'ltr' : 'rtl',
+    formPresentation: FORM_PRESENTATIONS.includes(source.formPresentation as FormPresentation)
+      ? (source.formPresentation as FormPresentation)
+      : customizerPreferenceDefaults.formPresentation
   };
 }
 

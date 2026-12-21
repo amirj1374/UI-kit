@@ -24,4 +24,11 @@ describe('customizer preference payload', () => {
     });
     expect(parseCustomizerPreferences('{invalid}')).toEqual(customizerPreferenceDefaults);
   });
+
+  it('round-trips the form presentation and defaults older payloads to continuous', () => {
+    const value = serializeCustomizerPreferences({ ...customizerPreferenceDefaults, formPresentation: 'stepper' });
+    expect(parseCustomizerPreferences(value).formPresentation).toBe('stepper');
+    expect(parseCustomizerPreferences({ actTheme: 'ModernTheme' }).formPresentation).toBe('continuous');
+    expect(parseCustomizerPreferences({ formPresentation: 'carousel' }).formPresentation).toBe('continuous');
+  });
 });

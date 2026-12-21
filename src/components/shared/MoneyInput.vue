@@ -6,7 +6,8 @@ type MoneyRule = string | boolean | ((value: number | null) => string | boolean 
 
 const props = defineProps({
   modelValue: {
-    type: Number,
+    // `null` is a supported "no value" (see `emptyValue`); the type now says so (type-only change).
+    type: Number as PropType<number | null>,
     required: false,
     // undefined (not 0) so an unset model stays visually empty while an
     // explicit 0 is displayed.

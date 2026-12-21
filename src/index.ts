@@ -61,6 +61,10 @@ export { default as UiField } from './components/form/UiField.vue';
 export { default as UiFieldMessage } from './components/form/UiFieldMessage.vue';
 export { default as UiFormActions } from './components/form/UiFormActions.vue';
 export type { UiFieldMessageVariant, UiFormActionsAlign } from './components/form/types';
+// Adaptive Form System (ADR 0001): validation coordination, navigation and layout switching.
+export { default as AppForm } from './components/form/AppForm.vue';
+export { default as FormSection } from './components/form/FormSection.vue';
+export type { SectionValidation, FormSectionRegistration } from './components/form/formContext';
 
 // Components - Chat primitives (transport/store agnostic)
 export { default as UiChatShell } from './components/chat/UiChatShell.vue';
@@ -88,12 +92,18 @@ export { default as AppCustomizer } from './components/layout/AppCustomizer.vue'
 export type { CustomizerThemeOption } from './components/layout/AppCustomizerPanel.vue';
 export { default as AppCustomizerSubmit } from './components/layout/AppCustomizerSubmit.vue';
 export type { TextFieldHeight, TextFieldVariant } from './components/layout/AppCustomizerControls.vue';
-export { parseCustomizerPreferences, serializeCustomizerPreferences, customizerPreferenceDefaults } from './utils/customizerPreferences';
+export {
+  parseCustomizerPreferences,
+  serializeCustomizerPreferences,
+  customizerPreferenceDefaults,
+  FORM_PRESENTATIONS
+} from './utils/customizerPreferences';
 export type {
   AppDirection,
   AppLanguage,
   ContentWidth,
   CustomizerPreferences,
+  FormPresentation,
   MenuOrientation,
   SurfaceStyle
 } from './utils/customizerPreferences';

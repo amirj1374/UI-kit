@@ -145,6 +145,9 @@ export interface UiMessages {
   bulkDeleteDialog: string;
   dataTable: string;
   copyField: string;
+  formSections: string;
+  sectionErrorCount: string;
+  stepOf: string;
 }
 export type UiMessageKey = keyof UiMessages;
 export type UiMessageOverrides = Partial<UiMessages>;

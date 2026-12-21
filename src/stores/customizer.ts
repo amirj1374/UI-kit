@@ -5,6 +5,8 @@ import {
   type AppLanguage,
   type ContentWidth,
   type CustomizerPreferences,
+  type FormPresentation,
+  FORM_PRESENTATIONS,
   type MenuOrientation,
   type SurfaceStyle
 } from '../utils/customizerPreferences';
@@ -29,7 +31,8 @@ export const useCustomizerStore = defineStore('customizer', {
     themeMode: 'light', // 'light' or 'dark'
     menuOrientation: 'vertical' as MenuOrientation,
     language: 'fa' as AppLanguage,
-    direction: 'rtl' as AppDirection
+    direction: 'rtl' as AppDirection,
+    formPresentation: 'continuous' as FormPresentation
   }),
 
   getters: {
@@ -94,6 +97,7 @@ export const useCustomizerStore = defineStore('customizer', {
       this.SET_COMPACT_HEADER(preferences.compactHeader);
       this.SET_LANGUAGE(preferences.language);
       this.SET_DIRECTION(preferences.direction);
+      this.SET_FORM_PRESENTATION(preferences.formPresentation);
     },
     APPLY_PREFERENCES(preferences: CustomizerPreferences) {
       this.LOAD_PREFERENCES(preferences);
@@ -118,6 +122,9 @@ export const useCustomizerStore = defineStore('customizer', {
     },
     SET_DIRECTION(payload: string) {
       this.direction = payload === 'ltr' ? 'ltr' : 'rtl';
+    },
+    SET_FORM_PRESENTATION(payload: string) {
+      this.formPresentation = FORM_PRESENTATIONS.includes(payload as FormPresentation) ? (payload as FormPresentation) : 'continuous';
     }
   }
 });

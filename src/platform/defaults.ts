@@ -149,7 +149,10 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     deleteRowDialog: 'Delete row confirmation',
     bulkDeleteDialog: 'Bulk delete confirmation',
     dataTable: 'Data table',
-    copyField: 'Copy {field}'
+    copyField: 'Copy {field}',
+    formSections: 'Form sections',
+    sectionErrorCount: '{count} error(s)',
+    stepOf: 'Step {current} of {total}'
   },
   'fa-IR': {
     loading: 'لطفا منتظر بمانید',
@@ -296,7 +299,10 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     deleteRowDialog: 'تأیید حذف ردیف',
     bulkDeleteDialog: 'تأیید حذف گروهی',
     dataTable: 'جدول داده',
-    copyField: 'کپی {field}'
+    copyField: 'کپی {field}',
+    formSections: 'بخش‌های فرم',
+    sectionErrorCount: '{count} خطا',
+    stepOf: 'مرحله {current} از {total}'
   }
 };
 

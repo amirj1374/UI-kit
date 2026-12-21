@@ -3,7 +3,12 @@ import { computed, ref } from 'vue';
 import { IconMoon, IconSun } from '@tabler/icons-vue';
 import AppCustomizerControls, { type TextFieldHeight, type TextFieldVariant } from './AppCustomizerControls.vue';
 import AppCustomizerSubmit from './AppCustomizerSubmit.vue';
-import { serializeCustomizerPreferences, type AppDirection, type AppLanguage } from '../../utils/customizerPreferences';
+import {
+  serializeCustomizerPreferences,
+  type AppDirection,
+  type AppLanguage,
+  type FormPresentation
+} from '../../utils/customizerPreferences';
 
 export interface CustomizerThemeOption {
   themeName: string;
@@ -30,6 +35,7 @@ const props = withDefaults(
     surfaceStyle?: SurfaceStyle;
     contentWidth?: ContentWidth;
     compactHeader: boolean;
+    formPresentation?: FormPresentation;
     language?: AppLanguage;
     direction?: AppDirection;
     inputBg?: boolean;
@@ -43,6 +49,7 @@ const props = withDefaults(
     surfaceStyle: 'elevated',
     contentWidth: 'wide',
     compactHeader: false,
+    formPresentation: 'continuous',
     language: 'fa',
     direction: 'rtl',
     inputBg: false,
@@ -62,6 +69,7 @@ const emit = defineEmits<{
   'update:menuOrientation': [value: MenuOrientation];
   'update:surfaceStyle': [value: SurfaceStyle];
   'update:compactHeader': [value: boolean];
+  'update:formPresentation': [value: FormPresentation];
   'update:contentWidth': [value: ContentWidth];
   'update:direction': [value: AppDirection];
   'suggest-language-change': [language: AppLanguage];
@@ -104,7 +112,13 @@ const copy = computed(() =>
         tonal: 'Tonal',
         tonalDescription: 'Flat surfaces with subtle boundaries',
         executive: 'Executive',
-        executiveDescription: 'Professional shell with dark navigation'
+        executiveDescription: 'Professional shell with dark navigation',
+        formLayout: 'Form layout',
+        formLayoutHint: 'How forms with several sections are shown. Entered values are kept when you switch.',
+        formContinuous: 'Continuous',
+        formAccordion: 'Accordion',
+        formTabs: 'Tabs',
+        formStepper: 'Steps'
       }
     : {
         title: 'شخصی سازی',
@@ -137,9 +151,21 @@ const copy = computed(() =>
         tonal: 'صاف',
         tonalDescription: 'سطوح تخت با مرزبندی ملایم',
         executive: 'مدیریتی',
-        executiveDescription: 'پوستهٔ حرفه‌ای با ناوبری تیره'
+        executiveDescription: 'پوستهٔ حرفه‌ای با ناوبری تیره',
+        formLayout: 'چیدمان فرم‌ها',
+        formLayoutHint: 'نحوه نمایش فرم‌های چندبخشی. مقادیر واردشده هنگام تغییر حفظ می‌شوند.',
+        formContinuous: 'پیوسته',
+        formAccordion: 'آکاردئونی',
+        formTabs: 'زبانه‌ای',
+        formStepper: 'مرحله‌ای'
       }
 );
+const formPresentationOptions = computed<Array<{ value: FormPresentation; title: string }>>(() => [
+  { value: 'continuous', title: copy.value.formContinuous },
+  { value: 'accordion', title: copy.value.formAccordion },
+  { value: 'tabs', title: copy.value.formTabs },
+  { value: 'stepper', title: copy.value.formStepper }
+]);
 const surfaceOptions = computed<Array<{ value: SurfaceStyle; title: string; description: string }>>(() => [
   { value: 'elevated', title: copy.value.elevated, description: copy.value.elevatedDescription },
   { value: 'rounded', title: copy.value.rounded, description: copy.value.roundedDescription },
@@ -181,7 +207,8 @@ function applyCustomizer() {
       contentWidth: props.contentWidth,
       compactHeader: props.compactHeader,
       language: props.language,
-      direction: props.direction
+      direction: props.direction,
+      formPresentation: props.formPresentation
     })
   );
 }
@@ -378,6 +405,25 @@ function applyCustomizer() {
                         @click="emit('update:compactHeader', true)"
                         ><span class="header-preview header-preview--compact" aria-hidden="true"
                       /></v-btn>
+                    </div>
+                  </div>
+                  <div class="app-customizer-panel__menu-orientation app-customizer-panel__form-layout">
+                    <h6 id="app-customizer-form-layout-title" class="text-subtitle-1 font-weight-bold">{{ copy.formLayout }}</h6>
+                    <p class="app-customizer-panel__hint">{{ copy.formLayoutHint }}</p>
+                    <div class="d-flex flex-wrap gap-2" role="radiogroup" aria-labelledby="app-customizer-form-layout-title">
+                      <v-btn
+                        v-for="option in formPresentationOptions"
+                        :key="option.value"
+                        class="menu-orientation-option flex-1"
+                        variant="outlined"
+                        role="radio"
+                        :aria-checked="formPresentation === option.value"
+                        :color="formPresentation === option.value ? 'primary' : 'grey'"
+                        :class="{ active: formPresentation === option.value }"
+                        :data-form-presentation="option.value"
+                        @click="emit('update:formPresentation', option.value)"
+                        >{{ option.title }}</v-btn
+                      >
                     </div>
                   </div>
                 </section>
