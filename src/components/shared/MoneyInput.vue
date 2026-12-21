@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, type PropType } from 'vue';
+import { computed, nextTick, ref, type PropType } from 'vue';
+
+/** A Vuetify validation rule that receives the numeric amount (null when empty). */
+type MoneyRule = string | boolean | ((value: number | null) => string | boolean | PromiseLike<string | boolean>);
 
 const props = defineProps({
   modelValue: {
@@ -62,10 +65,44 @@ const props = defineProps({
   emptyValue: {
     type: Number as PropType<number | null>,
     default: 0
+  },
+  /**
+   * Vuetify-style validation rules evaluated against the NUMERIC amount, not the formatted text:
+   * a rule receives `1234567` for "1,234,567" and `null` for an empty field (so a required rule
+   * can tell "no value" from an explicit 0). Return `true` or an error message, as in Vuetify.
+   */
+  rules: {
+    type: Array as PropType<MoneyRule[]>,
+    default: () => []
   }
 });
 
 const emit = defineEmits(['update:modelValue']);
+const field = ref<{ $el?: HTMLElement } | null>(null);
+
+/** Parses the displayed text back to the amount: separators removed, '' → null. */
+function parseDisplay(text: string | null | undefined): number | null {
+  const normalized = (text ?? '').replace(/,/g, '').trim();
+  if (normalized === '') return null;
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : null;
+}
+
+/** Groups thousands in the integer part only; sign and decimals are kept as-is. */
+function formatAmount(value: number | string): string {
+  const [integer, fraction] = String(value).split('.');
+  const sign = integer.startsWith('-') ? '-' : '';
+  const digits = sign ? integer.slice(1) : integer;
+  return sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction !== undefined ? `.${fraction}` : '');
+}
+
+const numericRules = computed(() =>
+  props.rules.map((rule) =>
+    // `any` return: Vuetify types sync and async rules as separate union members; the wrapper
+    // forwards whichever the consumer's rule returns.
+    typeof rule === 'function' ? (text: unknown): any => rule(parseDisplay(typeof text === 'string' ? text : '')) : rule
+  )
+);
 
 const displayValue = computed({
   get() {
@@ -73,12 +110,21 @@ const displayValue = computed({
     // shown as "0"; only null/undefined render as an empty field.
     const val = props.modelValue;
     if (val === undefined || val === null) return '';
-    return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return formatAmount(val);
   },
   set(val: string | null | undefined) {
     // Remove all non-digit characters and emit as number; an empty field
     // emits `emptyValue` (0 by default, null in opt-in nullable mode).
     const safeVal = (val ?? '').replace(/[^\d]/g, '');
+    if (safeVal !== '' && !Number.isSafeInteger(Number(safeVal))) {
+      // Beyond Number.MAX_SAFE_INTEGER a JavaScript number silently loses digits; refuse the
+      // input instead of emitting a different amount, and restore the previous text.
+      void nextTick(() => {
+        const input = field.value?.$el?.querySelector('input');
+        if (input) input.value = displayValue.value;
+      });
+      return;
+    }
     emit('update:modelValue', safeVal === '' ? props.emptyValue : Number(safeVal));
   }
 });
@@ -92,7 +138,9 @@ function onKeyPress(event: KeyboardEvent) {
 
 <template>
   <v-text-field
+    ref="field"
     v-model="displayValue"
+    :rules="numericRules"
     :label="props.label"
     :placeholder="props.placeholder"
     :disabled="props.disabled"

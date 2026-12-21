@@ -348,6 +348,7 @@ watch(
                   <strong>{{ resolveTitle(item.raw ?? item) }}</strong>
                   <span class="ca-group-count">{{ getGroupMembers(item.raw ?? item).length }} {{ ui.t('items') }}</span>
                 </div>
+                <div v-if="resolveTooltip(item.raw ?? item)" class="ca-group-tooltip-text">{{ resolveTooltip(item.raw ?? item) }}</div>
                 <div class="ca-group-members">
                   <div
                     v-for="(member, idx) in getGroupMembers(item.raw ?? item)"
@@ -365,25 +366,36 @@ watch(
         </v-tooltip>
       </template>
       <template v-else>
-        <v-list-item
-          v-bind="itemProps"
-          :two-line="displayStyle === 'detailed'"
-          :class="{ 'ca-disabled-item': isItemDisabled(item.raw ?? item) }"
-          :disabled="isItemDisabled(item.raw ?? item)"
+        <!-- `tooltip` prop: same VTooltip behavior/props as group items; disabled when an item has no text. -->
+        <v-tooltip
+          :location="tooltipLocation"
+          :open-delay="tooltipOpenDelay"
+          :close-delay="tooltipCloseDelay"
+          :text="resolveTooltip(item.raw ?? item)"
+          :disabled="!resolveTooltip(item.raw ?? item)"
         >
-          <template #title>
-            <div class="ca-item-title">
-              {{ resolveTitle(item.raw ?? item) }}
-              <v-chip v-if="isItemDisabled(item.raw ?? item)" size="small" color="error" variant="outlined" class="ca-disabled-chip">
-                {{ ui.t('disabled') }}
-              </v-chip>
-            </div>
+          <template #activator="{ props: activatorProps }">
+            <v-list-item
+              v-bind="{ ...itemProps, ...activatorProps }"
+              :two-line="displayStyle === 'detailed'"
+              :class="{ 'ca-disabled-item': isItemDisabled(item.raw ?? item) }"
+              :disabled="isItemDisabled(item.raw ?? item)"
+            >
+              <template #title>
+                <div class="ca-item-title">
+                  {{ resolveTitle(item.raw ?? item) }}
+                  <v-chip v-if="isItemDisabled(item.raw ?? item)" size="small" color="error" variant="outlined" class="ca-disabled-chip">
+                    {{ ui.t('disabled') }}
+                  </v-chip>
+                </div>
+              </template>
+              <template v-if="displayStyle === 'detailed' && resolveSubtitle(item.raw ?? item)" #subtitle>
+                <div class="ca-item-subtitle">{{ resolveSubtitle(item.raw ?? item) }}</div>
+              </template>
+              <slot name="item-append" :item="item.raw ?? item" />
+            </v-list-item>
           </template>
-          <template v-if="displayStyle === 'detailed' && resolveSubtitle(item.raw ?? item)" #subtitle>
-            <div class="ca-item-subtitle">{{ resolveSubtitle(item.raw ?? item) }}</div>
-          </template>
-          <slot name="item-append" :item="item.raw ?? item" />
-        </v-list-item>
+        </v-tooltip>
       </template>
     </template>
 
