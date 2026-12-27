@@ -68,6 +68,26 @@ describe('AppNavMenuBar', () => {
     expect(byNav('loans').getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('leaves modified clicks on page links to the browser', async () => {
+    const { router } = await mountBar();
+    const push = vi.spyOn(router, 'push');
+    byNav('loans').click();
+    await flushPromises();
+    const link = byNav('loans.list', 0);
+    let preventedByMenu = true;
+    document.addEventListener(
+      'click',
+      (event) => {
+        preventedByMenu = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true }
+    );
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    expect(preventedByMenu).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it('opens every level by click without flattening, then navigates from a leaf', async () => {
     const { router } = await mountBar();
     const push = vi.spyOn(router, 'push');

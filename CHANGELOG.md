@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2026-12-27
+
+### Added
+
+- Optional custom DataTable form submission through standard props and events, without changing existing CRUD behavior.
+
+## [1.11.0] - 2026-12-27
+
+### Added
+
+- Generic navigation index, search, history, sidebar, menu bar, command palette, and breadcrumbs.
+- Adaptive form sections with continuous, accordion, tab, and step layouts.
+- Customizer form presentation preference, with compatibility for earlier preference payloads.
+
+### Changed
+
+- Money input offers opt-in numeric validation rules while preserving legacy display-string rules; unsafe integer input is rejected.
+- Data table export preserves large integer amounts and reports export failures to users.
+
 ## [1.10.19] - 2026-09-28
 
 ### Added

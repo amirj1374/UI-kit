@@ -138,6 +138,24 @@ describe('AppNavPanel (expandable tree)', () => {
     expect(wrapper.find('[data-depth="2"]').exists()).toBe(true);
   });
 
+  it('renders icons on nested groups and pages while retaining the default leaf marker', async () => {
+    const icon = { template: '<svg data-test="nested-icon" />' };
+    const iconIndex = buildNavIndex([
+      {
+        id: 'root',
+        title: 'Root',
+        children: [
+          { id: 'group', title: 'Group', icon, children: [{ id: 'page', title: 'Page', to: '/page', icon }] },
+          { id: 'plain', title: 'Plain', to: '/plain' }
+        ]
+      }
+    ]);
+    const { wrapper } = await mountPanel({ index: iconIndex, activeId: 'page' });
+    expect(wrapper.find('[data-nav-id="group"] [data-test="nested-icon"]').exists()).toBe(true);
+    expect(wrapper.find('[data-nav-id="page"] [data-test="nested-icon"]').exists()).toBe(true);
+    expect(wrapper.find('[data-nav-id="plain"] .app-nav-panel__leaf-marker').exists()).toBe(true);
+  });
+
   it('rail mode shows module icons only and asks the host to expand', async () => {
     const { wrapper } = await mountPanel({ rail: true });
     const items = wrapper.findAll('.app-nav-panel__rail-item');

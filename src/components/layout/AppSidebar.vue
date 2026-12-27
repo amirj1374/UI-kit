@@ -80,44 +80,4 @@ const sidebarMenu = computed(() => {
   </v-navigation-drawer>
 </template>
 
-<style lang="scss" scoped>
-/* Completely hide text when sidebar is closed */
-.rightSidebar.sidebar-closed .v-list-item-title,
-.rightSidebar.sidebar-closed .v-list-item-subtitle,
-.rightSidebar.sidebar-closed .v-list-subheader {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-}
-
-/* Also hide when in rail mode */
-.rightSidebar.v-navigation-drawer--rail .v-list-item-title,
-.rightSidebar.v-navigation-drawer--rail .v-list-item-subtitle,
-.rightSidebar.v-navigation-drawer--rail .v-list-subheader {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-}
-
-@media (max-width: 600px) {
-  .rightSidebar {
-    border-radius: 18px 0 0 18px;
-    box-shadow: -12px 0 34px rgba(22, 28, 45, 0.18) !important;
-  }
-
-  .rightSidebar :deep(.v-list) {
-    padding: 10px !important;
-  }
-
-  .rightSidebar :deep(.v-list-item) {
-    min-height: 44px;
-    margin-bottom: 4px;
-    border-radius: 11px;
-  }
-
-  .rightSidebar :deep(.v-list-group) {
-    margin-bottom: 5px;
-    border-radius: 12px;
-  }
-}
-</style>
+<style lang="scss" scoped src="@/components/layout/AppSidebar.scss"></style>

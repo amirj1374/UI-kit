@@ -116,9 +116,14 @@ function chooseRailModule(entry: NavEntry) {
           :data-nav-id="row.entry.id"
           @click="toggle(row.entry)"
         >
-          <span v-if="row.depth === 0" class="app-nav-panel__icon" aria-hidden="true">
-            <v-icon v-if="typeof row.entry.icon === 'string'" :icon="row.entry.icon" size="20" />
-            <component :is="row.entry.icon" v-else-if="row.entry.icon" size="20" stroke-width="1.6" />
+          <span
+            v-if="row.depth === 0 || row.entry.icon"
+            class="app-nav-panel__icon"
+            :class="{ 'app-nav-panel__icon--nested': row.depth > 0 }"
+            aria-hidden="true"
+          >
+            <v-icon v-if="typeof row.entry.icon === 'string'" :icon="row.entry.icon" :size="row.depth === 0 ? 20 : 16" />
+            <component :is="row.entry.icon" v-else-if="row.entry.icon" :size="row.depth === 0 ? 20 : 16" stroke-width="1.6" />
             <span v-else class="app-nav-panel__dot" />
           </span>
           <span class="app-nav-panel__title">{{ row.entry.title }}</span>
@@ -142,9 +147,14 @@ function chooseRailModule(entry: NavEntry) {
           :data-nav-id="row.entry.id"
           @click="emit('navigate', row.entry)"
         >
-          <span v-if="row.depth === 0" class="app-nav-panel__icon" aria-hidden="true">
-            <v-icon v-if="typeof row.entry.icon === 'string'" :icon="row.entry.icon" size="20" />
-            <component :is="row.entry.icon" v-else-if="row.entry.icon" size="20" stroke-width="1.6" />
+          <span
+            v-if="row.depth === 0 || row.entry.icon"
+            class="app-nav-panel__icon"
+            :class="{ 'app-nav-panel__icon--nested': row.depth > 0 }"
+            aria-hidden="true"
+          >
+            <v-icon v-if="typeof row.entry.icon === 'string'" :icon="row.entry.icon" :size="row.depth === 0 ? 20 : 16" />
+            <component :is="row.entry.icon" v-else-if="row.entry.icon" :size="row.depth === 0 ? 20 : 16" stroke-width="1.6" />
             <span v-else class="app-nav-panel__dot" />
           </span>
           <span v-else class="app-nav-panel__leaf-marker" aria-hidden="true" />
@@ -155,160 +165,4 @@ function chooseRailModule(entry: NavEntry) {
   </nav>
 </template>
 
-<style scoped>
-.app-nav-panel {
-  min-width: 0;
-}
-.app-nav-panel__list {
-  margin: 0;
-  padding: 8px 10px 12px;
-  list-style: none;
-}
-.app-nav-panel__row {
-  position: relative;
-  padding-inline-start: calc(var(--nav-depth, 0) * 16px);
-}
-.app-nav-panel__row[data-depth='0'] + .app-nav-panel__row[data-depth='0'] {
-  margin-top: 2px;
-}
-/* Guide line for nested levels, drawn under the parent's content column (inline-start side, RTL/LTR safe). */
-.app-nav-panel__row:not([data-depth='0'])::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: calc(var(--nav-depth, 1) * 16px - 5px);
-  border-inline-start: 1px solid rgba(var(--v-theme-on-surface), 0.14);
-}
-.app-nav-panel__row:has(> .app-nav-panel__item--active)::before,
-.app-nav-panel__row:has(> .app-nav-panel__item--ancestor):not([data-depth='0'])::before {
-  border-inline-start-color: rgba(var(--v-theme-primary), 0.55);
-}
-.app-nav-panel__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 36px;
-  margin-block: 1px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-}
-.app-nav-panel__item--module {
-  min-height: 40px;
-  font-size: 0.86rem;
-  font-weight: 500;
-}
-.app-nav-panel__item:hover {
-  background: rgba(var(--v-theme-primary), 0.08);
-}
-.app-nav-panel__item:focus-visible,
-.app-nav-panel__rail-item:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
-  outline-offset: -2px;
-}
-.app-nav-panel__item--active {
-  background: rgba(var(--v-theme-primary), 0.16);
-  color: rgb(var(--v-theme-primary));
-  font-weight: 600;
-}
-.app-nav-panel__item--ancestor {
-  color: rgb(var(--v-theme-primary));
-  font-weight: 600;
-}
-.app-nav-panel__icon {
-  display: inline-flex;
-  flex: 0 0 22px;
-  justify-content: center;
-}
-.app-nav-panel__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.6;
-}
-/* Long Persian labels wrap instead of being clipped. */
-.app-nav-panel__title {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.app-nav-panel__count {
-  flex: 0 0 auto;
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  font-size: 0.68rem;
-  line-height: 18px;
-  text-align: center;
-}
-.app-nav-panel__leaf-marker {
-  flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.35;
-}
-.app-nav-panel__item--active .app-nav-panel__leaf-marker {
-  opacity: 1;
-}
-/*
- * One chevron, rotated: collapsed points to the reading end (right in LTR, left in RTL), expanded
- * points down in both directions. Fixed 16px slot at the row end keeps chevrons aligned at every depth.
- */
-.app-nav-panel__chevron {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  opacity: 0.65;
-}
-.app-nav-panel[dir='rtl'] .app-nav-panel__chevron {
-  transform: rotate(180deg);
-}
-/* Higher specificity than the RTL rule above: expanded always points down. */
-.app-nav-panel[dir] .app-nav-panel__chevron.app-nav-panel__chevron--open {
-  transform: rotate(90deg);
-}
-.app-nav-panel__list--rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 0;
-}
-.app-nav-panel__rail-item {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.app-nav-panel__rail-item:hover {
-  background: rgba(var(--v-theme-primary), 0.08);
-}
-.app-nav-panel__rail-item--active {
-  background: rgba(var(--v-theme-primary), 0.16);
-  color: rgb(var(--v-theme-primary));
-}
-@media (prefers-reduced-motion: no-preference) {
-  .app-nav-panel__chevron {
-    transition: transform 0.18s ease;
-  }
-}
-</style>
+<style scoped src="@/components/navigation/AppNavPanel.css"></style>

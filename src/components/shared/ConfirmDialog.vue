@@ -82,5 +82,3 @@ function onConfirm() {
   emit('confirm');
 }
 </script>
-
-<style scoped></style>

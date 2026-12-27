@@ -28,10 +28,12 @@ export interface CustomizerPreferences {
   language: AppLanguage;
   direction: AppDirection;
   /** Optional in stored payloads: older payloads without it load as 'continuous'. */
-  formPresentation: FormPresentation;
+  formPresentation?: FormPresentation;
 }
 
-export const customizerPreferenceDefaults: CustomizerPreferences = {
+type ResolvedCustomizerPreferences = CustomizerPreferences & { formPresentation: FormPresentation };
+
+export const customizerPreferenceDefaults: ResolvedCustomizerPreferences = {
   version: 1,
   actTheme: 'TerracottaMossTheme',
   themeMode: 'light',
@@ -66,7 +68,7 @@ function numberValue(value: unknown, fallback: number, min: number, max: number)
 }
 
 /** Safely accepts both this string payload and a legacy object response. */
-export function parseCustomizerPreferences(value: unknown): CustomizerPreferences {
+export function parseCustomizerPreferences(value: unknown): ResolvedCustomizerPreferences {
   let parsed: unknown = value;
   if (typeof value === 'string') {
     try {

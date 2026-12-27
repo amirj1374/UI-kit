@@ -39,10 +39,19 @@ function mountMoney(initial: number | null | undefined, props: Record<string, un
   return { wrapper, model, validate, input };
 }
 
+describe('MoneyInput legacy rules', () => {
+  it('passes the formatted display string to existing rules', async () => {
+    const rule = vi.fn(() => true as const);
+    const { validate } = mountMoney(1234567, { rules: [rule] });
+    await validate();
+    expect(rule).toHaveBeenLastCalledWith('1,234,567');
+  });
+});
+
 describe('MoneyInput rules receive the numeric amount', () => {
   it('passes the number for a formatted amount (thousands separators)', async () => {
     const rule = vi.fn(() => true as const);
-    const { validate, input } = mountMoney(1234567, { rules: [rule] });
+    const { validate, input } = mountMoney(1234567, { numericRules: [rule] });
     expect(input().value).toBe('1,234,567');
     await validate();
     expect(rule).toHaveBeenLastCalledWith(1234567);
@@ -50,7 +59,7 @@ describe('MoneyInput rules receive the numeric amount', () => {
 
   it('passes the typed amount, not the display text', async () => {
     const rule = vi.fn(() => true as const);
-    const { wrapper, model, validate, input } = mountMoney(null, { rules: [rule] });
+    const { wrapper, model, validate, input } = mountMoney(null, { numericRules: [rule] });
     await wrapper.get('input').setValue('2500000');
     await nextTick();
     expect(model.value).toBe(2500000);
@@ -61,14 +70,14 @@ describe('MoneyInput rules receive the numeric amount', () => {
 
   it('treats an explicit zero as a value: required passes and the rule sees 0', async () => {
     const rule = vi.fn(required);
-    const { validate } = mountMoney(0, { rules: [rule] });
+    const { validate } = mountMoney(0, { numericRules: [rule] });
     expect(await validate()).toEqual([]);
     expect(rule).toHaveBeenLastCalledWith(0);
   });
 
   it('passes null for an empty field so required rules fail', async () => {
     const rule = vi.fn(required);
-    const { validate, input } = mountMoney(null, { rules: [rule] });
+    const { validate, input } = mountMoney(null, { numericRules: [rule] });
     expect(input().value).toBe('');
     expect(await validate()).toEqual(['required']);
     expect(rule).toHaveBeenLastCalledWith(null);
@@ -76,7 +85,7 @@ describe('MoneyInput rules receive the numeric amount', () => {
 
   it('passes null after clearing a nullable field (emptyValue: null)', async () => {
     const rule = vi.fn(required);
-    const { wrapper, model, validate } = mountMoney(500, { rules: [rule], emptyValue: null });
+    const { wrapper, model, validate } = mountMoney(500, { numericRules: [rule], emptyValue: null });
     await wrapper.get('input').setValue('');
     await nextTick();
     expect(model.value).toBeNull();
@@ -86,7 +95,7 @@ describe('MoneyInput rules receive the numeric amount', () => {
 
   it('keeps the sign of negative amounts in display and rules', async () => {
     const rule = vi.fn(min(0));
-    const { validate, input } = mountMoney(-1500, { rules: [rule] });
+    const { validate, input } = mountMoney(-1500, { numericRules: [rule] });
     expect(input().value).toBe('-1,500');
     expect(await validate()).toEqual(['min 0']);
     expect(rule).toHaveBeenLastCalledWith(-1500);
@@ -94,7 +103,7 @@ describe('MoneyInput rules receive the numeric amount', () => {
 
   it('groups only the integer part of decimal amounts and passes the exact decimal', async () => {
     const rule = vi.fn(() => true as const);
-    const { validate, input } = mountMoney(1234.5678, { rules: [rule] });
+    const { validate, input } = mountMoney(1234.5678, { numericRules: [rule] });
     expect(input().value).toBe('1,234.5678');
     await validate();
     expect(rule).toHaveBeenLastCalledWith(1234.5678);
@@ -102,22 +111,22 @@ describe('MoneyInput rules receive the numeric amount', () => {
 
   it('evaluates minimum and maximum rules numerically', async () => {
     const rules = [min(1000), max(5_000_000)];
-    expect(await mountMoney(500, { rules }).validate()).toEqual(['min 1000']);
-    expect(await mountMoney(1000, { rules }).validate()).toEqual([]);
-    expect(await mountMoney(5_000_000, { rules }).validate()).toEqual([]);
-    expect(await mountMoney(6_000_000, { rules }).validate()).toEqual(['max 5000000']);
+    expect(await mountMoney(500, { numericRules: rules }).validate()).toEqual(['min 1000']);
+    expect(await mountMoney(1000, { numericRules: rules }).validate()).toEqual([]);
+    expect(await mountMoney(5_000_000, { numericRules: rules }).validate()).toEqual([]);
+    expect(await mountMoney(6_000_000, { numericRules: rules }).validate()).toEqual(['max 5000000']);
   });
 
   it('shows external error messages alongside rules', async () => {
-    const { wrapper, validate } = mountMoney(2000, { rules: [min(1000)], errorMessages: ['مبلغ از سقف اعتبار بیشتر است'] });
+    const { wrapper, validate } = mountMoney(2000, { numericRules: [min(1000)], errorMessages: ['مبلغ از سقف اعتبار بیشتر است'] });
     await validate();
     await nextTick();
     expect(wrapper.text()).toContain('مبلغ از سقف اعتبار بیشتر است');
   });
 
   it('keeps string and boolean rules unchanged (Vuetify semantics)', async () => {
-    expect(await mountMoney(10, { rules: ['always invalid'] }).validate()).toEqual(['always invalid']);
-    expect(await mountMoney(10, { rules: [true] }).validate()).toEqual([]);
+    expect(await mountMoney(10, { numericRules: ['always invalid'] }).validate()).toEqual(['always invalid']);
+    expect(await mountMoney(10, { numericRules: [true] }).validate()).toEqual([]);
   });
 });
 

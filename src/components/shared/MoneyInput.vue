@@ -3,6 +3,7 @@ import { computed, nextTick, ref, type PropType } from 'vue';
 
 /** A Vuetify validation rule that receives the numeric amount (null when empty). */
 type MoneyRule = string | boolean | ((value: number | null) => string | boolean | PromiseLike<string | boolean>);
+type DisplayRule = string | boolean | ((value: string) => string | boolean) | ((value: string) => PromiseLike<string | boolean>);
 
 const props = defineProps({
   modelValue: {
@@ -67,12 +68,17 @@ const props = defineProps({
     type: Number as PropType<number | null>,
     default: 0
   },
+  /** Legacy rules receive the formatted display string, as in previous releases. */
+  rules: {
+    type: Array as PropType<DisplayRule[]>,
+    default: () => []
+  },
   /**
    * Vuetify-style validation rules evaluated against the NUMERIC amount, not the formatted text:
    * a rule receives `1234567` for "1,234,567" and `null` for an empty field (so a required rule
    * can tell "no value" from an explicit 0). Return `true` or an error message, as in Vuetify.
    */
-  rules: {
+  numericRules: {
     type: Array as PropType<MoneyRule[]>,
     default: () => []
   }
@@ -98,7 +104,7 @@ function formatAmount(value: number | string): string {
 }
 
 const numericRules = computed(() =>
-  props.rules.map((rule) =>
+  props.numericRules.map((rule) =>
     // `any` return: Vuetify types sync and async rules as separate union members; the wrapper
     // forwards whichever the consumer's rule returns.
     typeof rule === 'function' ? (text: unknown): any => rule(parseDisplay(typeof text === 'string' ? text : '')) : rule
@@ -141,7 +147,7 @@ function onKeyPress(event: KeyboardEvent) {
   <v-text-field
     ref="field"
     v-model="displayValue"
-    :rules="numericRules"
+    :rules="[...props.rules, ...numericRules]"
     :label="props.label"
     :placeholder="props.placeholder"
     :disabled="props.disabled"

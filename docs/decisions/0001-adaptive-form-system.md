@@ -2,7 +2,7 @@
 
 - Status: **Accepted — first slice implemented** (2026-12-21, after user approval)
 - Implemented: `AppForm`, `FormSection` (`src/components/form/`), Customizer preference
-  `formPresentation` (continuous/accordion/tabs/stepper), numeric `rules` for `MoneyInput`, a realistic
+  `formPresentation` (continuous/accordion/tabs/stepper), opt-in `numeric-rules` for `MoneyInput`, a realistic
   three-section demo (`src/demo/AdaptiveFormDemo.vue`), `tests/components/AppForm.spec.ts`, browser check.
   Usage: `docs/components/ADAPTIVE_FORM.md`.
 - Deviations from the proposal: section navigation chrome is AppForm's own markup (no Vuetify
@@ -55,7 +55,7 @@ fields, no form-wide validation schema.
 ## Vertical slice (first implementation)
 
 `AppForm` + `FormSection` with `continuous`, `accordion`, `tabs`, `stepper`; Customizer preference;
-numeric-value `rules` for `MoneyInput`; a realistic multi-section demo in Frontend-Base
+numeric-value `numeric-rules` for `MoneyInput`; a realistic multi-section demo in Frontend-Base
 (`/components`) with explicit templates; tests: field/section/form validation, first-error navigation
 per mode, stepper next and direct-selection guards, mode switch preserving values/errors, reduced
 motion, RTL; browser verification.

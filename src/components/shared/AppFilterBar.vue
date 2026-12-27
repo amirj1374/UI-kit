@@ -37,44 +37,4 @@ const resolvedTitle = computed(() => ui.t('filters'));
   </section>
 </template>
 
-<style scoped>
-.app-filter-bar {
-  border-radius: var(--app-text-field-radius, 12px);
-  background: rgb(var(--v-theme-surface));
-  overflow: hidden;
-}
-.app-filter-bar__head {
-  min-height: 58px;
-  padding: 12px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid rgba(var(--v-theme-borderLight), 0.6);
-}
-.app-filter-bar__title {
-  font-weight: 800;
-}
-.app-filter-bar__head-actions,
-.app-filter-bar__actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.app-filter-bar__body {
-  padding: 20px;
-}
-.app-filter-bar__fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 16px;
-}
-.app-filter-bar__actions {
-  padding-top: 20px;
-  justify-content: flex-start;
-}
-@media (max-width: 600px) {
-  .app-filter-bar__body {
-    padding: 16px;
-  }
-}
-</style>
+<style scoped src="@/components/shared/AppFilterBar.css"></style>

@@ -39,10 +39,4 @@ const emit = defineEmits<{ remove: [file: PreviewFile]; download: [file: Preview
     ><slot
   /></v-list>
 </template>
-<style scoped>
-.app-file-preview {
-  border: 1px dashed rgba(var(--v-theme-borderLight), 0.9);
-  border-radius: var(--app-text-field-radius, 10px);
-  background: transparent;
-}
-</style>
+<style scoped src="@/components/shared/AppFilePreview.css"></style>

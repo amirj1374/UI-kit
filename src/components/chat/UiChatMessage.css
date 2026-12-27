@@ -1,0 +1,96 @@
+.ui-chat-message {
+  direction: ltr;
+  display: flex;
+  gap: 0.75rem;
+  width: fit-content;
+  max-width: min(100%, 900px);
+}
+.ui-chat-message--assistant {
+  align-self: flex-start;
+  margin-inline-end: auto;
+}
+.ui-chat-message--user {
+  flex-direction: row-reverse;
+  align-self: flex-end;
+  margin-inline-start: auto;
+}
+.ui-chat-message__avatar {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
+}
+.ui-chat-message__content {
+  direction: var(--ui-chat-content-direction, rtl);
+  min-width: 0;
+  max-width: min(760px, calc(100vw - 120px));
+  padding: 0.8rem 1rem;
+  border: 1px solid rgb(var(--v-theme-borderColor));
+  border-radius: 12px;
+  background: rgb(var(--v-theme-surface));
+  text-align: start;
+}
+.ui-chat-message--user .ui-chat-message__content {
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 16%, rgb(var(--v-theme-surface)));
+  border-color: rgb(var(--v-theme-primary) / 38%);
+  border-inline-end-width: 3px;
+  box-shadow: 0 7px 20px rgb(var(--v-theme-primary) / 12%);
+}
+.ui-chat-message__user-text {
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+.ui-chat-message__editor {
+  width: min(560px, calc(100vw - 150px));
+}
+.ui-chat-message__editor > div {
+  margin-top: 0.55rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+.ui-chat-message__action {
+  display: block;
+  margin-inline-start: auto;
+  opacity: 0.65;
+}
+.ui-chat-message__typing {
+  display: flex;
+  gap: 5px;
+  padding: 0.35rem 0.15rem;
+}
+.ui-chat-message__typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: ui-chat-bounce 1.2s infinite;
+}
+.ui-chat-message__typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.ui-chat-message__typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes ui-chat-bounce {
+  30% {
+    transform: translateY(-5px);
+    opacity: 0.8;
+  }
+}
+@media (max-width: 700px) {
+  .ui-chat-message {
+    max-width: 100%;
+  }
+  .ui-chat-message__content {
+    max-width: calc(100vw - 82px);
+  }
+  .ui-chat-message__editor {
+    width: calc(100vw - 122px);
+  }
+}

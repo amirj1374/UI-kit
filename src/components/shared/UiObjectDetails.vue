@@ -43,20 +43,4 @@ const entries = computed(() => {
     ><slot v-if="!entries.length" name="empty" />
   </div>
 </template>
-<style scoped>
-.ui-object-details {
-  display: grid;
-  grid-template-columns: repeat(var(--ui-object-columns), minmax(0, 1fr));
-  gap: 12px;
-}
-@media (max-width: 960px) {
-  .ui-object-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 600px) {
-  .ui-object-details {
-    grid-template-columns: 1fr;
-  }
-}
-</style>
+<style scoped src="@/components/shared/UiObjectDetails.css"></style>

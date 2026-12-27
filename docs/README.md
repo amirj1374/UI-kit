@@ -6,6 +6,7 @@ Welcome to the `@amirjalili1374/ui-kit` documentation. This library provides a c
 
 ### Components
 - [Layout Components](./components/LAYOUT.md) - AppHeader, AppSidebar, AppLayout
+- [Navigation contract](./components/NAVIGATION.md)
 - [Shared Components](./components/SHARED.md) - CustomDataTable, CustomAutocomplete, and more
 - [Common Components](./components/COMMON.md) - AppStepper, Loading
 
@@ -17,6 +18,7 @@ Welcome to the `@amirjalili1374/ui-kit` documentation. This library provides a c
 - [Money values and numeric precision](./architecture/MONEY_PRECISION.md)
 - [Localization contract (`ui.t`, message catalog)](./architecture/LOCALIZATION.md)
 - [Build, verification and release](./development/BUILD_AND_RELEASE.md)
+- [Navigation and Adaptive Form release plan](./development/NAVIGATION_RELEASE_PLAN.md)
 - [Excel export security](./security/EXCEL.md)
 - [Next major: deprecated exports and migration](./MIGRATION_NEXT_MAJOR.md)
 - [ADR 0001 — Adaptive Form System (first slice implemented)](./decisions/0001-adaptive-form-system.md)

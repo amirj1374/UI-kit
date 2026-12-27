@@ -10,7 +10,7 @@ const customizer = useCustomizerStore();
 <template>
   <v-app>
     <v-main>
-      <v-container dir="rtl" style="max-width: 880px">
+      <v-container dir="rtl" class="ui-kit-dev-container">
         <h1 class="text-h5 mb-2">UI Kit Dev — Adaptive Form</h1>
         <p class="mb-4">
           Layout comes from the Customizer preference <code>formPresentation</code> (the same store setting
@@ -32,3 +32,5 @@ const customizer = useCustomizerStore();
     </v-main>
   </v-app>
 </template>
+
+<style scoped src="@/App.css"></style>

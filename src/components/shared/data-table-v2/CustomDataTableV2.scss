@@ -1,0 +1,53 @@
+@use '@/scss/components/VCustomDataTable';
+.data-table-error.ui-state {
+  margin: 16px;
+  padding: 18px 20px;
+  justify-content: flex-start;
+  align-items: center;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: var(--ui-shell-radius, 8px);
+  background: rgba(var(--v-theme-on-surface), 0.025);
+}
+.data-table-error--empty.ui-state {
+  min-height: 200px;
+  justify-content: center;
+}
+.data-table-error .ui-state__icon {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 50%;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+.data-table-error .ui-state__actions {
+  margin-block-start: 12px;
+}
+.data-table-error .ui-state__button {
+  border: 1px solid rgba(var(--v-theme-primary), 0.24);
+  background: transparent;
+  color: rgb(var(--v-theme-primary));
+}
+.data-table-error .ui-state__button:hover {
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.data-table-copy-button {
+  min-width: 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.data-table-preview-link {
+  cursor: pointer;
+  color: rgb(var(--v-theme-primary));
+  text-decoration: underline;
+}
+
+.data-table-preview-text {
+  cursor: default;
+}
+
+.data-table-preview-clickable {
+  cursor: pointer;
+}

@@ -153,7 +153,9 @@ async function focusRow(level: number, index: number) {
 // ---------------------------------------------------------------------------------------------
 // Mouse
 // ---------------------------------------------------------------------------------------------
-function onTopClick(id: string, index: number) {
+function onTopClick(event: MouseEvent, id: string, index: number) {
+  if (!isParent(id) && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)) return;
+  event.preventDefault();
   focusedTop.value = index;
   if (!isParent(id)) return go(id);
   if (openPath.value[0] === id) closeAll();
@@ -163,7 +165,9 @@ function onTopEnter(id: string) {
   // Menubar convention: once a menu is open, pointing at another module switches to it.
   if (openPath.value.length && openPath.value[0] !== id) openTop(id);
 }
-function onRowClick(level: number, id: string) {
+function onRowClick(event: MouseEvent, level: number, id: string) {
+  if (!isParent(id) && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)) return;
+  event.preventDefault();
   if (!isParent(id)) return go(id);
   if (openPath.value[level + 1] === id) openPath.value = openPath.value.slice(0, level + 1);
   else openSub(level, id);
@@ -295,7 +299,7 @@ onBeforeUnmount(() => {
           :aria-controls="isParent(id) && openPath[0] === id ? panelId(0) : undefined"
           :aria-current="activeId === id ? 'page' : undefined"
           :data-nav-id="id"
-          @click.prevent="onTopClick(id, index)"
+          @click="onTopClick($event, id, index)"
           @mouseenter="onTopEnter(id)"
           @keydown="onTopKeydown($event, id, index)"
           @focus="focusedTop = index"
@@ -339,7 +343,7 @@ onBeforeUnmount(() => {
           :aria-controls="openPath[level + 1] === childId ? panelId(level + 1) : undefined"
           :aria-current="activeId === childId ? 'page' : undefined"
           :data-nav-id="childId"
-          @click.prevent="onRowClick(level, childId)"
+          @click="onRowClick($event, level, childId)"
           @mouseenter="onRowEnter(level, childId)"
           @mouseleave="clearHover"
           @keydown="onRowKeydown($event, level, childId, index)"
@@ -355,154 +359,4 @@ onBeforeUnmount(() => {
   </nav>
 </template>
 
-<style scoped>
-.app-nav-menubar {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-}
-.app-nav-menubar__bar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.app-nav-menubar__top-item {
-  min-width: 0;
-}
-.app-nav-menubar__top {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 190px;
-  height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: rgba(var(--v-theme-on-surface), 0.85);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-}
-.app-nav-menubar__top-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.app-nav-menubar__top:hover,
-.app-nav-menubar__top--open {
-  background: rgba(var(--v-theme-primary), 0.08);
-  color: rgb(var(--v-theme-primary));
-}
-.app-nav-menubar__top--active {
-  color: rgb(var(--v-theme-primary));
-  box-shadow: inset 0 -2px 0 rgb(var(--v-theme-primary));
-}
-.app-nav-menubar__top:focus-visible,
-.app-nav-menubar__row:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
-  outline-offset: -2px;
-}
-.app-nav-menubar__caret {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  opacity: 0.7;
-}
-.app-nav-menubar__top--open .app-nav-menubar__caret {
-  transform: rotate(180deg);
-}
-
-/* Flyout panels: fixed, measured positions; above the header and page content. */
-.app-nav-menubar__panel {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 2010;
-  width: max-content;
-  min-width: 220px;
-  max-width: min(320px, calc(100vw - 16px));
-  max-height: min(70vh, calc(100vh - 96px));
-  margin: 0;
-  padding: 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 10px;
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-on-surface));
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
-  list-style: none;
-}
-.app-nav-menubar__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 36px;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 0.84rem;
-  line-height: 1.45;
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-}
-.app-nav-menubar__row:hover,
-.app-nav-menubar__row--open {
-  background: rgba(var(--v-theme-primary), 0.08);
-}
-.app-nav-menubar__row--ancestor {
-  color: rgb(var(--v-theme-primary));
-  font-weight: 600;
-}
-.app-nav-menubar__row--active {
-  background: rgba(var(--v-theme-primary), 0.16);
-  color: rgb(var(--v-theme-primary));
-  font-weight: 600;
-}
-/* Long Persian labels wrap instead of being cut off. */
-.app-nav-menubar__row-title {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.app-nav-menubar__count {
-  flex: 0 0 auto;
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  font-size: 0.68rem;
-  line-height: 18px;
-  text-align: center;
-}
-/* Submenu indicator points where the flyout opens: right in LTR, left in RTL. */
-.app-nav-menubar__chevron {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  opacity: 0.65;
-}
-.app-nav-menubar[dir='rtl'] .app-nav-menubar__chevron {
-  transform: rotate(180deg);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .app-nav-menubar__caret {
-    transition: transform 0.15s ease;
-  }
-}
-</style>
+<style scoped src="@/components/navigation/AppNavMenuBar.css"></style>

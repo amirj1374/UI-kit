@@ -49,14 +49,4 @@ const ui = useUiKit();
   </v-row>
 </template>
 
-<style lang="scss">
-.page-breadcrumb {
-  .app-breadcrumb-card {
-    border-radius: var(--ui-shell-radius, 8px);
-  }
-
-  .v-toolbar {
-    background: transparent;
-  }
-}
-</style>
+<style lang="scss" src="@/components/shared/BaseBreadcrumb.scss"></style>

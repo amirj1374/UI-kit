@@ -48,22 +48,4 @@ const resolvedTitle = computed(() => props.title ?? ui.t('notifications'));
         ><slot name="empty" v-if="!notifications.length"><v-list-item :title="ui.t('noNotifications')" /></slot></v-list></v-card
   ></v-menu>
 </template>
-<style scoped>
-.app-notification-center {
-  width: min(360px, calc(100vw - 24px));
-}
-.app-notification-center__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(var(--v-theme-borderLight), 0.6);
-}
-.unread {
-  background: rgb(var(--v-theme-lightprimary));
-}
-small {
-  color: rgb(var(--v-theme-lightText));
-  white-space: nowrap;
-}
-</style>
+<style scoped src="@/components/shared/AppNotificationCenter.css"></style>

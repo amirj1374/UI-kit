@@ -68,8 +68,4 @@ defineProps<Props>();
   <!-- Styles for header/sidebar are namespaced within each component -->
 </template>
 
-<style scoped>
-.page-wrapper {
-  min-height: calc(100vh - 100px);
-}
-</style>
+<style scoped src="@/components/layout/AppLayout.css"></style>

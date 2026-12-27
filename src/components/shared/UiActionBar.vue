@@ -30,21 +30,4 @@ const emit = defineEmits<{ action: [action: UiAction] }>();
       ><slot /></v-card-text
   ></v-card>
 </template>
-<style scoped>
-.ui-action-bar__content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.ui-action-bar--sticky {
-  position: sticky;
-  top: 70px;
-  z-index: 4;
-}
-@media (max-width: 600px) {
-  .ui-action-bar__content :deep(.v-btn) {
-    flex: 1 1 auto;
-  }
-}
-</style>
+<style scoped src="@/components/shared/UiActionBar.css"></style>

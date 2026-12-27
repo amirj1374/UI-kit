@@ -47,33 +47,4 @@ async function copy() {
     </div>
   </div>
 </template>
-<style scoped>
-.ui-readonly-field {
-  min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: var(--app-text-field-radius, 10px);
-  background: rgb(var(--v-theme-surface));
-}
-.ui-readonly-field__label {
-  display: flex;
-  flex-direction: column;
-  color: rgb(var(--v-theme-lightText));
-  font-size: 0.78rem;
-}
-.ui-readonly-field__label small {
-  direction: ltr;
-  text-align: start;
-  opacity: 0.78;
-}
-.ui-readonly-field__value {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 5px;
-  color: rgb(var(--v-theme-on-surface));
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-</style>
+<style scoped src="@/components/shared/UiReadonlyField.css"></style>

@@ -1,0 +1,12 @@
+.description-input {
+  width: 100%;
+}
+
+.description-input :deep(.v-textarea textarea) {
+  font-family: 'Vazir', 'Tahoma', sans-serif;
+  line-height: 1.6;
+}
+
+.description-input :deep(.v-textarea textarea:focus) {
+  outline: none;
+}

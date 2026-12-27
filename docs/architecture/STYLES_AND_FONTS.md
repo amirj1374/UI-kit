@@ -12,7 +12,7 @@ relies on. Rescoping it would change consumers' appearance, so it is a documente
   `data-surface-style`, `data-theme-mode`, which restyle Vuetify inputs, overlays and cards.
 - Vuetify overrides (`.v-*` selectors), number-input spinner removal, page wrapper transitions.
 
-Component-specific styles are `scoped`.
+Component-specific styles live in CSS or SCSS files alongside their components and retain `scoped` via `style src`. Global styles remain global, including the separate global blocks of components that need them. `tests/quality/external-styles.spec.ts` guards against embedded static styles; data-driven style bindings remain supported.
 
 ## Fonts
 

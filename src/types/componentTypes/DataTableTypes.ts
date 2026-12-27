@@ -127,6 +127,12 @@ export interface DataTableProps {
   routes?: TableRoutes | ((item: TableItem) => TableRoutes);
   downloadLink?: DownloadLink;
   formComponent?: any; // Vue component
+  /** Additional props passed to the custom form. */
+  formProps?: Record<string, unknown>;
+  /** Let the custom form submit and forward its payload through form-submit. */
+  formOwnsSubmit?: boolean;
+  /** Keep the editor open while the application saves its custom form. */
+  formSubmitting?: boolean;
   customActions?: CustomAction[];
   customButtons?: CustomButtonAction[];
   customButtonsFn?: (item: TableItem) => CustomButtonAction[];

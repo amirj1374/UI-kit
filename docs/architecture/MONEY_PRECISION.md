@@ -15,7 +15,7 @@ In Rial, 9×10^15 is very large for a single amount but reachable by aggregated 
 | Component / API | Input | Output / storage | Behavior beyond 2^53 |
 |---|---|---|---|
 | `MoneyInput` (`modelValue`) | `number` (prop type `Number`) | emits `number`, or `emptyValue` when cleared | **Refuses** the keystroke/paste (previous amount kept) — fixed 2026-12-21; before: emitted a rounded number |
-| `MoneyInput` `rules` | — | rule receives `number \| null` | n/a (input is guarded) |
+| `MoneyInput` `numeric-rules` | — | rule receives `number \| null` | n/a (input is guarded); legacy `rules` receives display text |
 | `VPriceTextField` | `string \| number` | emits the digit **string** | exact (string end to end) |
 | DataTable money cell display (`formatNumberWithCommas`) | `number`, `string`, `bigint` | grouped text | exact for integer strings and `bigint` — fixed; safe values unchanged |
 | DataTable client Excel export | row value | numeric cell; total row | exact text cell + exact BigInt total — fixed; safe values unchanged (`moneyExport.ts`) |

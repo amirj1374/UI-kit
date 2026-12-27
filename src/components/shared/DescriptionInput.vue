@@ -195,17 +195,4 @@ const handleBlur = () => {
 };
 </script>
 
-<style scoped>
-.description-input {
-  width: 100%;
-}
-
-.description-input :deep(.v-textarea textarea) {
-  font-family: 'Vazir', 'Tahoma', sans-serif;
-  line-height: 1.6;
-}
-
-.description-input :deep(.v-textarea textarea:focus) {
-  outline: none;
-}
-</style>
+<style scoped src="@/components/shared/DescriptionInput.css"></style>

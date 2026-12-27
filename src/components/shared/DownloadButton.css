@@ -1,0 +1,32 @@
+.download-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.download-title {
+  margin: 0 4px;
+}
+
+.icon-start {
+  margin-right: 4px;
+}
+
+.icon-end {
+  margin-left: 4px;
+}
+
+/* RTL Support */
+[dir='rtl'] .download-button {
+  gap: 8px;
+}
+
+[dir='rtl'] .icon-start {
+  margin-right: 0;
+  margin-left: 4px;
+}
+
+[dir='rtl'] .icon-end {
+  margin-left: 0;
+  margin-right: 4px;
+}

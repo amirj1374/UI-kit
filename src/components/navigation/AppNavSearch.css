@@ -1,0 +1,112 @@
+.app-nav-search {
+  position: relative;
+  width: min(420px, 100%);
+}
+.app-nav-search__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding-inline: 12px 8px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.03);
+}
+.app-nav-search__field:focus-within {
+  border-color: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.15);
+}
+.app-nav-search__icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  opacity: 0.6;
+}
+.app-nav-search__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.86rem;
+}
+.app-nav-search__kbd {
+  padding: 1px 6px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.2);
+  border-radius: 5px;
+  font-size: 0.7rem;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+.app-nav-search__popover {
+  position: fixed;
+  z-index: 2000;
+  max-height: min(60vh, 440px);
+  overflow-y: auto;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 12px;
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.app-nav-search__list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+.app-nav-search__section {
+  padding: 8px 10px 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.app-nav-search__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.app-nav-search__option--active {
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+.app-nav-search__text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.app-nav-search__title {
+  font-size: 0.86rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.app-nav-search__path {
+  overflow: hidden;
+  font-size: 0.74rem;
+  opacity: 0.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-nav-search__pin {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+  opacity: 0.5;
+}
+.app-nav-search__pin--on {
+  color: rgb(var(--v-theme-warning));
+  opacity: 1;
+}
+.app-nav-search__empty {
+  margin: 0;
+  padding: 16px;
+  font-size: 0.84rem;
+  text-align: center;
+  opacity: 0.75;
+}

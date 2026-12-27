@@ -33,7 +33,7 @@ const required = (message: string) => (v: unknown) => (v !== null && v !== '' &&
         v-model="model.amount"
         :empty-value="null"
         label="مبلغ"
-        :rules="[(v) => v !== null || 'مبلغ الزامی است.', (v) => v === null || v >= 1000000 || 'حداقل ۱٬۰۰۰٬۰۰۰']"
+        :numeric-rules="[(v) => v !== null || 'مبلغ الزامی است.', (v) => v === null || v >= 1000000 || 'حداقل ۱٬۰۰۰٬۰۰۰']"
       />
     </FormSection>
   </AppForm>
@@ -48,6 +48,7 @@ A realistic three-section example: `src/demo/AdaptiveFormDemo.vue` (run `bun run
 
 - **Global:** the Customizer preference `formPresentation` (store `SET_FORM_PRESENTATION`, Customizer panel
   "Form layout"). It is part of the saved preference payload; older payloads load as `continuous`.
+- The public `CustomizerPreferences` input keeps `formPresentation` optional for older typed consumers; parsing always resolves a concrete value.
 - **Per form:** `<AppForm presentation="stepper">` overrides the preference.
 - A form with a single section always renders `continuous`.
 - **Switching keeps state:** every section stays mounted (hidden with `v-show`), so values, field

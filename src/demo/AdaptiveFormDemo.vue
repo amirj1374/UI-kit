@@ -55,7 +55,7 @@ function onSubmit() {
     </FormSection>
 
     <FormSection id="request" title="مبلغ و اقساط">
-      <MoneyInput id="field-amount" v-model="model.amount" label="مبلغ درخواستی (ریال)" :empty-value="null" :rules="rules.amount" />
+      <MoneyInput id="field-amount" v-model="model.amount" label="مبلغ درخواستی (ریال)" :empty-value="null" :numeric-rules="rules.amount" />
       <v-select
         id="field-installments"
         v-model="model.installments"

@@ -62,3 +62,21 @@ for the tested contract and explicit remaining limitations.
 
 Further decomposition is intentionally deferred until integration coverage exists.
 Compatibility work must preserve both public export names.
+
+Request failures show an accessible error card with a retry action. If no rows are available, the empty table is hidden; previously loaded rows remain visible after a failed refresh.
+
+When `showPagination` is false, all returned rows are rendered without client-side pagination.
+
+The generated create/edit editor uses `AppForm` and `FormSection`. The table retains its existing dialog actions and save behavior; consumer-provided form components own their form structure.
+
+## Independent custom form submission
+
+Set `formOwnsSubmit` with `formComponent` to let a custom form provide its own
+submit control and validation. `formProps` passes ordinary props to the form;
+the form emits `submit` with its payload and the table forwards it as
+`form-submit`. The application owns the request, loading and error state; after
+success it may call the exposed `closeDialog()` and refresh its data. Set
+`formSubmitting` while saving to prevent accidental dismissal; `form-open`
+lets the application reset previous errors when a new editor opens. The form
+needs no table-specific injection or service. Without `formOwnsSubmit`, existing
+custom forms and the built-in create/edit request flow remain unchanged.

@@ -55,15 +55,4 @@ function handleClick(event: MouseEvent) {
 }
 </script>
 
-<style scoped>
-.base-icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-</style>
+<style scoped src="@/components/shared/BaseIcon.css"></style>

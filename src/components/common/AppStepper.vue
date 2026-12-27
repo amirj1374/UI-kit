@@ -135,30 +135,6 @@ function selectStep(index: number) {
   </div>
 </template>
 
-<style lang="scss">
-@use '@/scss/components/_VStepper.scss';
-</style>
+<style lang="scss" src="@/components/common/AppStepper.global.scss"></style>
 
-<style lang="scss" scoped>
-.app-stepper-step {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  &.no-click {
-    pointer-events: none !important;
-    cursor: default !important;
-    opacity: 0.8;
-    user-select: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-  }
-}
-
-.app-stepper-header {
-  &.no-click {
-    pointer-events: none !important;
-  }
-}
-</style>
+<style lang="scss" scoped src="@/components/common/AppStepper.scoped.scss"></style>

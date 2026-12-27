@@ -1,0 +1,17 @@
+.app-notification-center {
+  width: min(360px, calc(100vw - 24px));
+}
+.app-notification-center__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(var(--v-theme-borderLight), 0.6);
+}
+.unread {
+  background: rgb(var(--v-theme-lightprimary));
+}
+small {
+  color: rgb(var(--v-theme-lightText));
+  white-space: nowrap;
+}

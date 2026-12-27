@@ -33,15 +33,4 @@ const resolvedHint = computed(
   </div>
 </template>
 
-<style scoped lang="scss">
-.app-customizer-submit__hint {
-  margin-bottom: 8px;
-  color: rgb(var(--v-theme-lightText));
-  font-size: 13px;
-  text-align: center;
-}
-
-.app-customizer-submit__button {
-  font-weight: 700;
-}
-</style>
+<style scoped lang="scss" src="@/components/layout/AppCustomizerSubmit.scss"></style>

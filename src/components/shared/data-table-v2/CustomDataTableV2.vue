@@ -20,6 +20,9 @@ import { reportError } from '@/utils/diagnostics';
  * - Adds ARIA attributes to group headers and busy regions
  * - Keyboard support for toggling groups and activating selection on rows
  */
+import AppForm from '@/components/form/AppForm.vue';
+import FormSection from '@/components/form/FormSection.vue';
+import UiErrorState from '@/components/state/UiErrorState.vue';
 import MoneyInput from '@/components/shared/MoneyInput.vue';
 import ShamsiDatePicker from '@/components/shared/ShamsiDatePicker.vue';
 import ToggleSwitch from '@/components/shared/ToggleSwitch.vue';
@@ -111,6 +114,8 @@ const emit = defineEmits<{
   (e: 'update:visibleColumns', keys: string[]): void;
   (e: 'column-visibility-change', keys: string[]): void;
   (e: 'page-size-change', size: number): void;
+  (e: 'form-submit', payload: unknown): void;
+  (e: 'form-open'): void;
 }>();
 
 const externalCriteria = ref({});
@@ -1255,6 +1260,9 @@ const loadMore = async () => {
 // Expose methods to parent component
 defineExpose({
   fetchData,
+  closeDialog: () => {
+    dialog.value = false;
+  },
   getItems: () => items.value,
   getSelectedItems: () => selectedItems.value,
   clearSelection: () => {
@@ -1278,6 +1286,7 @@ const openDialog = (item?: any) => {
   editedItem.value = item ? { ...item } : {};
   isEditing.value = !!item;
   dialog.value = true;
+  if (props.formOwnsSubmit && props.formComponent) emit('form-open');
 
   if (!isEditing.value) {
     const defaultContext: Record<string, any> = { ...editedItem.value };
@@ -2209,15 +2218,20 @@ watch(
     :aria-live="loading || isLoadingMore ? 'polite' : 'off'"
     @scroll.passive="handleScroll"
   >
-    <div v-if="error" class="data-table-error pa-4" role="alert" aria-live="assertive">
-      {{ error }}
-    </div>
+    <UiErrorState
+      v-if="error"
+      class="data-table-error"
+      :class="{ 'data-table-error--empty': !items.length }"
+      :description="error"
+      :variant="items.length ? 'compact' : 'full'"
+      @retry="fetchData()"
+    />
     <template v-if="loading && !isLoadingMore">
       <div class="skeleton-container" :style="{ height: `${props.height}px` }">
         <v-skeleton-loader type="table" :loading="loading" class="mx-auto" max-width="100%" :boilerplate="false" />
       </div>
     </template>
-    <template v-else>
+    <template v-else-if="!error || items.length > 0">
       <!-- Grouped Table Structure -->
       <div v-if="props.groupBy && groupedItems.length > 0" class="grouped-table">
         <!-- Group Controls -->
@@ -2264,7 +2278,7 @@ watch(
                     :headers="groupedHeaders"
                     :items="group.items"
                     v-model:sort-by="tableSortBy"
-                    :items-per-page="itemsPerPage"
+                    :items-per-page="props.showPagination ? itemsPerPage : -1"
                     hide-default-footer
                     class="elevation-1 group-table"
                     :no-data-text="ui.t('noRecords')"
@@ -2404,7 +2418,7 @@ watch(
                             </template>
                           </template>
                           <template v-else>
-                            <div class="d-flex align-center" style="gap: 4px">
+                            <div class="d-flex align-center ga-1">
                               <v-tooltip
                                 v-if="
                                   shouldTruncate(
@@ -2423,8 +2437,7 @@ watch(
                                 <template #activator="{ props: tooltipProps }">
                                   <span
                                     v-bind="tooltipProps"
-                                    class="truncated-text"
-                                    :style="{ cursor: 'pointer', color: 'rgb(var(--v-theme-primary))', textDecoration: 'underline' }"
+                                    class="truncated-text data-table-preview-link"
                                     @click.stop="
                                       openTextPreview(
                                         getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
@@ -2458,7 +2471,8 @@ watch(
                                         item
                                       )
                                     "
-                                    :style="{ cursor: shouldShowCopyButton(getHeaderForColumn(column.key || '')) ? 'pointer' : 'default' }"
+                                    class="data-table-preview-text"
+                                    :class="{ 'data-table-preview-clickable': shouldShowCopyButton(getHeaderForColumn(column.key || '')) }"
                                   >
                                     {{ getTranslatedValue(getNestedValue(item, column.key || ''), column, item) }}
                                   </span>
@@ -2477,7 +2491,7 @@ watch(
                                     item
                                   )
                                 "
-                                style="min-width: 24px; width: 24px; height: 24px"
+                                class="data-table-copy-button"
                                 :aria-label="ui.t('copyField', { field: (column.title || column.key || '') as string })"
                               >
                                 <IconCopy :size="16" />
@@ -2633,7 +2647,7 @@ watch(
         :headers="normalHeaders"
         :items="items"
         v-model:sort-by="tableSortBy"
-        :items-per-page="itemsPerPage"
+        :items-per-page="props.showPagination ? itemsPerPage : -1"
         hide-default-footer
         :class="['elevation-1', 'desktop-data-table', { 'bulk-select-table': props.multiSelect }]"
         :no-data-text="ui.t('noRecords')"
@@ -2752,7 +2766,7 @@ watch(
                 </template>
               </template>
               <template v-else>
-                <div class="d-flex align-center" style="gap: 4px">
+                <div class="d-flex align-center ga-1">
                   <v-tooltip
                     v-if="
                       shouldTruncate(
@@ -2767,8 +2781,7 @@ watch(
                     <template #activator="{ props: tooltipProps }">
                       <span
                         v-bind="tooltipProps"
-                        class="truncated-text"
-                        :style="{ cursor: 'pointer', color: 'rgb(var(--v-theme-primary))', textDecoration: 'underline' }"
+                        class="truncated-text data-table-preview-link"
                         @click.stop="
                           openTextPreview(
                             getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
@@ -2798,7 +2811,8 @@ watch(
                             item
                           )
                         "
-                        :style="{ cursor: shouldShowCopyButton(getHeaderForColumn(column.key || '')) ? 'pointer' : 'default' }"
+                        class="data-table-preview-text"
+                        :class="{ 'data-table-preview-clickable': shouldShowCopyButton(getHeaderForColumn(column.key || '')) }"
                       >
                         {{ getTranslatedValue(getNestedValue(item, column.key || ''), column, item) }}
                       </span>
@@ -2817,7 +2831,7 @@ watch(
                         item
                       )
                     "
-                    style="min-width: 24px; width: 24px; height: 24px"
+                    class="data-table-copy-button"
                     :aria-label="ui.t('copyField', { field: (column.title || column.key || '') as string })"
                   >
                     <IconCopy :size="16" />
@@ -2847,91 +2861,102 @@ watch(
     </div>
   </div>
 
-  <v-dialog v-model="dialog" max-width="1400" :aria-label="ui.t('rowEditorDialog')">
+  <v-dialog v-model="dialog" max-width="1400" :persistent="props.formSubmitting" :aria-label="ui.t('rowEditorDialog')">
     <v-card>
       <v-card-title>{{ isEditing ? ui.t('editTitle') : ui.t('createTitle') }}</v-card-title>
       <v-card-text>
         <v-container>
-          <component v-if="props.formComponent" :is="props.formComponent" v-model="formModel" />
-          <template v-else>
-            <v-row>
-              <v-col
-                v-for="header in formHeaders"
-                :key="resolveHeaderKey(header)"
-                :cols="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
-                :md="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
-              >
-                <template v-if="!header.hidden">
-                  <ShamsiDatePicker
-                    v-if="isDateHeader(header)"
-                    v-model="formModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    :disabled="isHeaderDisabled(header)"
-                    :mode="header.dateMode || 'single'"
-                  />
-                  <v-autocomplete
-                    v-else-if="hasAutocomplete(header)"
-                    v-model="formModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    :items="resolveAutocompleteItems(header, formModel.value)"
-                    :item-title="resolveAutocompleteItemTitle(header)"
-                    :item-value="resolveAutocompleteItemValue(header)"
-                    :return-object="resolveAutocompleteReturnObject(header)"
-                    :multiple="resolveAutocompleteMultiple(header)"
-                    :chips="resolveAutocompleteMultiple(header)"
-                    :closable-chips="resolveAutocompleteMultiple(header)"
-                    :disabled="isHeaderDisabled(header)"
-                    clearable
-                    variant="outlined"
-                    attach
-                    :menu-props="{ zIndex: 20000 }"
-                  />
-                  <MoneyInput
-                    v-else-if="isMoneyHeader(header)"
-                    v-model="formModel[resolveHeaderKey(header)] as number"
-                    :label="resolveHeaderTitle(header)"
-                    :disabled="isHeaderDisabled(header)"
-                  />
-                  <v-textarea
-                    v-else-if="isTextareaHeader(header)"
-                    v-model="formModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    variant="outlined"
-                    :disabled="isHeaderDisabled(header)"
-                    :dir="(header as Header).dir"
-                    auto-grow
-                    rows="3"
-                  />
-                  <ToggleSwitch
-                    v-else-if="isToggleHeader(header)"
-                    v-model="formModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    type="boolean"
-                    activeColor="#3bd32a"
-                    inactiveColor="#d32a2a"
-                    :options="[
-                      { value: 'true', label: ui.t('yes'), icon: IconCheck },
-                      { value: 'false', label: ui.t('no'), icon: IconSquareX }
-                    ]"
-                  />
-                  <v-text-field
-                    v-else
-                    v-model="formModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    variant="outlined"
-                    :disabled="isHeaderDisabled(header)"
-                    :type="getFieldInputType(header)"
-                    :dir="(header as Header).dir"
-                  />
-                </template>
-              </v-col>
-            </v-row>
-          </template>
+          <component
+            v-if="props.formComponent"
+            :is="props.formComponent"
+            v-model="formModel"
+            v-bind="props.formProps"
+            @submit="props.formOwnsSubmit && emit('form-submit', $event)"
+          />
+          <AppForm v-else>
+            <FormSection id="table-editor" :title="isEditing ? ui.t('editTitle') : ui.t('createTitle')">
+              <v-row>
+                <v-col
+                  v-for="header in formHeaders"
+                  :key="resolveHeaderKey(header)"
+                  :cols="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
+                  :md="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
+                >
+                  <template v-if="!header.hidden">
+                    <ShamsiDatePicker
+                      v-if="isDateHeader(header)"
+                      v-model="formModel[resolveHeaderKey(header)]"
+                      :label="resolveHeaderTitle(header)"
+                      :disabled="isHeaderDisabled(header)"
+                      :mode="header.dateMode || 'single'"
+                    />
+                    <v-autocomplete
+                      v-else-if="hasAutocomplete(header)"
+                      v-model="formModel[resolveHeaderKey(header)]"
+                      :label="resolveHeaderTitle(header)"
+                      :items="resolveAutocompleteItems(header, formModel.value)"
+                      :item-title="resolveAutocompleteItemTitle(header)"
+                      :item-value="resolveAutocompleteItemValue(header)"
+                      :return-object="resolveAutocompleteReturnObject(header)"
+                      :multiple="resolveAutocompleteMultiple(header)"
+                      :chips="resolveAutocompleteMultiple(header)"
+                      :closable-chips="resolveAutocompleteMultiple(header)"
+                      :disabled="isHeaderDisabled(header)"
+                      clearable
+                      variant="outlined"
+                      attach
+                      :menu-props="{ zIndex: 20000 }"
+                    />
+                    <MoneyInput
+                      v-else-if="isMoneyHeader(header)"
+                      v-model="formModel[resolveHeaderKey(header)] as number"
+                      :label="resolveHeaderTitle(header)"
+                      :disabled="isHeaderDisabled(header)"
+                    />
+                    <v-textarea
+                      v-else-if="isTextareaHeader(header)"
+                      v-model="formModel[resolveHeaderKey(header)]"
+                      :label="resolveHeaderTitle(header)"
+                      variant="outlined"
+                      :disabled="isHeaderDisabled(header)"
+                      :dir="(header as Header).dir"
+                      auto-grow
+                      rows="3"
+                    />
+                    <ToggleSwitch
+                      v-else-if="isToggleHeader(header)"
+                      v-model="formModel[resolveHeaderKey(header)]"
+                      :label="resolveHeaderTitle(header)"
+                      type="boolean"
+                      activeColor="#3bd32a"
+                      inactiveColor="#d32a2a"
+                      :options="[
+                        { value: 'true', label: ui.t('yes'), icon: IconCheck },
+                        { value: 'false', label: ui.t('no'), icon: IconSquareX }
+                      ]"
+                    />
+                    <v-text-field
+                      v-else
+                      v-model="formModel[resolveHeaderKey(header)]"
+                      :label="resolveHeaderTitle(header)"
+                      variant="outlined"
+                      :disabled="isHeaderDisabled(header)"
+                      :type="getFieldInputType(header)"
+                      :dir="(header as Header).dir"
+                    />
+                  </template>
+                </v-col>
+              </v-row>
+            </FormSection>
+            <template #actions><span hidden aria-hidden="true"></span></template>
+          </AppForm>
         </v-container>
       </v-card-text>
       <v-card-actions>
-        <v-btn variant="tonal" color="error" @click="dialog = false">{{ ui.t('cancel') }}</v-btn>
-        <v-btn color="primary" @click="saveItem">{{ isEditing ? ui.t('save') : ui.t('create') }}</v-btn>
+        <v-btn variant="tonal" color="error" :disabled="props.formSubmitting" @click="dialog = false">{{ ui.t('cancel') }}</v-btn>
+        <v-btn v-if="!props.formOwnsSubmit || !props.formComponent" color="primary" @click="saveItem">{{
+          isEditing ? ui.t('save') : ui.t('create')
+        }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -3126,6 +3151,4 @@ watch(
     </template>
   </v-snackbar>
 </template>
-<style lang="scss">
-@use '@/scss/components/VCustomDataTable';
-</style>
+<style lang="scss" src="@/components/shared/data-table-v2/CustomDataTableV2.scss"></style>

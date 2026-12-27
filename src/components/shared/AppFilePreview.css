@@ -1,0 +1,5 @@
+.app-file-preview {
+  border: 1px dashed rgba(var(--v-theme-borderLight), 0.9);
+  border-radius: var(--app-text-field-radius, 10px);
+  background: transparent;
+}

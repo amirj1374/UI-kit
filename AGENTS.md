@@ -23,6 +23,7 @@ Frontend-Base) inject HTTP clients and permission evaluators. Canonical knowledg
 | Inputs (Money, Shamsi date, autocomplete…) | `docs/components/SHARED.md` | `src/components/shared/` | `tests/components/` |
 | Form presentation | `docs/components/FORM_PRESENTATION.md` | `src/components/form/Ui*.vue` | `tests/components/FormPresentation.spec.ts` |
 | Adaptive forms (AppForm, FormSection, layout modes) | `docs/components/ADAPTIVE_FORM.md`, `docs/decisions/0001-adaptive-form-system.md` | `src/components/form/{AppForm,FormSection}.vue`, `formContext.ts`, `src/demo/` | `tests/components/AppForm.spec.ts` |
+| Navigation | `docs/components/NAVIGATION.md` | `src/navigation/`, `src/components/navigation/` | `tests/navigation/` |
 | Layout, header, Customizer | `docs/components/LAYOUT.md`, `docs/architecture/STYLES_AND_FONTS.md` | `src/components/layout/`, `src/stores/customizer.ts` | `tests/components/AppHeader.spec.ts` |
 | Loading overlay | `docs/components/COMMON.md` | `src/components/Loading.vue` | `tests/components/Loading.spec.ts` |
 | Platform context (locale, messages, icons, permissions) | `docs/PLATFORM_FOUNDATIONS.md` | `src/platform/` | `tests/components/*` |
@@ -33,6 +34,13 @@ Frontend-Base) inject HTTP clients and permission evaluators. Canonical knowledg
 | Excel export security | `docs/security/EXCEL.md` | DataTable export | `tests/data-table-v2/excel-roundtrip.spec.ts`, `server-export.spec.ts`, `tests/quality/xlsx-write-only.spec.ts` |
 | Independence guards | `docs/MIGRATION_NEXT_MAJOR.md` | deprecated auth/bootstrap modules | `tests/quality/independence.spec.ts` |
 | Build, release | `docs/development/BUILD_AND_RELEASE.md` | `vite.config.ts`, `scripts/` | `bun run validate` |
+
+## Navigation and consumer integration
+
+- UI Kit owns generic navigation behavior. Frontend-Base owns banking menus, routes, access requirements, authentication, demo fixtures and business validation. Consumers inject HTTP clients and access evaluators.
+- Use package-root imports and the documented CSS export. Verify public changes with the packed consumer. For Frontend-Base development, link the built UI Kit dist.
+- Verify implementation against source and tests. The first Adaptive Form slice is implemented, and server error integration remains deferred in ADR 0001.
+
 
 ## Non-negotiables
 

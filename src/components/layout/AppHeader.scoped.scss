@@ -1,0 +1,12 @@
+:deep(.topbar) {
+  z-index: 1000;
+}
+
+:deep(.search-bar) {
+  margin: 0 16px;
+}
+
+:deep(.profileBtn) {
+  height: 50px !important;
+  margin: 0 0 0 10px !important;
+}

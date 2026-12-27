@@ -226,14 +226,14 @@ const amount = ref(0)
 
 ### Validation rules
 
-`rules` uses the Vuetify rule shape, but function rules receive the **numeric amount**, never the
-formatted text: `1234567` for "1,234,567", and `null` for an empty field. Write required rules as
+`rules` preserves the legacy Vuetify behavior: functions receive the formatted display string.
+Use `numeric-rules` for functions that receive the **numeric amount**: `1234567` for "1,234,567", and `null` for an empty field. Write required rules as
 `v !== null` (an explicit `0` is a value). String/boolean rules and `error-messages` work as in Vuetify.
 
 ```vue
 <MoneyInput
   v-model="amount"
-  :rules="[(v) => v !== null || 'Required', (v) => v === null || v >= 1000 || 'At least 1,000']"
+  :numeric-rules="[(v) => v !== null || 'Required', (v) => v === null || v >= 1000 || 'At least 1,000']"
   label="Amount"
 />
 ```
