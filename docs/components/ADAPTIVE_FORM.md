@@ -84,3 +84,32 @@ labels (`ui.t`). No animation beyond a chevron transition, which is disabled und
   approved UI Kit release.
 - Wrapper inputs other than `MoneyInput` were not audited for `rules` pass-through (`ShamsiDatePicker`,
   `CustomAutocomplete` accept `rules`; verify per input when migrating a form).
+
+## Concurrent operations
+
+Public validate, submit, forward jumps and step navigation share a per-form lock. Calls rejected while busy resolve to false where the API returns a boolean. Tab keys, accordion toggles and previous-step controls respect the lock. Guard failures release it even if the guard throws. The action slot receives the combined loading state.
+
+Submission remains an event. Set the parent's loading flag synchronously before awaiting the save and clear it in finally. Keep a handler guard in the parent as well. The form only owns validation and navigation. See AppForm.spec.ts and AsyncControls.spec.ts.
+
+## AtlasTable dialog integration
+
+FormDialog is an internal presentation shell. It supplies a close button and hosts one outer AppForm. The default actions use UiFormActions to group cancel with the validated submit, plus reset for filters. The stepper keeps navigation and only exposes submit on its last step. Busy dialogs block duplicate writes and dismissal during persistence. A view has a close action and read-only section fields.
+
+A single section uses continuous layout. Its heading stays accessible but is visually hidden in the dialog. Multiple sections retain their headings and follow the Customizer. Inline filters use hideActions and a FormSection with hideTitle. Outside a dialog the standard AppForm submit and actions slot still work. A custom actions slot owns its buttons. See [action configuration](DATA_TABLE_V2.md#adaptive-forms-by-action).
+
+## Action alignment
+
+AppForm centers its footer in continuous, accordion, tabs and stepper modes. This includes direct children supplied through the actions slot. Step navigation and the progress label stay in the same centered group. Each wrapped line is centered independently. Dialogs pass align="center" to UiFormActions, including the filter reset and view close actions.
+
+Keep layout in the library. A custom full-width wrapper controls the alignment of its own children. When using UiFormActions inside such a slot, pass align="center". Standalone UiFormActions retains its existing default. hideActions still removes the footer.
+
+## Presentation and visual state
+
+AppForm and FormSection own the shared styles. Use the same fields for all modes. The active Vuetify theme supplies surface, primary and error colors. Focus outlines and keyboard navigation are available independently of hover and transitions.
+
+- Continuous sections use separated panels and title dividers. Single-section dialogs and hidden-title inline filters stay unframed.
+- Accordion headers use an expanded tint, a rotating disclosure indicator and a validation count. An error takes priority over the accent color.
+- Tabs wrap on narrow forms. The selected tab has an elevated surface and an underline, and keeps its error count.
+- Steps show the current position with a ring and earlier steps with a check unless invalid. The check indicates navigation progress only. The heading remains available to screen readers without repeating the current step title visually. Connectors are omitted for long lists and compact multi-row layouts.
+
+The built-in dialog close button uses an SVG path so consumers can use different icon sets. Check /components in Frontend Base with the local link, in both themes and at narrow widths.

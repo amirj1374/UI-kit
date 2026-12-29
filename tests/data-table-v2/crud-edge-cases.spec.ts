@@ -49,7 +49,7 @@ describe('CustomDataTableV2 bulk delete', () => {
     confirm!.click();
     await flushTable();
     expect(axios.delete).toHaveBeenCalledWith('/api/items/?ids=a,b');
-    expect((wrapper.vm as any).getSelectedItems()).toEqual([]);
+    expect(wrapper.vm.getSelectedItems()).toEqual([]);
     expect(axios.get).toHaveBeenCalled();
   });
 
@@ -65,7 +65,7 @@ describe('CustomDataTableV2 bulk delete', () => {
     await flushTable();
     [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('حذف 1 آیتم'))!.click();
     await flushTable();
-    expect((wrapper.vm as any).getSelectedItems()).toEqual([rows[0]]);
+    expect(wrapper.vm.getSelectedItems()).toEqual([rows[0]]);
     expect(document.body.textContent).toContain('خطا');
   });
 
@@ -75,7 +75,7 @@ describe('CustomDataTableV2 bulk delete', () => {
     });
     await findTableRows(wrapper)[0].trigger('click');
     await findTableRows(wrapper)[1].trigger('click');
-    expect((wrapper.vm as any).getSelectedItems()).toEqual([rows[1]]);
+    expect(wrapper.vm.getSelectedItems()).toEqual([rows[1]]);
   });
 
   it('lets bulk actions operate on several rows when multiSelect is enabled', async () => {
@@ -84,6 +84,6 @@ describe('CustomDataTableV2 bulk delete', () => {
     });
     await findTableRows(wrapper)[0].trigger('click');
     await findTableRows(wrapper)[1].trigger('click');
-    expect((wrapper.vm as any).getSelectedItems()).toEqual([rows[0], rows[1]]);
+    expect(wrapper.vm.getSelectedItems()).toEqual([rows[0], rows[1]]);
   });
 });

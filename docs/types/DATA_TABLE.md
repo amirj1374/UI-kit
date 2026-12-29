@@ -4,7 +4,7 @@ TypeScript interfaces and types for CustomDataTable component.
 
 ## Header
 
-Column definition interface.
+Component column definition. Its formatter receives (value, item) and returns text. Narrow unknown values before use. The separate TableHeader<Row> belongs to useTableHeaders and takes the row first. See [standalone helpers](../composables/DATA_TABLE.md).
 
 ```typescript
 interface Header {
@@ -16,7 +16,7 @@ interface Header {
   truncate?: boolean
   showCopyButton?: boolean
   cols?: number | string
-  textarea?: boolean
+  type?: string
   dir?: 'ltr' | 'rtl'
   // ... other properties
 }
@@ -28,20 +28,27 @@ Data item interface for table rows.
 
 ```typescript
 interface TableItem {
-  [key: string]: any
+  id?: string | number | null
+  [key: string]: unknown
 }
 ```
 
 ## DataTableProps
 
-Props interface for CustomDataTable component.
+DataTableProps is the public component contract. DataTableV2Props is its alias. The old singular DataTableType describes legacy state. See [usage and defaults](../components/DATA_TABLE_V2.md#minimal-tables).
 
 ```typescript
 interface DataTableProps {
   headers: Header[]
-  items: TableItem[]
-  serverSide?: boolean
-  apiUrl?: string
+  items?: TableItem[]
+  dataMode?: 'client' | 'server'
+  apiResource?: string
+  height?: number
+  autoFetch?: boolean
+  pageSize?: number
+  showPagination?: boolean
+  responseMapper?: TableResponseMapper
+  submitHandler?: TableSubmitHandler
   axiosInstance?: AxiosInstance
   maxTextLength?: number
   // ... other props

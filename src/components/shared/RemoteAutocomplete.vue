@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useLatestRequest } from '@/composables/useLatestRequest';
+import type { VAutocomplete } from 'vuetify/components';
+type ItemSelector = InstanceType<typeof VAutocomplete>['$props']['itemTitle'];
 import { computed, ref, watch } from 'vue';
 import { useUiKit } from '../../platform/uiKit';
 
@@ -10,14 +13,15 @@ export type RemoteAutocompleteLoader<T = Record<string, unknown>> = (context: {
   search: string;
   page: number;
   pageSize: number;
+  signal?: AbortSignal;
 }) => Promise<T[] | RemoteAutocompleteResult<T>>;
 
 const props = withDefaults(
   defineProps<{
-    loader: RemoteAutocompleteLoader<any>;
+    loader: RemoteAutocompleteLoader<unknown>;
     label?: string;
-    itemTitle?: any;
-    itemValue?: any;
+    itemTitle?: ItemSelector;
+    itemValue?: ItemSelector;
     multiple?: boolean;
     clearable?: boolean;
     disabled?: boolean;
@@ -35,42 +39,56 @@ const ui = useUiKit();
 const resolvedNoDataText = computed(() => props.noDataText ?? ui.t('noData'));
 const resolvedErrorText = computed(() => props.errorText ?? ui.t('error'));
 
-const model = defineModel<any>();
-const items = ref<any[]>([]);
+const model = defineModel<unknown>();
+const items = ref<unknown[]>([]);
 const loading = ref(false);
 const error = ref(false);
 const search = ref('');
 const loaded = ref(false);
-let timer: ReturnType<typeof setTimeout> | undefined;
-let requestId = 0;
-
+const reads = useLatestRequest();
+let running = false;
 async function load(force = false) {
-  if (props.cache && loaded.value && !force && !search.value) return;
-  const currentRequest = ++requestId;
+  if (!force && (running || (props.cache && loaded.value && !search.value))) return;
+  const request = reads.start();
+  if (!request) return;
+  running = true;
   loading.value = true;
   error.value = false;
+  const query = search.value;
   try {
-    const result = await props.loader({ search: search.value, page: 1, pageSize: props.pageSize });
-    if (currentRequest !== requestId) return;
+    const result = await props.loader({ search: query, page: 1, pageSize: props.pageSize, signal: request.signal });
+    if (!request.current()) return;
     items.value = Array.isArray(result) ? result : result.items;
-    loaded.value = !search.value;
+    loaded.value = !query;
   } catch {
-    if (currentRequest === requestId) {
+    if (request.current()) {
       items.value = [];
+      loaded.value = false;
       error.value = true;
     }
   } finally {
-    if (currentRequest === requestId) loading.value = false;
+    if (request.current()) {
+      running = false;
+      loading.value = false;
+      request.finish();
+    }
   }
 }
-
 function onFocus(focused: boolean) {
   if (focused && props.loadOnFocus) void load();
 }
-watch(search, () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => void load(true), props.debounce);
-});
+watch(
+  search,
+  () => {
+    running = false;
+    loaded.value = false;
+    items.value = [];
+    error.value = false;
+    loading.value = true;
+    reads.schedule(() => void load(true), props.debounce);
+  },
+  { flush: 'sync' }
+);
 defineExpose({ reload: () => load(true) });
 </script>
 

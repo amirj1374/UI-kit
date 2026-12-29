@@ -1,20 +1,17 @@
+import axiosClient from 'axios';
 import { createPinia } from 'pinia';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router';
 import { createVuetify } from 'vuetify';
-import { nextTick, type Component } from 'vue';
-import { vi, type Mock } from 'vitest';
+import { nextTick, type VNodeChild } from 'vue';
+import { vi } from 'vitest';
 import CustomDataTableV2 from '@/components/shared/data-table-v2/CustomDataTableV2.vue';
 import type { Header, TableItem } from '@/types/componentTypes/DataTableTypes';
+import { tableClientKey } from '@/services/axiosInstance';
 import { UiKitPlugin } from '@/platform/uiKit';
 import type { UiKitConfig } from '@/platform/types';
 
-export interface AxiosMock {
-  get: Mock;
-  post: Mock;
-  put: Mock;
-  delete: Mock;
-}
+export type AxiosMock = ReturnType<typeof createAxiosMock>;
 
 export const createTableHeaders = (): Header[] => [
   { title: 'Name', key: 'name' },
@@ -29,13 +26,20 @@ export const createPaginatedResponse = (
   totalPages = totalElements === 0 ? 0 : Math.ceil(totalElements / size)
 ) => ({ data: { content, page: { number: page, size, totalElements, totalPages } } });
 
-export function createAxiosMock(response = createPaginatedResponse()): AxiosMock {
-  return {
-    get: vi.fn().mockResolvedValue(response),
-    post: vi.fn().mockResolvedValue({ data: undefined }),
-    put: vi.fn().mockResolvedValue({ data: undefined }),
-    delete: vi.fn().mockResolvedValue({ data: undefined })
-  };
+export function createAxiosMock(response = createPaginatedResponse()) {
+  return Object.assign(
+    axiosClient.create({
+      adapter: async () => {
+        throw new Error('Unmocked HTTP request');
+      }
+    }),
+    {
+      get: vi.fn().mockResolvedValue(response),
+      post: vi.fn().mockResolvedValue({ data: undefined }),
+      put: vi.fn().mockResolvedValue({ data: undefined }),
+      delete: vi.fn().mockResolvedValue({ data: undefined })
+    }
+  );
 }
 
 export function createTableRouter(routes: RouteRecordRaw[] = []): Router {
@@ -45,18 +49,20 @@ export function createTableRouter(routes: RouteRecordRaw[] = []): Router {
   });
 }
 
+export type FilterSlot = Parameters<NonNullable<InstanceType<typeof CustomDataTableV2>['$slots']['inline-filter-actions']>>[0];
 export interface MountDataTableOptions {
   props?: Record<string, unknown>;
-  slots?: Record<string, string | Component | ((props: any) => any)>;
+  slots?: { 'inline-filter-actions'?: (props: FilterSlot) => VNodeChild };
   routes?: RouteRecordRaw[];
   axios?: AxiosMock;
+  appClient?: AxiosMock;
   attachTo?: Element | string;
   /** Optional UI Kit configuration (e.g. `{ locale: 'en-US' }`); omitted = default fa-IR context. */
   uiKit?: UiKitConfig;
 }
 
 export async function mountDataTable(options: MountDataTableOptions = {}): Promise<{
-  wrapper: VueWrapper;
+  wrapper: VueWrapper<InstanceType<typeof CustomDataTableV2>>;
   router: Router;
   axios: AxiosMock;
 }> {
@@ -79,6 +85,7 @@ export async function mountDataTable(options: MountDataTableOptions = {}): Promi
     },
     slots: options.slots,
     global: {
+      provide: options.appClient ? { [tableClientKey]: options.appClient } : {},
       plugins: options.uiKit ? [createPinia(), router, vuetify, [UiKitPlugin, options.uiKit]] : [createPinia(), router, vuetify]
     }
   });
@@ -87,8 +94,8 @@ export async function mountDataTable(options: MountDataTableOptions = {}): Promi
 }
 
 export async function flushTable(): Promise<void> {
-  await Promise.resolve();
-  await Promise.resolve();
+  // Vuetify validates each field asynchronously before AppForm emits submit.
+  await flushPromises();
   await nextTick();
 }
 

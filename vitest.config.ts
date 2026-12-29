@@ -34,6 +34,8 @@ export default defineConfig({
         'src/components/layout/AppHeader.vue',
         'src/components/shared/{BaseIcon,ConfirmDialog,ShamsiDatePicker,ToggleSwitch}.vue',
         'src/components/shared/data-table-v2/CustomDataTableV2.vue',
+        'src/components/shared/data-table-v2/writeWorkbook.ts',
+        'src/runtime.ts',
         'src/components/shared/data-table-v2/components/DataTableFilterFields.vue',
         'src/components/shared/data-table-v2/headerFieldUtils.ts',
         'src/components/shared/data-table-v2/computeActionColumnWidth.ts',

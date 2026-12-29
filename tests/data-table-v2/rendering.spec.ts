@@ -3,6 +3,49 @@ import { reactive } from 'vue';
 import { createTableHeaders, flushTable, mountDataTable } from './harness';
 
 describe('CustomDataTableV2 rendering', () => {
+  it('reserves an actions column for row controls only and keeps toolbar labels accessible', async () => {
+    const { wrapper } = await mountDataTable({
+      props: { items: [{ id: 1, name: 'A' }], actions: ['create', 'filter', 'manual'], showRefreshButton: true }
+    });
+    try {
+      const toolbar = wrapper.findAll('.atlas-toolbar button');
+      expect(toolbar).toHaveLength(4);
+      expect(toolbar.every((btn) => btn.text().trim() && btn.find('svg[aria-hidden="true"]').exists())).toBe(true);
+      expect(wrapper.findAll('thead th')).toHaveLength(2);
+      await wrapper.setProps({ actions: ['edit', 'delete', 'view'] });
+      expect(wrapper.findAll('thead th')).toHaveLength(3);
+      expect(wrapper.findAll('.atlas-action-cell button')).toHaveLength(3);
+      await wrapper.setProps({ actions: [], customButtons: [{ label: 'Details', onClick: () => undefined }] });
+      expect(wrapper.get('.atlas-action-cell').text()).toContain('Details');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+  it('shows the active page and updates the range on client navigation', async () => {
+    const { wrapper, axios } = await mountDataTable({
+      props: {
+        dataMode: 'client',
+        items: [
+          { id: 1, name: 'A' },
+          { id: 2, name: 'B' },
+          { id: 3, name: 'C' }
+        ],
+        pageSize: 2,
+        showPagination: true
+      }
+    });
+    try {
+      expect(wrapper.get('.atlas-count').text()).toContain('1–2 / 3');
+      await wrapper.findAll('.atlas-pages .v-pagination__item button')[1].trigger('click');
+      await flushTable();
+      expect(wrapper.get('.atlas-pages [aria-current="true"]').text()).toBe('2');
+      expect(wrapper.get('.atlas-count').text()).toContain('3–3 / 3');
+      expect(wrapper.get('tbody').text()).toContain('C');
+      expect(axios.get).not.toHaveBeenCalled();
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it('mounts with the minimum public contract and renders headers', async () => {
     const { wrapper } = await mountDataTable();
     expect(wrapper.find('.data-table-container').exists()).toBe(true);

@@ -1,4 +1,3 @@
-import type { AxiosInstance } from 'axios';
 import type { CustomAction, DataTableProps, Header, TableItem } from '@/types/componentTypes/DataTableTypes';
 import type { Ref } from 'vue';
 
@@ -11,33 +10,11 @@ export type {
   TableItem
 } from '@/types/componentTypes/DataTableTypes';
 
-export type AutocompleteItemsSource = any[] | Ref<any[] | undefined> | ((context?: Record<string, any>) => any[] | undefined);
+export type AutocompleteItemsSource = NonNullable<Header['autocompleteItems']>;
+export type EnhancedHeader = Header;
 
-export type EnhancedHeader = Header & {
-  autocompleteItems?: AutocompleteItemsSource;
-  autocompleteItemTitle?: string;
-  autocompleteItemValue?: string;
-  autocompleteReturnObject?: boolean;
-  autocompleteMultiple?: boolean;
-};
-
-/** V2 props — same surface as CustomDataTable; `height` required, `filters` optional */
-export interface DataTableV2Props extends Omit<DataTableProps, 'routes' | 'filters'> {
-  routes?: Record<string, string> | ((item: TableItem) => Record<string, string>);
-  enableGroupDelete?: boolean;
-  filters?: Record<string, any>;
-  /** Enable infinite scroll when paginating (loads next page near bottom) */
-  enableInfiniteScroll?: boolean;
-  /** Show the end-user column visibility settings menu. */
-  settings?: boolean;
-  /** Controlled list of visible data-column keys. */
-  visibleColumns?: string[];
-  mobileCardView?: boolean;
-  mobileCardFields?: string[];
-  mobileTitleKey?: string;
-  mobileCardFieldCount?: number;
-  axiosInstance?: AxiosInstance;
-}
+/** Backward-compatible public name for the component contract. */
+export type DataTableV2Props = DataTableProps;
 
 export interface DataTableV2Context {
   props: DataTableV2Props;

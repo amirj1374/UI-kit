@@ -205,7 +205,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 // Emits
 const emit = defineEmits<{
-  load: [pdf: any];
+  load: [pdf: { currentPage: number; totalPages: number }];
   error: [error: string];
   pageChange: [page: number];
   zoomChange: [zoom: number];

@@ -101,3 +101,17 @@ const response = await fetchWrapper('/api/users', {
 const data = await response.json()
 ```
 
+## App-scoped table client
+
+~~~ts
+import { UiKitPlugin } from '@amirjalili1374/ui-kit'
+
+app.use(UiKitPlugin)
+app.provide(UiKitPlugin.tableClientKey, client)
+~~~
+
+Provide the instance before mounting. Table API reads, writes and server exports can use this client for API paths. The injected transport rejects absolute and protocol-relative network endpoints. A table-specific axiosInstance overrides this and owns its routing policy. Downloads from row links keep the explicit or legacy fallback path. configureAxiosInstance is module-wide and remains available to existing consumers. App injection does not mutate it or affect standalone useDataTable.
+
+## Internal table service
+
+The internal apiService<TCreate, TUpdate, TResult> keeps the create and update bodies separate. TUpdate defaults to TCreate. Single-record responses expose AxiosResponse<TResult>. Collection responses stay unknown until mapped. Fetch passes params and the cancellation signal through. The generic parameter does not validate network data.

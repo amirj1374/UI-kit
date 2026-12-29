@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Component } from 'vue';
 import { computed } from 'vue';
 import NavCollapse from './NavCollapse/NavCollapse.vue';
 import NavGroup from './NavGroup/NavGroup.vue';
@@ -13,7 +14,7 @@ const ui = useUiKit();
 const props = defineProps<{
   sidebarItems: MenuItem[];
   getFilteredSidebarItems: () => MenuItem[];
-  logoComponent: any;
+  logoComponent: Component | string;
   sidebarDrawer: boolean;
   miniSidebar: boolean;
   version?: string;

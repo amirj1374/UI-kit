@@ -1,6 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
+import AppForm from '@/components/form/AppForm.vue';
 import AdaptiveFormDemo from '@/demo/AdaptiveFormDemo.vue';
 import { useCustomizerStore } from '@/stores/customizer';
 import { mountWithApp } from '../utils/mount';
@@ -138,6 +139,7 @@ describe('AppForm — accordion', () => {
     await submit();
     expect(bodyVisible('request')).toBe(true);
     expect(toggles()[1].getAttribute('aria-expanded')).toBe('true');
+    expect(toggles()[1].closest('section')?.classList.contains('app-adaptive-section--open')).toBe(true);
     expect(document.activeElement).toBe(input('field-amount'));
   });
 });
@@ -167,6 +169,10 @@ describe('AppForm — stepper', () => {
     steps()[2].click();
     await settle();
     expect(sectionVisible('request')).toBe(true); // stopped at the invalid intermediate step
+    expect(steps()[0].querySelector('.app-form__step-check')).toBeTruthy();
+    expect(steps()[1].querySelector('.app-form__step-check')).toBeNull();
+    expect(steps()[1].getAttribute('aria-current')).toBe('step');
+    expect(document.querySelector('[data-section-id="request"] .app-adaptive-section__title--hidden')).toBeTruthy();
 
     steps()[0].click();
     await settle();
@@ -234,4 +240,32 @@ describe('AppForm — layout switching', () => {
     await settle();
     expect(document.querySelector('.app-form')!.getAttribute('data-presentation')).toBe('stepper');
   });
+});
+
+it('serializes navigation and submit, releases the guard after exceptions', async () => {
+  let finish!: () => void;
+  const beforeLeave = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve(true);
+        })
+    )
+    .mockRejectedValueOnce(new Error('guard'))
+    .mockResolvedValue(true);
+  const { wrapper } = await mountForm({ presentation: 'stepper', beforeLeave });
+  await fillIdentity(wrapper);
+  const form = wrapper.getComponent(AppForm).vm;
+  const first = form.next();
+  await settle();
+  expect(await form.next()).toBe(false);
+  expect(await form.submit()).toBe(false);
+  expect(beforeLeave).toHaveBeenCalledTimes(1);
+  finish();
+  expect(await first).toBe(true);
+  await fillRequest(wrapper);
+  await expect(form.next()).rejects.toThrow('guard');
+  expect(await form.next()).toBe(true);
+  wrapper.unmount();
 });

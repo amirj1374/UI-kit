@@ -1,7 +1,8 @@
+import type { Component } from 'vue';
 export interface MenuItem {
   header?: string;
   title?: string;
-  icon?: object | any;
+  icon?: Component | string;
   to?: string;
   divider?: boolean;
   chip?: string;
@@ -17,7 +18,7 @@ export interface MenuItem {
 
 export interface HeaderAction {
   title: string;
-  icon?: any;
+  icon?: Component | string;
   variant?: 'flat' | 'text' | 'elevated' | 'outlined' | 'plain' | 'tonal';
   color?: string;
   to?: string;

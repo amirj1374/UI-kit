@@ -7,7 +7,7 @@ Status: **retain `xlsx@0.18.5` (write-only, guarded) — accepted risk**. Last r
 
 | Repository | Call site | Operation |
 |---|---|---|
-| UI Kit | `CustomDataTableV2.vue`, client export (`handleExportClientSide`) | **write** `.xlsx`: `utils.json_to_sheet`, `sheet_add_aoa`, `book_new`, `book_append_sheet`, `writeFile` |
+| UI Kit | `CustomDataTableV2.vue`, client export (`handleExportClientSide` loads `writeWorkbook.ts` and SheetJS together on demand) | **write** `.xlsx`: `utils.json_to_sheet`, `sheet_add_aoa`, `book_new`, `book_append_sheet`, `writeFile` |
 | UI Kit | `CustomDataTableV2.vue`, server export (`handleExport`, prop `exportUrl`) | downloads a base64 `.xlsx` produced by the backend; no SheetJS involved |
 | Frontend-Base | none (uses the DataTable; `src/shims/empty.ts` only stubs a Node built-in for browser bundles) | — |
 

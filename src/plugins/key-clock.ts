@@ -7,7 +7,7 @@ import { reportError, reportInfo } from '@/utils/diagnostics';
  */
 
 import type { App } from 'vue';
-import VueKeycloakJs from '@dsb-norge/vue-keycloak-js';
+import VueKeycloakJs, { type VueKeycloakOptions } from '@dsb-norge/vue-keycloak-js';
 
 export interface KeycloakConfig {
   realm: string;
@@ -27,12 +27,13 @@ export interface KeycloakLogoutOptions {
   redirectUri?: string;
 }
 
+type KeycloakClient = Parameters<NonNullable<VueKeycloakOptions['onReady']>>[0];
 export interface KeycloakCallbacks {
   onAuthLogout?: () => void;
-  onReady?: (keycloakInstance: any) => void;
-  onInitError?: (error: any) => void;
+  onReady?: (keycloakInstance: KeycloakClient) => void;
+  onInitError?: (error: unknown) => void;
   onAuthSuccess?: () => void;
-  onAuthError?: (error: any) => void;
+  onAuthError?: (error: unknown) => void;
 }
 
 export interface KeycloakPluginOptions {
@@ -96,7 +97,7 @@ export function setupKeycloak(app: App, options: KeycloakPluginOptions) {
     exposeGlobally = true
   } = options;
 
-  const pluginOptions: any = {
+  const pluginOptions: KeycloakCallbacks & Pick<KeycloakPluginOptions, 'config' | 'init' | 'logout'> = {
     config,
     init,
     logout,
@@ -107,10 +108,10 @@ export function setupKeycloak(app: App, options: KeycloakPluginOptions) {
           reportInfo('User logged out from Keycloak');
         }
       }),
-    onReady: (keycloakInstance: any) => {
+    onReady: (keycloakInstance: KeycloakClient) => {
       // Expose Keycloak instance globally if requested
       if (exposeGlobally) {
-        (window as any).$keycloak = keycloakInstance;
+        (window as Window & { $keycloak?: KeycloakClient }).$keycloak = keycloakInstance;
         if (init.enableLogging) {
           reportInfo('Keycloak ready, instance exposed globally');
         }
@@ -118,7 +119,7 @@ export function setupKeycloak(app: App, options: KeycloakPluginOptions) {
       // Call user-provided callback
       callbacks.onReady?.(keycloakInstance);
     },
-    onInitError: (error: any) => {
+    onInitError: (error: unknown) => {
       if (init.enableLogging !== false) {
         reportError('Keycloak initialization error:', error);
       }
@@ -134,5 +135,6 @@ export function setupKeycloak(app: App, options: KeycloakPluginOptions) {
     pluginOptions.onAuthError = callbacks.onAuthError;
   }
 
-  return app.use(VueKeycloakJs, pluginOptions);
+  // The legacy API also accepts 'plain'. Keep forwarding the original options unchanged.
+  return app.use(VueKeycloakJs, pluginOptions as VueKeycloakOptions);
 }

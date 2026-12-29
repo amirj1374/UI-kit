@@ -13,6 +13,11 @@
   },
   "include": [
     "src/index.ts",
+    "src/runtime.ts",
+    "src/utils.ts",
+    "src/chat.ts",
+    "src/pdf-viewer.ts",
+    "src/stepper.ts",
     "src/components/shared/**/*.ts",
     "src/components/shared/**/*.vue",
     "src/components/common/**/*.ts",

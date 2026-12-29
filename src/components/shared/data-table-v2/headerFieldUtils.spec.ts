@@ -18,11 +18,11 @@ import {
 } from './headerFieldUtils';
 import type { Header } from '@/types/componentTypes/DataTableTypes';
 
-const h = (o: Partial<Header>): Header => o as Header;
+const h = (o: Partial<Header>): Header => ({ title: 'Name', key: 'name', ...o });
 
 describe('getHeaderType & type guards', () => {
   it('lowercases explicit type', () => {
-    expect(getHeaderType(h({ type: 'Money' as any }))).toBe('money');
+    expect(getHeaderType(h({ type: 'Money' }))).toBe('money');
   });
 
   it('derives type from boolean flags', () => {
@@ -34,15 +34,15 @@ describe('getHeaderType & type guards', () => {
 
   it('exposes type guards', () => {
     expect(isDateHeader(h({ isDate: true }))).toBe(true);
-    expect(isMoneyHeader(h({ type: 'money' as any }))).toBe(true);
+    expect(isMoneyHeader(h({ type: 'money' }))).toBe(true);
     expect(isTextareaHeader(h({ textarea: true }))).toBe(true);
     expect(isToggleHeader(h({ toggleSwitch: true }))).toBe(true);
-    expect(isToggleHeader(h({ type: 'toggleswitch' as any }))).toBe(true);
+    expect(isToggleHeader(h({ type: 'toggleswitch' }))).toBe(true);
   });
 
   it('returns a plain input type only for non-special types', () => {
-    expect(getFieldInputType(h({ type: 'number' as any }))).toBe('number');
-    expect(getFieldInputType(h({ type: 'date' as any }))).toBeUndefined();
+    expect(getFieldInputType(h({ type: 'number' }))).toBe('number');
+    expect(getFieldInputType(h({ type: 'date' }))).toBeUndefined();
     expect(getFieldInputType(h({}))).toBeUndefined();
   });
 });
@@ -60,15 +60,15 @@ describe('getNestedValue', () => {
 
 describe('getUniqueValueFromItem', () => {
   it('uses a function key', () => {
-    expect(getUniqueValueFromItem({ id: 1 } as any, (i: any) => `k-${i.id}`)).toBe('k-1');
+    expect(getUniqueValueFromItem({ id: 1 }, (i) => `k-${i.id}`)).toBe('k-1');
   });
 
   it('uses a string path', () => {
-    expect(getUniqueValueFromItem({ meta: { code: 'X' } } as any, 'meta.code')).toBe('X');
+    expect(getUniqueValueFromItem({ meta: { code: 'X' } }, 'meta.code')).toBe('X');
   });
 
   it('falls back to id when no key given', () => {
-    expect(getUniqueValueFromItem({ id: 42 } as any, undefined)).toBe(42);
+    expect(getUniqueValueFromItem({ id: 42 }, undefined)).toBe(42);
   });
 });
 
@@ -81,14 +81,14 @@ describe('autocomplete resolvers', () => {
   });
 
   it('honor explicit overrides', () => {
-    expect(resolveAutocompleteReturnObject(h({ autocompleteReturnObject: false } as any))).toBe(false);
-    expect(resolveAutocompleteMultiple(h({ autocompleteMultiple: true } as any))).toBe(true);
+    expect(resolveAutocompleteReturnObject(h({ autocompleteReturnObject: false }))).toBe(false);
+    expect(resolveAutocompleteMultiple(h({ autocompleteMultiple: true }))).toBe(true);
   });
 
   it('resolveAutocompleteItems handles arrays, refs and functions', () => {
-    expect(resolveAutocompleteItems(h({ autocompleteItems: [1, 2] } as any), undefined, {})).toEqual([1, 2]);
-    expect(resolveAutocompleteItems(h({ autocompleteItems: ref([3, 4]) } as any), undefined, {})).toEqual([3, 4]);
-    expect(resolveAutocompleteItems(h({ autocompleteItems: (() => [5, 6]) as any } as any), undefined, {})).toEqual([5, 6]);
+    expect(resolveAutocompleteItems(h({ autocompleteItems: [1, 2] }), undefined, {})).toEqual([1, 2]);
+    expect(resolveAutocompleteItems(h({ autocompleteItems: ref([3, 4]) }), undefined, {})).toEqual([3, 4]);
+    expect(resolveAutocompleteItems(h({ autocompleteItems: () => [5, 6] }), undefined, {})).toEqual([5, 6]);
   });
 
   it('resolveAutocompleteItems returns [] when no source', () => {
@@ -102,10 +102,10 @@ describe('resolveHeaderDefaultValue', () => {
   });
 
   it('returns a static default', () => {
-    expect(resolveHeaderDefaultValue(h({ defaultValue: 7 } as any), {})).toBe(7);
+    expect(resolveHeaderDefaultValue(h({ defaultValue: 7 }), {})).toBe(7);
   });
 
   it('invokes a function default with context', () => {
-    expect(resolveHeaderDefaultValue(h({ defaultValue: ((ctx: any) => ctx.x) as any } as any), { x: 9 })).toBe(9);
+    expect(resolveHeaderDefaultValue(h({ defaultValue: (ctx: Record<string, unknown>) => ctx.x }), { x: 9 })).toBe(9);
   });
 });

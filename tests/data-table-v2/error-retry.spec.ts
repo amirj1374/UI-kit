@@ -19,7 +19,7 @@ describe('table request recovery', () => {
     const axios = createAxiosMock();
     const { wrapper } = await mountDataTable({ axios, props: { items: [{ id: 1, name: 'Existing' }] } });
     axios.get.mockRejectedValueOnce({ request: {} });
-    await (wrapper.vm as any).fetchData();
+    await wrapper.vm.fetchData();
     await flushTable();
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('Existing');

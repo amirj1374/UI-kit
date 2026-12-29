@@ -183,7 +183,8 @@
   font-weight: bold;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
-.sidebar-preview {
+.sidebar-preview,
+.header-preview {
   display: block;
   width: 45px;
   height: 30px;
@@ -245,15 +246,6 @@
   margin-top: 22px;
   padding-top: 20px;
   border-top: 1px solid rgba(var(--v-theme-borderLight), 0.5);
-}
-.header-preview {
-  display: block;
-  width: 45px;
-  height: 30px;
-  border: 2px dashed #ccc;
-  border-radius: 3px;
-  margin: 0 auto;
-  position: relative;
 }
 .header-preview::before {
   content: '';

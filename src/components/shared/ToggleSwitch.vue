@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import type { VIcon } from 'vuetify/components';
+type IconValue = InstanceType<typeof VIcon>['$props']['icon'];
 import { computed } from 'vue';
 import { useUiKit } from '../../platform/uiKit';
 
 interface StringOption {
   value: string;
   label?: string;
-  icon?: any;
+  icon?: IconValue;
   slot?: string;
 }
 
@@ -16,8 +18,8 @@ interface Props {
   options?: StringOption[];
   trueLabel?: string;
   falseLabel?: string;
-  trueIcon?: any;
-  falseIcon?: any;
+  trueIcon?: IconValue;
+  falseIcon?: IconValue;
   activeColor?: string;
   inactiveColor?: string;
   disabled?: boolean;

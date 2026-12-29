@@ -8,7 +8,7 @@ import type { App } from 'vue';
 import { AuthModeInitializer, type AuthMode, type AuthModeConfig } from './AuthModeInitializer';
 
 export interface AppInitializationResult {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface AppInitializer {

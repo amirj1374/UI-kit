@@ -11,7 +11,7 @@ Status vocabulary:
 
 ## Current version
 
-The package metadata is on the `1.9.x` line while the repository architecture and current DataTable are described as v2. Future release numbering must be reconciled explicitly; this roadmap uses suggested `v2.x` milestones and does not itself change package versioning.
+The package metadata is on the `1.12.x` line while the repository architecture and current DataTable are described as v2. Future release numbering must be reconciled explicitly; this roadmap uses suggested `v2.x` milestones and does not itself change package versioning.
 
 The current maturity classification is **UI platform**: package and provider foundations exist, but component-wide adoption, real-browser quality gates, and higher-level form/upload/workflow systems remain incomplete.
 

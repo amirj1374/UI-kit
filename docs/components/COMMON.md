@@ -43,6 +43,8 @@ const steps = [
 Full-screen loading overlay (`src/components/Loading.vue`). Mount it once; it is shown while the
 Customizer store's `loading` flag is `true`.
 
+Mount Loading inside the active theme scope. It inherits the Vuetify surface and on-surface colors. The message has an opaque background even when the animation is disabled. The backdrop uses 70% surface with 5px blur and falls back to 90% surface without blur. A host that teleports its own overlay outside v-app must carry the active theme to that overlay.
+
 | Prop | Default | Notes |
 |---|---|---|
 | `label` | `ui.t('loading')` | Accessible name and visible text. |

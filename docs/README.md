@@ -7,7 +7,7 @@ Welcome to the `@amirjalili1374/ui-kit` documentation. This library provides a c
 ### Components
 - [Layout Components](./components/LAYOUT.md) - AppHeader, AppSidebar, AppLayout
 - [Navigation contract](./components/NAVIGATION.md)
-- [Shared Components](./components/SHARED.md) - CustomDataTable, CustomAutocomplete, and more
+- [Shared Components](./components/SHARED.md) - AtlasTable (CustomDataTable), CustomAutocomplete, and more
 - [Common Components](./components/COMMON.md) - AppStepper, Loading
 
 ### Composables

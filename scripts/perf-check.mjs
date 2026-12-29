@@ -1,0 +1,77 @@
+import { staticGraph } from './static-graph.mjs';
+import { auditCss } from './css-audit.mjs';
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+
+const cssBudget = 22000;
+function check(name, bytes, limit) {
+  console.log(name, bytes, 'gzip bytes, budget', limit);
+  if (bytes >= limit * 0.95) console.warn(name, '>=95%, remaining bytes', limit - bytes);
+  if (bytes > limit) process.exitCode = 1;
+}
+
+const scanner = new globalThis.Bun.Transpiler({ loader: 'js' });
+const graph = (entries) =>
+  staticGraph(
+    entries,
+    (file) => readFileSync('dist/' + file, 'utf8'),
+    (s) => scanner.scanImports(s)
+  );
+const root = graph(['ui-kit.es.js']);
+const runtime = graph(['runtime.es.js']);
+// Retain the single-stream baseline and also gate actual per-file compression.
+check('Root static JS, single stream', gzipSync(root.joined).length, 90000);
+check('Root static JS, separate files', root.bytes, 95000);
+check('Runtime', runtime.bytes, 10000);
+for (const [name, budget] of [
+  ['chat', 6000],
+  ['pdf-viewer', 11000],
+  ['stepper', 2100],
+  ['utils', 2200]
+]) {
+  check(name, graph([name + '.es.js']).bytes, budget);
+}
+if (/markdown-it|highlight\.js|xlsx|pdf-viewer-container|app-stepper-root|ui-chat-|vue3-lottie/.test(runtime.joined)) {
+  throw new Error('Optional feature imported by UI Kit runtime');
+}
+const dynamic = [...root.files]
+  .flatMap((file) => scanner.scanImports(readFileSync('dist/' + file, 'utf8')))
+  .filter((d) => d.kind === 'dynamic-import')
+  .map((d) => d.path);
+const writer = dynamic.find((p) => p.startsWith('./writeWorkbook-'));
+if (!writer || !dynamic.includes('xlsx') || root.files.has(writer.slice(2))) throw new Error('Excel must stay on demand');
+check('Excel writer', graph([writer.slice(2)]).bytes, 2000);
+check(
+  'All library JS including on-demand code',
+  graph(['ui-kit.es.js', 'chat.es.js', 'pdf-viewer.es.js', 'stepper.es.js', 'runtime.es.js', 'utils.es.js', writer.slice(2)]).bytes,
+  97000
+);
+check('dist/style.css', gzipSync(readFileSync('dist/style.css')).length, cssBudget);
+
+const css = readFileSync('dist/style.css', 'utf8');
+const { sizes, duplicates } = auditCss(css);
+const gzip = gzipSync(css).length;
+console.log('CSS raw bytes', Buffer.byteLength(css), 'gzip headroom', cssBudget - gzip);
+if (gzip >= cssBudget * 0.9) console.warn('CSS budget warning:', gzip >= cssBudget * 0.95 ? '>=95%' : '>=90%');
+console.log('Approximate CSS families (isolated gzip sizes are not additive)');
+for (const { label, raw, gzip } of sizes) console.log(label, raw, 'raw', gzip, 'gzip');
+if (process.argv[2]) console.log('CSS gzip delta vs baseline', gzip - gzipSync(readFileSync(process.argv[2])).length);
+if (duplicates.length) throw new Error('Duplicate CSS blocks: ' + duplicates.join(', '));
+
+// Core is the initial payload. Keep the compatibility file under its original independent limit.
+let combined = 0;
+for (const [file, limit] of [
+  ['dist/core.css', 19800],
+  ['dist/styles/chat.css', 2700],
+  ['dist/styles/pdf-viewer.css', 900],
+  ['dist/styles/stepper.css', 1200]
+]) {
+  const part = readFileSync(file, 'utf8');
+  if (file === 'dist/core.css' && /\.(ui-chat-|pdf-viewer-|app-stepper-)/.test(part)) throw new Error('Optional CSS leaked into core');
+  const bytes = gzipSync(part).length;
+  combined += bytes;
+  console.log(file, bytes, 'gzip bytes, budget', limit);
+  if (!part.trim() || bytes > limit) process.exitCode = 1;
+}
+console.log('All modular CSS', combined, 'gzip bytes, budget', 24000);
+if (combined > 24000) process.exitCode = 1;

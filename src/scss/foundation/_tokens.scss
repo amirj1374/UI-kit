@@ -72,7 +72,8 @@
   height: 2rem;
   flex: none;
 }
-.ui-state__icon--spin {
+.ui-state__icon--spin,
+.ui-form-actions__spinner {
   animation: ui-spin 1s linear infinite;
 }
 .ui-state__actions {
@@ -90,6 +91,7 @@
 .ui-state__button svg {
   width: 1rem;
 }
+.ui-form-actions__button:focus-visible,
 .ui-state__button:focus-visible,
 .base-icon-button:focus-visible,
 .theme-toggle:focus-visible {
@@ -106,7 +108,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ui-state__icon--spin {
+  .ui-state__icon--spin,
+  .ui-form-actions__spinner {
     animation-duration: 1ms;
     animation-iteration-count: 1;
   }
@@ -215,20 +218,7 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
-.ui-form-actions__button:focus-visible {
-  outline: 0;
-  box-shadow: var(--ui-focus-ring);
-}
 .ui-form-actions__button svg {
   width: 1rem;
   height: 1rem;
-}
-.ui-form-actions__spinner {
-  animation: ui-spin 1s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-form-actions__spinner {
-    animation-duration: 1ms;
-    animation-iteration-count: 1;
-  }
 }

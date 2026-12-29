@@ -25,11 +25,10 @@
 @use './components/VShadow';
 @use './components/VTextField';
 @use './components/VTabs';
-@use './components/VCustomDataTable';
+// Table and stepper partials are loaded by their components' global styles.
 @use './components/ResponsivePatterns';
 @use './components/CustomizerControls';
 @use './components/SurfaceStyles';
-@use './components/VStepper';
 @use './components/approval';
 
 @use './pages/dashboards';

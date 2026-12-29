@@ -49,10 +49,10 @@ describe('GreetingUtils.getTimePeriod', () => {
 
 describe('GreetingUtils.fromUserInfo', () => {
   it('builds a named greeting from user info', () => {
-    expect(GreetingUtils.fromUserInfo({ authTime: atHour(8), fullName: 'امیر' } as any)).toBe('صبح بخیر امیر');
+    expect(GreetingUtils.fromUserInfo({ authTime: atHour(8), fullName: 'امیر' })).toBe('صبح بخیر امیر');
   });
 
   it('falls back to the default name when fullName is missing', () => {
-    expect(GreetingUtils.fromUserInfo({ authTime: atHour(14), fullName: undefined } as any)).toBe('ظهر بخیر کاربر');
+    expect(GreetingUtils.fromUserInfo({ authTime: atHour(14), fullName: undefined })).toBe('ظهر بخیر کاربر');
   });
 });

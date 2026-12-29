@@ -2,7 +2,7 @@ import { ref, computed, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useUiKit } from '@/platform/uiKit';
 
-export interface SelectionOptions<T extends Record<string, any> = Record<string, any>> {
+export interface SelectionOptions<T extends object = Record<string, unknown>> {
   multiSelect?: boolean;
   uniqueKey?: string | ((item: T) => string | number);
   defaultSelected?: string;
@@ -10,7 +10,7 @@ export interface SelectionOptions<T extends Record<string, any> = Record<string,
   defaultExpanded?: boolean;
 }
 
-export interface GroupedItems<T extends Record<string, any> = Record<string, any>> {
+export interface GroupedItems<T extends object = Record<string, unknown>> {
   groupKey: string | number;
   groupLabel: string;
   items: T[];
@@ -18,7 +18,7 @@ export interface GroupedItems<T extends Record<string, any> = Record<string, any
   count: number;
 }
 
-export function useTableSelection<T extends Record<string, any> = Record<string, any>>(items: Ref<T[]>, options: SelectionOptions<T> = {}) {
+export function useTableSelection<T extends object = Record<string, unknown>>(items: Ref<T[]>, options: SelectionOptions<T> = {}) {
   // Captured during setup so later watcher callbacks still use the host application's locale.
   const ui = useUiKit();
   const selectedItems = ref([]) as Ref<T[]>;
@@ -32,15 +32,15 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
     }
 
     if (typeof options.uniqueKey === 'string') {
-      return getNestedValue(item, options.uniqueKey);
+      return getNestedValue(item, options.uniqueKey) as string | number;
     }
 
     return (item as Record<string, unknown>).id as string | number;
   };
 
   // Get nested value from object path
-  const getNestedValue = (obj: any, path: string): any => {
-    return path.split('.').reduce((o, p) => (o || {})[p], obj);
+  const getNestedValue = (obj: object, path: string): unknown => {
+    return path.split('.').reduce<unknown>((o, p) => (o == null ? undefined : (o as Record<string, unknown>)[p]), obj);
   };
 
   // Get group value from item
@@ -51,37 +51,36 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
       return options.groupBy(item);
     }
 
-    return getNestedValue(item, options.groupBy) || '';
+    const key: unknown = getNestedValue(item, options.groupBy);
+    return typeof key === 'number' || typeof key === 'string' ? key : '';
   };
 
   // Toggle selection for a single item
   const toggleSelection = (item: T) => {
     const itemUniqueValue = getUniqueValue(item);
-    const index = (selectedItems.value as unknown as T[]).findIndex((selected: T) => getUniqueValue(selected) === itemUniqueValue);
+    const index = selectedItems.value.findIndex((selected: T) => getUniqueValue(selected) === itemUniqueValue);
 
     if (index > -1) {
-      (selectedItems.value as unknown as T[]).splice(index, 1);
+      selectedItems.value.splice(index, 1);
     } else if (options.multiSelect) {
-      (selectedItems.value as unknown as T[]).push(item);
+      selectedItems.value.push(item);
     } else {
-      selectedItems.value = [item] as unknown as T[];
+      selectedItems.value = [item];
     }
   };
 
   // Toggle select all items
   const toggleSelectAll = () => {
-    if ((selectedItems.value as unknown as T[]).length === items.value.length) {
-      selectedItems.value = [] as unknown as T[];
+    if (selectedItems.value.length === items.value.length) {
+      selectedItems.value = [];
     } else {
-      selectedItems.value = [...(items.value as unknown as T[])];
+      selectedItems.value = [...items.value];
     }
   };
 
-  // Check if an item is selected
-  const isSelected = (item: T): boolean => {
-    const itemUniqueValue = getUniqueValue(item);
-    return (selectedItems.value as unknown as T[]).some((selected: T) => getUniqueValue(selected) === itemUniqueValue);
-  };
+  // Keep the ordered selection as the public model. Membership is a lazy index.
+  const selectedKeys = computed(() => new Set(selectedItems.value.map(getUniqueValue)));
+  const isSelected = (item: T) => selectedKeys.value.has(getUniqueValue(item));
 
   // Clear all selections
   const clearSelection = () => {
@@ -145,9 +144,9 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
       groupKey,
       groupLabel: getGroupLabel(groupKey, groupItems),
       items: groupItems,
-      isExpanded: expandedGroups.value.has(groupKey) || options.defaultExpanded,
+      isExpanded: expandedGroups.value.has(groupKey) || !!options.defaultExpanded,
       count: groupItems.length
-    })) as unknown as GroupedItems<T>[];
+    }));
 
     // Sort groups by key
     groupedItems.value.sort((a, b) => {
@@ -163,16 +162,14 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
     return ui.t('groupRecordCount', { group: String(groupKey), count: groupItems.length });
   };
 
-  // Watch for changes in items and group them if needed
-  watch(
-    () => items.value,
-    (newItems) => {
-      if (options.groupBy) {
-        groupItems(newItems as T[]);
-      }
-    },
-    { immediate: true, deep: true }
-  );
+  // Track row membership and the fields read by groupBy, never every cell.
+  if (options.groupBy) {
+    watch(
+      () => items.value.map(getGroupValue),
+      () => groupItems(items.value),
+      { immediate: true }
+    );
+  }
 
   // Check if all items are selected
   const allSelected = computed(() => {
@@ -186,6 +183,7 @@ export function useTableSelection<T extends Record<string, any> = Record<string,
 
   return {
     selectedItems,
+    selectedKeys,
     groupedItems,
     expandedGroups,
     allSelected,

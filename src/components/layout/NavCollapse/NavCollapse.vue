@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { MenuItem } from '@/types/components/layout/menu';
 import NavItem from '../NavItem/NavItem.vue';
 defineOptions({ name: 'NavCollapse' });
 
-const props = defineProps<{ item: any; level: number }>();
+const props = defineProps<{ item: MenuItem; level: number }>();
 </script>
 
 <template>

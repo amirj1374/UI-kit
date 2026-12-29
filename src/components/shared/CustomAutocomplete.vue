@@ -1,32 +1,22 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="TItem = unknown, TValue = unknown">
 import { computed, watch } from 'vue';
 import { useUiKit } from '../../platform/uiKit';
-
-type DisplayStyle = 'compact' | 'detailed';
-
-interface TooltipFn<T = any> {
-  (item: T): string;
-}
-
-interface SubtitleFn<T = any> {
-  (item: T): string | undefined;
-}
 
 const props = withDefaults(
   defineProps<{
     // Optional unified dynamic field mapping
     fields?: {
-      title?: string | ((item: any) => string);
-      value?: string | ((item: any) => unknown);
-      subtitle?: string | SubtitleFn;
+      title?: string | ((item: TItem) => string);
+      value?: string | ((item: TItem) => unknown);
+      subtitle?: string | ((item: TItem) => string | undefined);
       group?: string;
       isMainGroup?: string;
     };
-    modelValue: any;
-    items: any[];
-    itemTitle?: string | ((item: any) => string);
-    itemValue?: string | ((item: any) => unknown);
-    displayStyle?: DisplayStyle;
+    modelValue: TValue;
+    items: TItem[];
+    itemTitle?: string | ((item: TItem) => string);
+    itemValue?: string | ((item: TItem) => unknown);
+    displayStyle?: 'compact' | 'detailed';
     multiple?: boolean;
     clearable?: boolean;
     label?: string;
@@ -35,14 +25,14 @@ const props = withDefaults(
     disabled?: boolean;
     loading?: boolean;
     error?: boolean;
-    rules?: ((v: any) => true | string)[];
+    rules?: ((v: TValue) => true | string)[];
     returnObject?: boolean;
     chips?: boolean;
     maxWidth?: string | number;
     // Optional secondary line for detailed style
-    itemSubtitle?: string | SubtitleFn;
+    itemSubtitle?: string | ((item: TItem) => string | undefined);
     // Tooltip: string or function per item; slot overrides this
-    tooltip?: string | TooltipFn;
+    tooltip?: string | ((item: TItem) => string);
     // Props for underlying VTooltip
     tooltipLocation?: 'top' | 'bottom' | 'start' | 'end';
     tooltipOpenDelay?: number;
@@ -70,68 +60,77 @@ const props = withDefaults(
 const ui = useUiKit();
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: any): void;
+  (e: 'update:modelValue', value: TValue): void;
 }>();
 
 // ==================== توابع resolve اصلی (بدون تغییر) ====================
 
-function resolveTitle(item: any): string {
+function field(item: unknown, key: string): unknown {
+  return item == null ? undefined : (item as Record<string, unknown>)[key];
+}
+function rawItem(item: unknown): TItem {
+  return (field(item, 'raw') ?? item) as TItem;
+}
+function resolveTitle(item: TItem): string {
   // Priority: fields.title -> itemTitle -> raw
   const titleMapper = props.fields?.title ?? props.itemTitle;
   if (typeof titleMapper === 'function') return titleMapper(item);
-  if (titleMapper && typeof item === 'object' && item) return String(item[titleMapper] ?? '');
+  if (titleMapper && typeof item === 'object' && item) return String(field(item, titleMapper) ?? '');
   return String(item ?? '');
 }
 
-function resolveValue(item: any): unknown {
+function resolveValue(item: TItem): unknown {
   // Priority: fields.value -> itemValue -> raw
   const valueMapper = props.fields?.value ?? props.itemValue;
   if (typeof valueMapper === 'function') return valueMapper(item);
-  if (valueMapper && typeof item === 'object' && item) return item[valueMapper];
+  if (valueMapper && typeof item === 'object' && item) return field(item, valueMapper);
   return item;
 }
 
-function resolveSubtitle(item: any): string | undefined {
+function resolveSubtitle(item: TItem): string | undefined {
   // Priority: fields.subtitle -> itemSubtitle
   const subtitleMapper = props.fields?.subtitle ?? props.itemSubtitle;
   if (!subtitleMapper) return undefined;
   if (typeof subtitleMapper === 'function') return subtitleMapper(item);
-  if (typeof item === 'object' && item) return item[subtitleMapper];
+  if (typeof item === 'object' && item) {
+    const subtitle = field(item, subtitleMapper);
+    return subtitle == null ? undefined : String(subtitle);
+  }
   return undefined;
 }
 
-function resolveTooltip(item: any): string | undefined {
+function resolveTooltip(item: TItem): string | undefined {
   if (!props.tooltip) return undefined;
   if (typeof props.tooltip === 'function') return props.tooltip(item);
   return props.tooltip;
 }
 
-function getGroupId(item: any): any {
+function getGroupId(item: TItem): unknown {
   const groupField = props.fields?.group ?? props.groupField;
-  if (typeof item === 'object' && item) return item[groupField];
+  if (typeof item === 'object' && item) return field(item, groupField);
   return null;
 }
 
 // Get group members for main group items
-function getGroupMembers(mainGroupItem: any): any[] {
+function getGroupMembers(mainGroupItem: TItem): TItem[] {
   const groupField = props.fields?.group ?? props.groupField;
   const isMainField = props.fields?.isMainGroup ?? props.isMainGroupField;
-  if (!mainGroupItem || !mainGroupItem[isMainField as string]) return [];
-  const groupId = mainGroupItem[groupField as string];
+  if (!mainGroupItem || !field(mainGroupItem, isMainField)) return [];
+  const groupId = field(mainGroupItem, groupField);
   if (groupId === null || groupId === undefined) return [];
-  return props.items.filter((item) => item[groupField as string] === groupId && !item[isMainField as string]);
+  return props.items.filter((item) => field(item, groupField) === groupId && !field(item, isMainField));
 }
 
 // Check if item is a main group
-function isMainGroup(item: any): boolean {
+function isMainGroup(item: TItem): boolean {
   const isMainField = props.fields?.isMainGroup ?? props.isMainGroupField;
-  return !!(item && item[isMainField as string] === true);
+  return !!(item && field(item, isMainField) === true);
 }
 
 // ==================== منطق انتخاب متقابل ====================
 
 // تابع برای پردازش تغییرات انتخاب با اعمال منطق متقابل
-function processSelectionChange(newValue: any): any {
+function processSelectionChange(newValue: TValue): TValue {
   if (!props.multiple) {
     // در حالت single selection
     return newValue;
@@ -139,7 +138,7 @@ function processSelectionChange(newValue: any): any {
 
   if (!Array.isArray(newValue)) return newValue;
 
-  let result = [...newValue];
+  let result: unknown[] = [...newValue];
 
   // بررسی برای هر آیتم انتخاب شده
   newValue.forEach((selected) => {
@@ -156,7 +155,7 @@ function processSelectionChange(newValue: any): any {
     if (isMain) {
       // اگر گروه اصلی انتخاب شد، تمام اعضای گروه را حذف کن
       result = result.filter((item) => {
-        const itemValue = props.returnObject ? resolveValue(item) : item;
+        const itemValue = props.returnObject ? resolveValue(item as TItem) : item;
         const itemObj = props.items.find((i) => resolveValue(i) === itemValue);
         if (!itemObj) return true;
 
@@ -169,7 +168,7 @@ function processSelectionChange(newValue: any): any {
     } else {
       // اگر عضو گروه انتخاب شد، گروه اصلی را حذف کن
       result = result.filter((item) => {
-        const itemValue = props.returnObject ? resolveValue(item) : item;
+        const itemValue = props.returnObject ? resolveValue(item as TItem) : item;
         const itemObj = props.items.find((i) => resolveValue(i) === itemValue);
         if (!itemObj) return true;
 
@@ -182,47 +181,47 @@ function processSelectionChange(newValue: any): any {
     }
   });
 
-  return result;
+  return result as TValue;
 }
 
 // بررسی آیا گروه اصلی انتخاب شده است
-function isMainGroupSelected(groupId: any): boolean {
+function isMainGroupSelected(groupId: unknown): boolean {
   if (!props.multiple) {
     const selectedValue = props.returnObject ? props.modelValue : props.modelValue;
     const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
-    return selectedItem && getGroupId(selectedItem) === groupId && isMainGroup(selectedItem);
+    return !!selectedItem && getGroupId(selectedItem) === groupId && isMainGroup(selectedItem);
   } else {
     return (
       Array.isArray(props.modelValue) &&
       props.modelValue.some((selected) => {
         const selectedValue = props.returnObject ? resolveValue(selected) : selected;
         const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
-        return selectedItem && getGroupId(selectedItem) === groupId && isMainGroup(selectedItem);
+        return !!selectedItem && getGroupId(selectedItem) === groupId && isMainGroup(selectedItem);
       })
     );
   }
 }
 
 // بررسی آیا عضوی از گروه انتخاب شده است
-function isGroupMemberSelected(groupId: any): boolean {
+function isGroupMemberSelected(groupId: unknown): boolean {
   if (!props.multiple) {
     const selectedValue = props.returnObject ? props.modelValue : props.modelValue;
     const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
-    return selectedItem && getGroupId(selectedItem) === groupId && !isMainGroup(selectedItem);
+    return !!selectedItem && getGroupId(selectedItem) === groupId && !isMainGroup(selectedItem);
   } else {
     return (
       Array.isArray(props.modelValue) &&
       props.modelValue.some((selected) => {
         const selectedValue = props.returnObject ? resolveValue(selected) : selected;
         const selectedItem = props.items.find((item) => resolveValue(item) === selectedValue);
-        return selectedItem && getGroupId(selectedItem) === groupId && !isMainGroup(selectedItem);
+        return !!selectedItem && getGroupId(selectedItem) === groupId && !isMainGroup(selectedItem);
       })
     );
   }
 }
 
 // تابع برای بررسی disabled بودن یک آیتم
-function isItemDisabled(item: any): boolean {
+function isItemDisabled(item: TItem): boolean {
   if (props.disabled) return true;
 
   const groupId = getGroupId(item);
@@ -240,23 +239,25 @@ function isItemDisabled(item: any): boolean {
 }
 
 // فیلتر سفارشی برای جستجو
-function customFilter(item: any, queryText: string): boolean {
+function customFilter(item: TItem, queryText: string): boolean {
   // اگر آیتم disabled باشد، در جستجو نشان نده
-  if (isItemDisabled(item.raw ?? item)) {
+  if (isItemDisabled(rawItem(item))) {
     return false;
   }
 
   // جستجوی عادی
-  const text = resolveTitle(item.raw ?? item);
+  const text = resolveTitle(rawItem(item));
   const query = queryText.toLowerCase();
   return text.toLowerCase().includes(query);
 }
 
 // ==================== computed و model ====================
 
+// Vuetify also supports mapped values which can differ from TItem.
+const options = computed<readonly unknown[]>(() => props.items);
 const model = computed({
   get: () => props.modelValue,
-  set: (v: any) => {
+  set: (v: TValue) => {
     // قبل از emit کردن، منطق متقابل را اعمال کن
     const processedValue = processSelectionChange(v);
     emit('update:modelValue', processedValue);
@@ -284,9 +285,9 @@ watch(
 <template>
   <v-autocomplete
     v-model="model"
-    :items="items"
-    :item-title="(item: any) => resolveTitle(item.raw ?? item)"
-    :item-value="(item: any) => resolveValue(item.raw ?? item)"
+    :items="options"
+    :item-title="(item: unknown) => resolveTitle(rawItem(item))"
+    :item-value="(item: unknown) => resolveValue(rawItem(item))"
     :multiple="multiple"
     :clearable="clearable"
     :label="label"
@@ -305,7 +306,7 @@ watch(
     :filter="customFilter"
   >
     <template #item="{ props: itemProps, item }">
-      <template v-if="isMainGroup(item.raw ?? item)">
+      <template v-if="isMainGroup(rawItem(item))">
         <v-tooltip
           :location="tooltipLocation"
           :open-delay="tooltipOpenDelay"
@@ -314,7 +315,7 @@ watch(
           width="300px"
           height="300px"
           color="surface"
-          :disabled="isItemDisabled(item.raw ?? item)"
+          :disabled="isItemDisabled(rawItem(item))"
         >
           <template #activator="{ props: activatorProps }">
             <v-list-item
@@ -322,42 +323,42 @@ watch(
               :two-line="displayStyle === 'detailed'"
               :class="{
                 'ca-main-group': true,
-                'ca-disabled-item': isItemDisabled(item.raw ?? item)
+                'ca-disabled-item': isItemDisabled(rawItem(item))
               }"
-              :disabled="isItemDisabled(item.raw ?? item)"
+              :disabled="isItemDisabled(rawItem(item))"
             >
               <template #title>
                 <div class="ca-item-title">
-                  {{ resolveTitle(item.raw ?? item) }}
+                  {{ resolveTitle(rawItem(item)) }}
                   <v-chip size="small" color="primary" variant="tonal" class="ca-group-chip"> {{ ui.t('group') }} </v-chip>
-                  <v-chip v-if="isItemDisabled(item.raw ?? item)" size="small" color="error" variant="outlined" class="ca-disabled-chip">
+                  <v-chip v-if="isItemDisabled(rawItem(item))" size="small" color="error" variant="outlined" class="ca-disabled-chip">
                     {{ ui.t('disabled') }}
                   </v-chip>
                 </div>
               </template>
-              <template v-if="displayStyle === 'detailed' && resolveSubtitle(item.raw ?? item)" #subtitle>
-                <div class="ca-item-subtitle">{{ resolveSubtitle(item.raw ?? item) }}</div>
+              <template v-if="displayStyle === 'detailed' && resolveSubtitle(rawItem(item))" #subtitle>
+                <div class="ca-item-subtitle">{{ resolveSubtitle(rawItem(item)) }}</div>
               </template>
-              <slot name="item-append" :item="item.raw ?? item" />
+              <slot name="item-append" :item="rawItem(item)" />
             </v-list-item>
           </template>
           <template #default>
-            <slot name="tooltip" :item="item.raw ?? item" :group-members="getGroupMembers(item.raw ?? item)">
+            <slot name="tooltip" :item="rawItem(item)" :group-members="getGroupMembers(rawItem(item))">
               <div class="ca-group-tooltip">
                 <div class="ca-group-tooltip-header">
-                  <strong>{{ resolveTitle(item.raw ?? item) }}</strong>
-                  <span class="ca-group-count">{{ getGroupMembers(item.raw ?? item).length }} {{ ui.t('items') }}</span>
+                  <strong>{{ resolveTitle(rawItem(item)) }}</strong>
+                  <span class="ca-group-count">{{ getGroupMembers(rawItem(item)).length }} {{ ui.t('items') }}</span>
                 </div>
-                <div v-if="resolveTooltip(item.raw ?? item)" class="ca-group-tooltip-text">{{ resolveTooltip(item.raw ?? item) }}</div>
+                <div v-if="resolveTooltip(rawItem(item))" class="ca-group-tooltip-text">{{ resolveTooltip(rawItem(item)) }}</div>
                 <div class="ca-group-members">
                   <div
-                    v-for="(member, idx) in getGroupMembers(item.raw ?? item)"
+                    v-for="(member, idx) in getGroupMembers(rawItem(item))"
                     :key="`${resolveValue(member)}-${idx}`"
                     class="ca-group-member"
-                    :class="{ 'ca-disabled-member': isItemDisabled(item.raw ?? item) }"
+                    :class="{ 'ca-disabled-member': isItemDisabled(rawItem(item)) }"
                   >
                     {{ resolveTitle(member) }}
-                    <v-icon v-if="isItemDisabled(item.raw ?? item)" size="small" color="error"> mdi-block-helper </v-icon>
+                    <v-icon v-if="isItemDisabled(rawItem(item))" size="small" color="error"> mdi-block-helper </v-icon>
                   </div>
                 </div>
               </div>
@@ -371,28 +372,28 @@ watch(
           :location="tooltipLocation"
           :open-delay="tooltipOpenDelay"
           :close-delay="tooltipCloseDelay"
-          :text="resolveTooltip(item.raw ?? item)"
-          :disabled="!resolveTooltip(item.raw ?? item)"
+          :text="resolveTooltip(rawItem(item))"
+          :disabled="!resolveTooltip(rawItem(item))"
         >
           <template #activator="{ props: activatorProps }">
             <v-list-item
               v-bind="{ ...itemProps, ...activatorProps }"
               :two-line="displayStyle === 'detailed'"
-              :class="{ 'ca-disabled-item': isItemDisabled(item.raw ?? item) }"
-              :disabled="isItemDisabled(item.raw ?? item)"
+              :class="{ 'ca-disabled-item': isItemDisabled(rawItem(item)) }"
+              :disabled="isItemDisabled(rawItem(item))"
             >
               <template #title>
                 <div class="ca-item-title">
-                  {{ resolveTitle(item.raw ?? item) }}
-                  <v-chip v-if="isItemDisabled(item.raw ?? item)" size="small" color="error" variant="outlined" class="ca-disabled-chip">
+                  {{ resolveTitle(rawItem(item)) }}
+                  <v-chip v-if="isItemDisabled(rawItem(item))" size="small" color="error" variant="outlined" class="ca-disabled-chip">
                     {{ ui.t('disabled') }}
                   </v-chip>
                 </div>
               </template>
-              <template v-if="displayStyle === 'detailed' && resolveSubtitle(item.raw ?? item)" #subtitle>
-                <div class="ca-item-subtitle">{{ resolveSubtitle(item.raw ?? item) }}</div>
+              <template v-if="displayStyle === 'detailed' && resolveSubtitle(rawItem(item))" #subtitle>
+                <div class="ca-item-subtitle">{{ resolveSubtitle(rawItem(item)) }}</div>
               </template>
-              <slot name="item-append" :item="item.raw ?? item" />
+              <slot name="item-append" :item="rawItem(item)" />
             </v-list-item>
           </template>
         </v-tooltip>
@@ -400,13 +401,13 @@ watch(
     </template>
 
     <template #selection="{ item }">
-      <v-chip class="ca-chip" variant="tonal" :color="isMainGroup(item.raw ?? item) ? 'primary' : 'secondary'">
-        <span class="ca-chip-title">{{ resolveTitle(item.raw ?? item) }}</span>
-        <template v-if="displayStyle === 'detailed' && resolveSubtitle(item.raw ?? item)">
+      <v-chip class="ca-chip" variant="tonal" :color="isMainGroup(rawItem(item)) ? 'primary' : 'secondary'">
+        <span class="ca-chip-title">{{ resolveTitle(rawItem(item)) }}</span>
+        <template v-if="displayStyle === 'detailed' && resolveSubtitle(rawItem(item))">
           <span class="ca-chip-sep">•</span>
-          <span class="ca-chip-subtitle">{{ resolveSubtitle(item.raw ?? item) }}</span>
+          <span class="ca-chip-subtitle">{{ resolveSubtitle(rawItem(item)) }}</span>
         </template>
-        <v-icon v-if="isMainGroup(item.raw ?? item)" size="small" class="ml-1"> mdi-account-group </v-icon>
+        <v-icon v-if="isMainGroup(rawItem(item))" size="small" class="ml-1"> mdi-account-group </v-icon>
       </v-chip>
     </template>
   </v-autocomplete>

@@ -46,7 +46,7 @@ describe('CustomDataTableV2 accessibility', () => {
     const { wrapper } = await mountDataTable({ axios });
     for (const status of [401, 403, 404, 409, 422, 500]) {
       axios.get.mockRejectedValueOnce({ response: { status, data: { secret: 'not rendered' } } });
-      await (wrapper.vm as any).fetchData();
+      await wrapper.vm.fetchData();
       await flushTable();
       expect(wrapper.find('[role="alert"]').text()).toContain(String(status));
       expect(wrapper.text()).not.toContain('secret');
@@ -57,13 +57,13 @@ describe('CustomDataTableV2 accessibility', () => {
     const axios = createAxiosMock();
     const { wrapper } = await mountDataTable({ axios });
     axios.get.mockRejectedValueOnce({ request: {} });
-    await (wrapper.vm as any).fetchData();
+    await wrapper.vm.fetchData();
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
     axios.get.mockRejectedValueOnce(new Error('unexpected'));
-    await (wrapper.vm as any).fetchData();
+    await wrapper.vm.fetchData();
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
     axios.get.mockResolvedValueOnce({ data: { content: [], page: null } });
-    await (wrapper.vm as any).fetchData();
+    await wrapper.vm.fetchData();
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 });

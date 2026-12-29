@@ -1,19 +1,19 @@
-import { ref, computed } from 'vue';
+import { ref, computed, type Ref } from 'vue';
 import type { Component } from 'vue';
 import { icons } from '@/plugins/mdi-icon';
 import { useUiKit } from '@/platform/uiKit';
 
-export interface CustomAction {
+export interface CustomAction<TRow extends object = Record<string, unknown>> {
   title: string;
   component: Component;
-  condition?: (item: any) => boolean;
+  condition?: (item: TRow) => boolean;
 }
 
-export interface CustomButtonAction {
+export interface CustomButtonAction<TRow extends object = Record<string, unknown>> {
   label: string;
   color?: string;
-  onClick: (item: any) => void;
-  disabled?: boolean | ((item: any) => boolean);
+  onClick: (item: TRow) => void;
+  disabled?: boolean | ((item: TRow) => boolean);
   icon?: string;
   outlined?: boolean;
   rounded?: boolean;
@@ -21,29 +21,29 @@ export interface CustomButtonAction {
   tooltip?: string;
 }
 
-export interface ActionOptions {
+export interface ActionOptions<TRow extends object = Record<string, unknown>> {
   actions?: ('create' | 'edit' | 'delete' | 'view')[];
   routes?: Record<string, string>;
   downloadLink?: Record<string, string>;
-  customActions?: CustomAction[];
-  customButtons?: CustomButtonAction[];
-  customButtonsFn?: (item: any) => CustomButtonAction[];
+  customActions?: CustomAction<TRow>[];
+  customButtons?: CustomButtonAction<TRow>[];
+  customButtonsFn?: (item: TRow) => CustomButtonAction<TRow>[];
   showRefreshButton?: boolean;
 }
 
-export function useTableActions(options: ActionOptions = {}) {
+export function useTableActions<TRow extends object = Record<string, unknown>>(options: ActionOptions<TRow> = {}) {
   const ui = useUiKit();
   const dialog = ref(false);
   const deleteDialog = ref(false);
   const actionDialog = ref(false);
   const isEditing = ref(false);
-  const editedItem = ref<Record<string, any> | null>(null);
-  const formModel = ref<Record<string, any>>({});
-  const itemToDelete = ref<Record<string, any> | null>(null);
-  const currentAction = ref<CustomAction | null>(null);
+  const editedItem = ref(null) as Ref<Partial<TRow> | null>;
+  const formModel = ref({}) as Ref<Partial<TRow>>;
+  const itemToDelete = ref(null) as Ref<TRow | null>;
+  const currentAction = ref(null) as Ref<CustomAction<TRow> | null>;
 
   // Open dialog for create/edit
-  const openDialog = (item?: any) => {
+  const openDialog = (item?: TRow) => {
     isEditing.value = !!item;
     editedItem.value = item ? { ...item } : {};
     formModel.value = item ? { ...item } : {};
@@ -51,13 +51,13 @@ export function useTableActions(options: ActionOptions = {}) {
   };
 
   // Open delete confirmation dialog
-  const openDeleteDialog = (item: any) => {
+  const openDeleteDialog = (item: TRow) => {
     itemToDelete.value = item;
     deleteDialog.value = true;
   };
 
   // Open custom action dialog
-  const openActionDialog = (action: CustomAction, item: any) => {
+  const openActionDialog = (action: CustomAction<TRow>, item: TRow) => {
     currentAction.value = action;
     editedItem.value = item ? { ...item } : {};
     formModel.value = item ? { ...item } : {};
@@ -77,14 +77,14 @@ export function useTableActions(options: ActionOptions = {}) {
   };
 
   // Check if action should be shown for an item
-  const shouldShowAction = (action: CustomAction, item: any): boolean => {
+  const shouldShowAction = (action: CustomAction<TRow>, item: TRow): boolean => {
     if (!action.condition) return true;
     return action.condition(item);
   };
 
   // Get all available actions for an item
-  const getItemActions = (item: any): CustomButtonAction[] => {
-    const actions: CustomButtonAction[] = [];
+  const getItemActions = (item: TRow): CustomButtonAction<TRow>[] => {
+    const actions: CustomButtonAction<TRow>[] = [];
 
     // Add CRUD actions
     if (options.actions) {

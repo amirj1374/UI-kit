@@ -50,7 +50,7 @@ interface RequestOptions {
 }
 
 function request(method: string) {
-  return (url: string, body?: object) => {
+  return <T = unknown>(url: string, body?: object) => {
     const requestOptions: RequestOptions = {
       method,
       headers: authHeader(url)
@@ -59,7 +59,7 @@ function request(method: string) {
       requestOptions.headers['Content-Type'] = 'application/json';
       requestOptions.body = JSON.stringify(body);
     }
-    return fetch(url, requestOptions).then(handleResponse);
+    return fetch(url, requestOptions).then(handleResponse<T>);
   };
 }
 
@@ -82,7 +82,7 @@ function authHeader(url: string): Record<string, string> {
   }
 }
 
-function handleResponse<T = any>(response: Response): Promise<T> {
+function handleResponse<T>(response: Response): Promise<T> {
   return response.text().then((text: string) => {
     const data = text && JSON.parse(text);
 

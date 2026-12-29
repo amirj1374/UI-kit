@@ -1,5 +1,8 @@
 <script setup lang="ts">
-const props = defineProps<{ item: any; level: number }>();
+import type { VChip } from 'vuetify/components';
+type ChipVariant = InstanceType<typeof VChip>['$props']['variant'];
+import type { MenuItem } from '@/types/components/layout/menu';
+const props = defineProps<{ item: MenuItem; level: number }>();
 </script>
 
 <template>
@@ -29,7 +32,7 @@ const props = defineProps<{ item: any; level: number }>();
         :color="item.chipColor"
         class="sidebarchip hide-menu"
         :size="item.chipIcon ? 'small' : 'default'"
-        :variant="item.chipVariant"
+        :variant="item.chipVariant as ChipVariant"
         :prepend-icon="item.chipIcon"
       >
         {{ item.chip }}

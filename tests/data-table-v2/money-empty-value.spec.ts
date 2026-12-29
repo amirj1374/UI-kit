@@ -116,7 +116,7 @@ describe('CustomDataTableV2 money filter dialog', () => {
     axios.get.mockClear();
     await clickTeleportedButton('اعمال فیلتر');
     await vi.advanceTimersByTimeAsync(300);
-    expect(axios.get).toHaveBeenCalledWith('/api/items', { params: { page: 0, size: 10 } });
+    expect(axios.get).toHaveBeenCalledWith('/api/items', { signal: expect.any(AbortSignal), params: { page: 0, size: 10 } });
   });
 });
 

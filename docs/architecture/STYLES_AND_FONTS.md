@@ -36,3 +36,29 @@ Result: `style.css` 368,646 → 100,818 bytes. Consumers' bundlers copy the font
 
 A consumer may declare `@font-face` for the same family names (Frontend-Base does, with `woff2`); the
 consumer's declaration then wins and UI Kit's file is never fetched.
+
+## CSS ownership and regression checks
+
+The full CSS export includes the PerfectScrollbar base from `src/scss/style.scss`. A consumer of that export should import Vuetify itself and avoid a second PerfectScrollbar stylesheet. The scrollbar JS plugin remains necessary.
+
+The global styles of CustomDataTableV2 (AtlasTable) and AppStepper own the VCustomDataTable and VStepper partials. Do not also load them from the Sass aggregator. AppStepper is separate from the stepped Adaptive Form. In the packed consumer test, each mobile layout at 600px must be present once. Keep the responsive page margin on .action-buttons separate from the table's flex rule.
+
+Shared focus rings, spinner animation and reduced-motion overrides live in `foundation/_tokens.scss`. The quality tests check their declarations. For visual review compare identical fixtures at 600/601 and 959/960px, both themes and RTL, including keyboard focus, reduced motion, table actions and pagination, form modes, AppStepper and scrollbar rails. CSS structure checks alone do not verify rendered pixels.
+
+## Choosing a CSS entry
+
+Existing consumers can keep importing `@amirjalili1374/ui-kit/dist/style.css`. It includes every component. Import it only once. To opt into modular CSS, replace that import with the base and only the optional styles used by your app.
+
+```ts
+import '@amirjalili1374/ui-kit/core.css';
+```
+
+| Feature | Additional import in its page or feature entry |
+| --- | --- |
+| UiChat primitives | `import '@amirjalili1374/ui-kit/styles/chat.css'` |
+| PdfViewer | `import '@amirjalili1374/ui-kit/styles/pdf-viewer.css'` |
+| AppStepper | `import '@amirjalili1374/ui-kit/styles/stepper.css'` |
+
+Use static CSS imports in the same lazy page as the component. This lets Vite load the styles with the feature. Avoid mixing full and modular imports. Prefer the full stylesheet when all features are needed at startup. The stepped layout inside Adaptive Form and AtlasTable are in core. AppStepper's global badge classes belong to stepper.css. The external highlight.js theme imported by UiChatMarkdown remains separate.
+
+The library build partitions the final stylesheet after extracting fonts. It keeps core.css beside style.css so relative font URLs work. Vue scope IDs and media queries come from the same build. Keep new optional rules under their existing class prefixes. Mixed selectors and media groups default to core for safety. Check the CSS guard if a new rule crosses groups. The packed consumer verifies that the split files preserve the full set of rules, public paths and fonts.

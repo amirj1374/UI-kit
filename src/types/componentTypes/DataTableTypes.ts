@@ -2,7 +2,7 @@
  * Enhanced type definitions for CustomDataTable component
  * Replaces all 'any' types with proper TypeScript types
  */
-import type { Ref } from 'vue';
+import type { Component, Ref } from 'vue';
 import type { AxiosInstance } from 'axios';
 
 export interface TableItem {
@@ -15,6 +15,8 @@ export interface Header {
   key: string;
   align?: 'start' | 'center' | 'end';
   sortable?: boolean;
+  /** Optional API field used by explicit server mode. */
+  sortKey?: string;
   editable?: boolean;
   filterable?: boolean;
   width?: number;
@@ -28,7 +30,7 @@ export interface Header {
   customRenderer?: (item: TableItem) => string | number | boolean;
   formatter?: (value: unknown, item: TableItem) => string;
   type?: 'text' | 'date' | 'textarea' | 'money' | 'toggle' | 'toggleSwitch' | 'autocomplete' | string; // Field type for form rendering
-  autocompleteItems?: any[] | Ref<any[] | undefined> | ((context?: Record<string, any>) => any[] | undefined);
+  autocompleteItems?: unknown[] | Ref<unknown[] | undefined> | ((context?: Record<string, unknown>) => unknown[] | undefined);
   autocompleteItemTitle?: string;
   autocompleteItemValue?: string;
   autocompleteReturnObject?: boolean;
@@ -72,11 +74,12 @@ export interface Header {
 
 export interface CustomAction {
   title: string;
-  component: any; // Vue component - keeping as any for Vue component types
+  component: Component | string;
   condition?: (item: TableItem) => boolean;
 }
 
 export interface CustomButtonAction {
+  icon?: string;
   label: string;
   color?: string;
   onClick: (item: TableItem) => void;
@@ -118,15 +121,47 @@ export type FilterOperator =
   | 'greaterThanOrEqual'
   | 'lessThanOrEqual';
 
+export type TableSubmitResult =
+  | boolean
+  | 'cancelled'
+  | {
+      formError?: string;
+      fieldErrors?: Record<string, string[]>;
+    };
+
+export type TableSubmitHandler = (
+  ...args: [payload: unknown, context: { action: 'create' | 'edit'; key?: string | number }]
+) => Promise<TableSubmitResult>;
+export type TableResponseMapper = (...args: [body: unknown]) => object[] | { content: object[]; page?: ApiResponse['data']['page'] };
+
+export type TableDialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
+export interface TableFormConfig {
+  component?: Component | string;
+  title?: string;
+  size?: TableDialogSize;
+  props?: Record<string, unknown>;
+}
+
 export interface DataTableProps {
-  apiResource: string;
+  createForm?: TableFormConfig;
+  editForm?: TableFormConfig;
+  filterForm?: TableFormConfig;
+  viewForm?: TableFormConfig & { component: Component | string };
+  /** Map the HTTP body before normalizing list reads, including infinite scroll. */
+  responseMapper?: TableResponseMapper;
+  /** A custom form emits submit. Only true commits. formOwnsSubmit takes precedence. */
+  submitHandler?: TableSubmitHandler;
+  /** Required for server data, automatic loads and built-in remote CRUD. */
+  apiResource?: string;
+  /** Omit to keep the legacy Vuetify / HTTP behavior. */
+  dataMode?: 'client' | 'server';
   headers: Header[];
   /** Client-side rows. Optional: defaults to [] and server mode loads rows via `apiResource`. */
   items?: TableItem[];
   actions?: ('create' | 'edit' | 'delete' | 'view' | 'filter' | 'manual')[];
   routes?: TableRoutes | ((item: TableItem) => TableRoutes);
   downloadLink?: DownloadLink;
-  formComponent?: any; // Vue component
+  formComponent?: Component | string; // Vue component
   /** Additional props passed to the custom form. */
   formProps?: Record<string, unknown>;
   /** Let the custom form submit and forward its payload through form-submit. */
@@ -136,11 +171,13 @@ export interface DataTableProps {
   customActions?: CustomAction[];
   customButtons?: CustomButtonAction[];
   customButtonsFn?: (item: TableItem) => CustomButtonAction[];
-  filterComponent?: any; // Vue component
+  filterComponent?: Component | string; // Vue component
   autoFetch?: boolean;
   queryParams?: TableQueryParams;
   showPagination?: boolean;
-  height: number;
+  /** Defaults to 480px. */
+  height?: number;
+  /** @deprecated V2 reads showPagination and pageSize instead. */
   pagination?: PaginationConfig | boolean;
   showRefreshButton?: boolean;
   globalFetch?: boolean;
@@ -159,9 +196,13 @@ export interface DataTableProps {
   axiosInstance?: AxiosInstance; // Optional custom axios instance
   enableTextTruncation?: boolean; // Enable text truncation feature globally (default: false)
   maxTextLength?: number; // Maximum characters to show before truncating (default: 50, only used when enableTextTruncation is true)
-  filterAdapter?: (rawFilter: any) => Record<string, any>;
+  filterAdapter?: (rawFilter: FilterModel) => Record<string, unknown>;
   inlineFilter?: boolean;
-  filters: Record<string, any>;
+  filters?: Record<string, unknown>;
+  enableGroupDelete?: boolean;
+  enableInfiniteScroll?: boolean;
+  settings?: boolean;
+  visibleColumns?: string[];
   enableExport?: boolean;
   exportUrl?: string;
   exportFileName?: string;

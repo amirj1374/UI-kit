@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { findActionButton, findTableRows, flushTable, mountDataTable } from './harness';
+import { type FilterSlot, findActionButton, findTableRows, flushTable, mountDataTable } from './harness';
 
 const items = [
   { code: 'a', name: 'Alpha', status: 'one' },
@@ -18,9 +18,9 @@ describe('CustomDataTableV2 selection and grouping', () => {
 
   it('syncs selectedItems from the parent and clears through the exposed method', async () => {
     const { wrapper } = await mountDataTable({ props: { items, selectable: true, selectedItems: [items[1]], uniqueKey: 'code' } });
-    expect((wrapper.vm as any).getSelectedItems()).toEqual([items[1]]);
-    (wrapper.vm as any).clearSelection();
-    expect((wrapper.vm as any).getSelectedItems()).toEqual([]);
+    expect(wrapper.vm.getSelectedItems()).toEqual([items[1]]);
+    wrapper.vm.clearSelection();
+    expect(wrapper.vm.getSelectedItems()).toEqual([]);
   });
 
   it('renders groups and toggles expansion by keyboard', async () => {
@@ -38,7 +38,7 @@ describe('CustomDataTableV2 selection and grouping', () => {
 
   it('preserves expanded group state across local data refresh and supports Space collapse', async () => {
     vi.useFakeTimers();
-    const { wrapper } = await mountDataTable({ props: { items, groupBy: (item: any) => item.status } });
+    const { wrapper } = await mountDataTable({ props: { items, groupBy: (item: (typeof items)[number]) => item.status } });
     const group = wrapper.find('.group-header');
     await group.trigger('keydown', { key: 'Enter' });
     await vi.runAllTimersAsync();
@@ -94,7 +94,7 @@ describe('CustomDataTableV2 routing and extension points', () => {
   });
 
   it('provides the documented inline filter slot props', async () => {
-    const slot = vi.fn(() => 'slot-actions');
+    const slot = vi.fn<(props: FilterSlot) => string>(() => 'slot-actions');
     const { wrapper } = await mountDataTable({ props: { inlineFilter: true }, slots: { 'inline-filter-actions': slot } });
     expect(wrapper.text()).toContain('slot-actions');
     const slotProps = slot.mock.calls[0][0];
@@ -102,4 +102,26 @@ describe('CustomDataTableV2 routing and extension points', () => {
     expect(slotProps.resetFilter).toEqual(expect.any(Function));
     expect(slotProps.filterModel).toBeDefined();
   });
+});
+
+it('keeps numeric zero, string zero and missing nested group keys separate', async () => {
+  const rows = [
+    { id: 1, meta: { key: 0 } },
+    { id: 2, meta: { key: '0' } },
+    { id: 3, meta: { key: null } },
+    { id: 4 },
+    { id: 5, meta: { key: 1 } }
+  ];
+  const { wrapper } = await mountDataTable({ props: { items: rows, groupBy: 'meta.key' } });
+  const groups = wrapper.vm.groupedItems;
+  expect(groups).toHaveLength(4);
+  for (const [key, ids] of [
+    [0, [1]],
+    ['0', [2]],
+    ['', [3, 4]],
+    [1, [5]]
+  ] as const) {
+    expect(groups.find((group) => group.groupKey === key)?.items.map((row) => row.id)).toEqual(ids);
+  }
+  wrapper.unmount();
 });

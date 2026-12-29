@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { VChip } from 'vuetify/components';
+type Variant = InstanceType<typeof VChip>['$props']['variant'];
 import { computed, type PropType } from 'vue';
 import { IconChevronDown } from '@tabler/icons-vue';
 import { useRoute } from 'vue-router';
@@ -61,7 +63,7 @@ const overflowContainsActiveItem = computed(() => overflowItems.value.some(itemM
           v-if="item.chip"
           :color="item.chipColor"
           :size="item.chipIcon ? 'small' : 'default'"
-          :variant="item.chipVariant as any"
+          :variant="item.chipVariant as Variant"
           :prepend-icon="item.chipIcon"
           class="ml-2"
         >

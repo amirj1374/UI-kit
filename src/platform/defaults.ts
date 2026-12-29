@@ -3,7 +3,7 @@ import { ModernTheme } from '../theme/lightThemes/ModernTheme';
 import { DarkModernTheme } from '../theme/darkThemes/DarkModernTheme';
 import type { UiMessages, UiSemanticIcons, UiThemeRegistry } from './types';
 
-export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
+export const defaultMessages: Record<'fa-IR' | 'en-US', Required<UiMessages>> = {
   'en-US': {
     loading: 'Please wait',
     emptyTitle: 'No results',
@@ -89,6 +89,7 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     total: 'Total',
     serverError: 'Server error',
     networkError: 'Network error. Please try again.',
+    tableResourceRequired: 'A resource URL is required for this table operation.',
     unexpectedError: 'An unexpected error occurred.',
     downloadStarted: 'Download started',
     fileUnavailable: 'File is unavailable',
@@ -99,6 +100,8 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     itemsDeleted: '{count} item(s) deleted successfully.',
     saveFailed: 'Saving failed.',
     deleteFailed: 'Deleting failed.',
+    savedRefreshFailed: 'Changes saved. Refresh the list to see the latest data.',
+    selectionChanged: 'The selection is no longer valid. Select the rows again.',
     bulkDeleteFailed: 'Deleting the selected items failed.',
     missingDownloadParams: 'This row has no value for: {params}',
     fileLinkNotFound: 'File link not found.',
@@ -251,6 +254,7 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     total: 'جمع کل',
     serverError: 'خطای سرور',
     networkError: 'خطای شبکه. لطفا دوباره تلاش کنید.',
+    tableResourceRequired: 'برای این عملیات آدرس سرویس جدول را مشخص کنید.',
     unexpectedError: 'یک خطای غیرمنتظره رخ داد.',
     downloadStarted: 'دانلود شروع شد',
     fileUnavailable: 'فایل در دسترس نیست',
@@ -261,6 +265,8 @@ export const defaultMessages: Record<'fa-IR' | 'en-US', UiMessages> = {
     itemsDeleted: '{count} آیتم با موفقیت حذف شد.',
     saveFailed: 'خطا در ذخیره اطلاعات.',
     deleteFailed: 'خطا در حذف اطلاعات.',
+    savedRefreshFailed: 'تغییرات ثبت شد، اما دریافت فهرست ناموفق بود. فهرست را دوباره بارگیری کنید.',
+    selectionChanged: 'انتخاب معتبر نیست. لطفاً ردیف‌ها را دوباره انتخاب کنید.',
     bulkDeleteFailed: 'خطا در حذف گروهی اطلاعات.',
     missingDownloadParams: 'مقدار {params} در این ردیف موجود نیست.',
     fileLinkNotFound: 'لینک فایل یافت نشد.',

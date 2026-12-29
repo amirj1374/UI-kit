@@ -86,7 +86,7 @@ describe('CustomDataTableV2 Excel export (real workbook round trip)', () => {
     const { CFB } = await vi.importActual<typeof import('xlsx')>('xlsx');
     // `write({ type: 'array' })` yields an ArrayBuffer; CFB.read needs a byte view.
     const zip = CFB.read(new Uint8Array(captured.bytes), { type: 'buffer' });
-    const sheetIndex = zip.FullPaths.findIndex((path) => path.endsWith('xl/worksheets/sheet1.xml'));
+    const sheetIndex = zip.FullPaths.findIndex((path: string) => path.endsWith('xl/worksheets/sheet1.xml'));
     const sheetXml = new TextDecoder().decode(zip.FileIndex[sheetIndex].content as Uint8Array);
     expect(sheetXml).not.toMatch(/<f[\s>]/);
   });

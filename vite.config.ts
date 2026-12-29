@@ -1,3 +1,4 @@
+import { splitStyles } from './build/cssParts.ts';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import vuetify from 'vite-plugin-vuetify';
@@ -35,6 +36,13 @@ function extractInlineFonts(): Plugin {
             return `url(./${fileName})`;
           }
         );
+        if (asset.fileName === 'style.css') {
+          for (const [part, source] of Object.entries(splitStyles(asset.source))) {
+            if (!source) this.error('Missing UI Kit CSS group: ' + part);
+            const fileName = part === 'core' ? 'core.css' : 'styles/' + part + '.css';
+            this.emitFile({ type: 'asset', fileName, source });
+          }
+        }
       }
     }
   };
@@ -88,12 +96,17 @@ export default defineConfig(({ mode }) => {
         // Preserve those declarations so linked consumers retain type safety.
         emptyOutDir: !isLibraryWatch,
         lib: {
-          entry: resolve(import.meta.dirname, 'src/index.ts'),
+          entry: Object.fromEntries(
+            ['index', 'runtime', 'utils', 'chat', 'pdf-viewer', 'stepper'].map((name) => [
+              name,
+              resolve(import.meta.dirname, 'src', name + '.ts')
+            ])
+          ),
           name: 'UiKit',
           // CJS must use a `.cjs` extension: the package is `"type": "module"`,
           // so a `.js` CJS file would be parsed as ESM by Node and yield an empty
           // module on `require()`. ESM stays `.es.js` (correct ESM under type:module).
-          fileName: (format) => (format === 'es' ? 'ui-kit.es.js' : 'ui-kit.cjs'),
+          fileName: (format, name) => (name === 'index' ? 'ui-kit' : name) + (format === 'es' ? '.es.js' : '.cjs'),
           formats: ['es', 'cjs']
         },
         rollupOptions: {

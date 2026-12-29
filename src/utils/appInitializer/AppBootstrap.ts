@@ -6,37 +6,37 @@ import { reportError } from '@/utils/diagnostics';
  * and plugin registration.
  */
 
-import type { App } from 'vue';
+import type { App, Plugin, Directive, Component } from 'vue';
 import { KeycloakInitializer, type KeycloakConfig } from './KeycloakInitializer';
 import { JwtInitializer, type JwtConfig } from './JwtInitializer';
 import { InitializerModeInitializer, type InitializerModeConfig } from './InitializerModeInitializer';
 import type { AuthMode } from './AuthModeInitializer';
 
 export interface PluginConfig {
-  router?: any;
-  perfectScrollbar?: any;
-  print?: any;
-  vueApexCharts?: any;
-  vue3PersianDatetimePicker?: any;
-  vuetify?: any;
-  customPlugins?: Array<{ plugin: any; options?: any }>;
+  router?: Plugin;
+  perfectScrollbar?: Plugin;
+  print?: Plugin;
+  vueApexCharts?: Plugin;
+  vue3PersianDatetimePicker?: Plugin;
+  vuetify?: Plugin;
+  customPlugins?: Array<{ plugin: Plugin; options?: unknown }>;
 }
 
 export interface DirectiveConfig {
-  digitLimit?: any;
-  permission?: any;
-  customDirectives?: Array<{ name: string; directive: any }>;
+  digitLimit?: Directive;
+  permission?: Directive;
+  customDirectives?: Array<{ name: string; directive: Directive }>;
 }
 
 export interface ComponentConfig {
-  vue3PersianDatetimePicker?: any;
-  customComponents?: Array<{ name: string; component: any }>;
+  vue3PersianDatetimePicker?: Component;
+  customComponents?: Array<{ name: string; component: Component }>;
 }
 
-export interface AppBootstrapConfig {
+export interface AppBootstrapConfig<TUser = unknown> {
   app: App;
   authMode: AuthMode | string;
-  authConfig: KeycloakConfig | JwtConfig | InitializerModeConfig;
+  authConfig: KeycloakConfig | JwtConfig<TUser> | InitializerModeConfig;
   plugins?: PluginConfig;
   directives?: DirectiveConfig;
   components?: ComponentConfig;
@@ -50,10 +50,10 @@ export interface AppBootstrapConfig {
  * removed from UI Kit in the next major version. Implement it in the consuming
  * application. See docs/MIGRATION_NEXT_MAJOR.md.
  */
-export class AppBootstrap {
+export class AppBootstrap<TUser = unknown> {
   private app: App;
   private authMode: string;
-  private authConfig: KeycloakConfig | JwtConfig | InitializerModeConfig;
+  private authConfig: KeycloakConfig | JwtConfig<TUser> | InitializerModeConfig;
   private plugins?: PluginConfig;
   private directives?: DirectiveConfig;
   private components?: ComponentConfig;
@@ -61,7 +61,7 @@ export class AppBootstrap {
   private onBootstrapComplete?: () => void;
   private onBootstrapError?: (error: unknown) => void;
 
-  constructor(config: AppBootstrapConfig) {
+  constructor(config: AppBootstrapConfig<TUser>) {
     this.app = config.app;
     this.authMode = config.authMode;
     this.authConfig = config.authConfig;
@@ -107,7 +107,7 @@ export class AppBootstrap {
    * Initialize authentication based on mode
    */
   private async initializeAuth(): Promise<void> {
-    let initializer: KeycloakInitializer | JwtInitializer | InitializerModeInitializer;
+    let initializer: KeycloakInitializer | JwtInitializer<TUser> | InitializerModeInitializer;
 
     switch (this.authMode) {
       case 'keycloak':
@@ -118,7 +118,7 @@ export class AppBootstrap {
         break;
 
       case 'jwt':
-        initializer = new JwtInitializer(this.authConfig as JwtConfig);
+        initializer = new JwtInitializer(this.authConfig as JwtConfig<TUser>);
         break;
 
       case 'initializer':
@@ -224,7 +224,7 @@ export class AppBootstrap {
  * removed from UI Kit in the next major version. Implement it in the consuming
  * application. See docs/MIGRATION_NEXT_MAJOR.md.
  */
-export async function bootstrapApp(config: AppBootstrapConfig): Promise<void> {
+export async function bootstrapApp<TUser = unknown>(config: AppBootstrapConfig<TUser>): Promise<void> {
   const bootstrap = new AppBootstrap(config);
   await bootstrap.bootstrap();
 }

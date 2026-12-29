@@ -33,5 +33,10 @@ export default [
       '@typescript-eslint/no-explicit-any': 'warn',
       'vue/multi-word-component-names': 'warn'
     }
+  },
+  {
+    // TypeScript handles unused names in declarations and executable code.
+    files: ['**/*.{ts,vue}'],
+    rules: { 'no-unused-vars': 'off' }
   }
 ];

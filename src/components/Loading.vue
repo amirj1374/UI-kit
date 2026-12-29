@@ -19,7 +19,7 @@
         />
         <!-- Add a separate transition for the span -->
         <transition name="fade-slide">
-          <span v-if="customizer.loading">{{ resolvedLabel }}</span>
+          <span v-if="customizer.loading" class="loading-label">{{ resolvedLabel }}</span>
         </transition>
       </div>
     </div>

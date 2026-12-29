@@ -1,3 +1,4 @@
+import postcss from 'postcss';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -43,6 +44,8 @@ try {
   run('bun', ['--eval', "if (!import.meta.resolve('@amirjalili1374/ui-kit').endsWith('ui-kit.es.js')) process.exit(1)"], consumerRoot);
   run('bun', ['--eval', "if (!require.resolve('@amirjalili1374/ui-kit').endsWith('ui-kit.cjs')) process.exit(1)"], consumerRoot);
 
+  run('bun', ['check-entries.mjs'], consumerRoot);
+
   const installedPackage = JSON.parse(
     readFileSync(join(consumerRoot, 'node_modules', '@amirjalili1374', 'ui-kit', 'package.json'), 'utf8')
   );
@@ -84,9 +87,31 @@ try {
     '--ui-easing-standard',
     '--ui-z-dialog',
     '--ui-focus-ring',
+    '.ps__rail-x',
+    '.ps__rail-y',
+    '.app-stepper-actions',
+    '.data-table-settings-button',
     'prefers-reduced-motion'
   ]) {
     if (!builtCss.includes(token)) throw new Error(`Packed CSS is missing semantic token ${token}`);
+  }
+
+  // Both mobile layouts must survive even if their source import is moved.
+  const sheet = postcss.parse(builtCss);
+  for (const [selector, prop, value] of [
+    ['.action-buttons', 'flex-wrap', 'wrap'],
+    ['.app-stepper-actions', 'flex-direction', 'column']
+  ]) {
+    let count = 0;
+    sheet.walkAtRules('media', (media) => {
+      if (!['(width<=600px)', '(max-width:600px)'].includes(media.params.replace(/\s/g, ''))) return;
+      media.walkRules(selector, (rule) => {
+        rule.walkDecls(prop, (decl) => {
+          if (decl.value === value) count++;
+        });
+      });
+    });
+    if (count !== 1) throw new Error(`Expected one mobile layout for ${selector}, got ${count}`);
   }
 
   // Fonts ship as files next to style.css (not base64), every Customizer family the kit
@@ -105,6 +130,43 @@ try {
   const consumerFonts = readdirSync(join(consumerRoot, 'dist', 'assets')).filter((name) => /\.(woff2?|ttf|otf)$/.test(name));
   if (consumerFonts.length < new Set(fontUrls).size) {
     throw new Error(`Consumer build emitted ${consumerFonts.length} font files, expected ${new Set(fontUrls).size}.`);
+  }
+
+  const entries = [
+    ['core.css', '.app-form__', '.data-table-settings-button', '--ui-color-surface', '.ps__rail-x'],
+    ['styles/chat.css', '.ui-chat-message', '.ui-chat-markdown', 'ui-chat-bounce'],
+    ['styles/pdf-viewer.css', '.pdf-viewer-container'],
+    ['styles/stepper.css', '.app-stepper-actions', '.badge-active']
+  ];
+  const splitRules = [];
+  for (const [file, ...markers] of entries) {
+    const css = readFileSync(join(packageRoot, 'dist', file), 'utf8');
+    for (const marker of markers) {
+      if (!css.includes(marker)) throw new Error(file + ' missing ' + marker);
+    }
+    splitRules.push(...postcss.parse(css).nodes.map((node) => node.toString()));
+  }
+  const fullRules = sheet.nodes.map((node) => node.toString());
+  if (JSON.stringify(fullRules.sort()) !== JSON.stringify(splitRules.sort())) throw new Error('CSS partition lost or duplicated rules.');
+
+  // Rebuild only the temporary consumer through the public modular exports.
+  const main = join(consumerRoot, 'src/main.ts');
+  const imports = entries.map(([file]) => "import '@amirjalili1374/ui-kit/" + file + "';").join('\n');
+  const fullImport = "import '@amirjalili1374/ui-kit/dist/style.css';";
+  const entry = readFileSync(main, 'utf8');
+  if (!entry.includes(fullImport)) throw new Error('Missing full CSS import in consumer fixture');
+  writeFileSync(main, entry.replace(fullImport, imports));
+  run('bun', ['run', 'build'], consumerRoot);
+  const assets = join(consumerRoot, 'dist', 'assets');
+  const outputCss = readdirSync(assets)
+    .filter((file) => file.endsWith('.css'))
+    .map((file) => readFileSync(join(assets, file), 'utf8'))
+    .join('');
+  for (const [, marker] of entries) {
+    if (!outputCss.includes(marker)) throw new Error('Missing modular consumer CSS: ' + marker);
+  }
+  if (readdirSync(assets).filter((file) => /\.(woff2?|ttf|otf)$/.test(file)).length < new Set(fontUrls).size) {
+    throw new Error('Missing modular consumer fonts');
   }
 
   console.log(`Packed consumer verification passed: ${basename(tarball)}`);

@@ -17,17 +17,13 @@ This document describes the implementation protected by automated tests on the
   the same implementation. Neither name is deprecated.
 - **Tested:** the packed consumer can typecheck and render both names without a
   private `src` import.
-- Vue, Vuetify, and Vue Router are peers. Rendering currently calls `useRouter`
-  directly, so applications rendering the table must install a router.
-- An `axiosInstance` prop overrides the configured/global Axios fallback.
+- Vue and Vuetify are peers. Install Vue Router if using route actions.
+- The explicit axiosInstance overrides UiKitPlugin.tableClientKey in the current app, then the configured/global Axios fallback. tests/data-table-v2/defaults.spec.ts covers isolation, precedence, URL rejection, missing-resource handling and offline writes.
 - `xlsx` is optional and dynamically imported only for client-side export.
 
 ## Data modes and requests
 
-- **Tested local mode:** `items` renders without a request when `autoFetch` is
-  false, and prop replacement updates the rendered rows. Local pagination,
-  filtering, and sorting are delegated to Vuetify and are not contractually
-  mapped by this component.
+- **Tested local mode:** dataMode=client sorts the complete dataset before selecting a page. Replacing items clamps a now-invalid page. A mode change resets the page. Omission of dataMode retains the original renderer when an endpoint is present. Endpoint-free rows default to client paging and 480px height.
 - **Tested remote mode:** the table issues `GET <apiResource>` on mount when
   `autoFetch` is true. With pagination enabled it sends `page` (zero-based) and
   `size`; the UI page is one-based.
@@ -37,18 +33,16 @@ This document describes the implementation protected by automated tests on the
 - Paged responses use `data.content` and optional `data.page` metadata. Unpaged
   mode accepts an array, `{ content: [] }`, or a single object. Empty or malformed
   bodies normalize to no rows.
-- **Verified:** requests use a monotonically increasing internal identifier.
+- **Verified:** each read has an independent controller identity.
   Only the latest active request may publish rows, pagination, loading, or error
   state. Older resolutions/rejections and post-unmount results are ignored.
-  Requests are still not cancelled.
+  Scheduling invalidates active reads before debounce. Unmount and superseding reads abort the Axios signal, including scroll loads.
 
 ## Pagination, sorting, and filtering
 
 - **Tested:** page changes convert one-based UI state to zero-based request
-  parameters. `pageSize` resets the page to one and triggers a debounced fetch.
-- **Not supported by the component request contract:** `sortBy` is declared but
-  is not connected to table state or server parameters. Do not rely on remote
-  sorting until a compatible behavior is intentionally introduced.
+  parameters. `pageSize` resets the page to one. Only remote and legacy modes schedule a read for this change.
+- **Current behavior:** initial requests omit sort. A selected column adds `sort=key,order` to server requests. Explicit server mode respects the API order and optional header sortKey. Only legacy mode also lets Vuetify sort the returned page.
 - **Tested:** empty strings, `null`, and `undefined` are excluded from generated
   filters. Ordinary headers send `field=value`; headers with `filterOperators`
   send Spring-style keys such as `field.contains`. `in` arrays are comma joined.
@@ -92,6 +86,16 @@ This document describes the implementation protected by automated tests on the
   depends on a truthy `id`; selection, delete, and bulk delete use `uniqueKey`.
   Custom form components remain supported but not fully verified.
 
+### Mutation regression tests
+
+See `tests/data-table-v2/mutation-safety.spec.ts`. Synchronous repeated clicks issue one write
+for each built-in action. Failed writes unlock the dialog for retry. Group delete snapshots the row
+collection and distinct keys, checks membership again at confirmation, and sends no request for
+an empty, invalid or stale selection. This applies with or without bulkMode. Numeric zero is valid.
+Each identifier is URL-encoded individually while the comma separator and existing endpoint stay intact.
+The confirmation count uses distinct serialized identifiers. A local lock does not guarantee server
+idempotency across tabs or independently retried HTTP requests.
+
 ## Infinite scroll and async states
 
 - **Tested:** opt-in scroll loading increments the zero-based request page,
@@ -100,7 +104,7 @@ This document describes the implementation protected by automated tests on the
 - **Tested:** initial/refresh loading sets `aria-busy`; successful completion
   clears it. Empty data uses Vuetify's configured no-data text.
 - **Tested:** request failures render an assertive `role="alert"`; a later success
-  clears the alert. There is no retry button or error slot.
+  clears the alert. UiErrorState retries the read. A failed refresh after a committed mutation reports the distinction.
 
 ## Export, download, and clipboard
 
@@ -147,7 +151,7 @@ This document describes the implementation protected by automated tests on the
 
 ## Refactoring candidates (not implemented)
 
-Cancellation, remote sorting, response normalization, router decoupling,
+Response normalization, router decoupling,
 explicit async-state slots, and separation of
 data/CRUD/export controllers remain candidates for a later staged decomposition.
 
@@ -161,3 +165,35 @@ data/CRUD/export controllers remain candidates for a later staged decomposition.
   accessible names and cancel behavior; teleported DOM is cleaned between tests.
   happy-dom cannot reliably prove initial focus, Escape behavior, or focus return,
   so those remain known real-browser verification gaps.
+
+## Regression coverage for asynchronous operations
+
+`tests/data-table-v2/read-lifecycle.spec.ts` covers signal propagation, isolation, pending timers and the debounce window. `mutation-safety.spec.ts` covers row changes, malformed keys, nested keys, encoded paths and the separate write/read outcomes. The additive result API is documented in [DataTable V2](DATA_TABLE_V2.md#read-lifecycle-and-row-identity).
+
+## Source and ordering regressions
+
+See [choosing dataMode](DATA_TABLE_V2.md#choosing-datamode) and tests/data-table-v2/modes-and-source.spec.ts. The tests drive column clicks, page and size changes, grouped and unpaged client data, mapped remote sorting, appended pages, source changes with automatic and manual loading, delayed reads and delayed mutations including switching back to the original URL.
+
+## Rendering regression checks
+
+The performance.spec.ts suite checks the 959/960 transition, selection, request count, a DOM size ceiling, key call counts on replacement, nested grouping and original dates in actions. Selection membership uses typed keys. Single-write checks also count serialized paths, where numeric and string IDs can collide. Preserve both checks. See [measurements](../development/BUILD_AND_RELEASE.md#performance-checks).
+
+## Managed forms and mapped reads
+
+See [editor selection](DATA_TABLE_V2.md#choosing-an-editor-and-read-contract). tests/data-table-v2/managed-form.spec.ts covers exclusion, validation, cancellation, stale writes and reads, zero edit keys, replacement, parent precedence, malformed results, recovery and incremental paging. The packed consumer also typechecks TableSubmitHandler and TableResponseMapper. The form-submit event remains the parent-owned path. A managed handler and this event must never both write for one click.
+
+## Rendering and internal modules
+
+The grouped and regular desktop renderers share TableValueCell. A cell gets its formatted value once per parent render and shares it between display, preview, tooltip and copy. A short value renders a plain span. A value estimated to overflow still gets a Vuetify tooltip. Column overrides, click propagation and full text in the preview are covered by value-cells.spec.ts and clipboard.spec.ts. Keep formatters pure. The header index preserves the first match for duplicate keys.
+
+The internal paging, filter and row identity modules use the component's reactive source. They need no application registration. Request cancellation, lifecycle and the mutation lock stay on the table. Preserve request precedence when changing filters. Explicit criteria suppress generated filters, query parameters merge before external criteria, and a one-off read may supply additional parameters. The shared header helpers preserve legacy field flags, ref defaults and fallback on a throwing default.
+
+### Grouping and file request counts
+
+Path-based grouping preserves numeric zero and string '0' as distinct keys. Absent and null paths use the empty key. interactions.spec.ts checks the actual nested key membership across all four buckets, including a nonzero number.
+
+Row downloads consume a successful fetch body once. Small-file checks read from the resulting Blob. A failed fetch can still use the configured Axios fallback. An XML fallback response or failed Axios request must never trigger a second Axios request just to obtain diagnostics. browser-failures.spec.ts covers the small file, XML, JSON and Blob errors, network failure and object URL cleanup. Avoid logging response bodies when adding diagnostics.
+
+## AtlasTable regression checks
+
+The atlas-forms.spec.ts suite checks per-action selection, zero edit keys, cancel without a write, filter apply and reset, read-only view, the stepper and pending submit lock. Wait for Vuetify field validation with flushPromises before checking requests. Keep the existing legacy editor and mutation-safety tests.

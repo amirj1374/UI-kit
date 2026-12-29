@@ -155,11 +155,23 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgb(var(--v-theme-surface));
+  --atlas-surface: var(--ui-table-surface, rgb(var(--v-theme-surface)));
+  background: var(--atlas-surface);
   border-radius: var(--ui-shell-radius, 8px);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-  transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  will-change: transform, margin-top;
+  --atlas-line: rgba(var(--v-theme-on-surface), 0.12);
+  --atlas-accent: rgb(var(--v-theme-primary));
+  box-shadow:
+    0 0 0 1px var(--atlas-line),
+    0 4px 14px rgba(0, 0, 0, 0.045);
+
+  .v-table {
+    background-color: var(--atlas-surface);
+  }
+  .v-table.desktop-data-table {
+    border: 0;
+    border-radius: inherit;
+    box-shadow: none !important;
+  }
 
   .v-table__wrapper {
     table {
@@ -195,15 +207,15 @@
 
           // 2. استایل یکی‌درمیان برای ردیف‌های غیر انتخاب شده
           &.row-even:not(.is-selected) {
-            background-color: rgb(var(--v-theme-surface));
+            background-color: var(--atlas-surface) !important;
           }
           &.row-odd:not(.is-selected) {
-            background-color: rgb(var(--v-theme-lightprimary));
+            background-color: rgba(var(--v-theme-on-surface), 0.024) !important;
           }
 
           // 3. هاور برای ردیف‌های غیر انتخاب شده
           &:hover:not(.is-selected) {
-            background-color: rgb(var(--v-theme-containerBg)) !important;
+            background-color: rgba(var(--v-theme-primary), 0.075) !important;
           }
         }
       }
@@ -214,12 +226,40 @@
         z-index: 2;
 
         th {
-          background: rgb(var(--v-theme-containerBg)) !important;
-          color: rgb(var(--v-theme-primary)) !important;
-          height: 40px !important;
-          font-weight: 800 !important;
-          font-size: 16px !important;
-          box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+          --atlas-header-tint: rgba(var(--v-theme-primary), 0.065);
+          background: linear-gradient(var(--atlas-header-tint), var(--atlas-header-tint)), var(--atlas-surface) !important;
+          color: rgb(var(--v-theme-on-surface)) !important;
+          height: 48px !important;
+          font-weight: 700 !important;
+          font-size: 0.925rem !important;
+          border-bottom: 1px solid rgba(var(--v-theme-primary), 0.22) !important;
+          box-shadow: none;
+
+          & + th {
+            border-inline-start: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+          }
+          .v-data-table-header__content {
+            gap: 5px;
+            min-width: 0;
+            > span:first-child {
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+          }
+          .v-data-table-header__sort-icon {
+            color: var(--atlas-accent);
+          }
+          &.v-data-table__th--sortable:hover,
+          &.v-data-table__th--sorted {
+            --atlas-header-tint: rgba(var(--v-theme-primary), 0.13);
+          }
+          &.v-data-table__th--sorted {
+            box-shadow: inset 0 -3px var(--atlas-accent);
+          }
+          &:focus-visible {
+            outline: 2px solid var(--atlas-accent);
+            outline-offset: -3px;
+          }
         }
       }
     }
@@ -271,9 +311,62 @@
   /* سایر بخش‌ها بدون تغییر */
   .pagination-wrapper {
     flex-shrink: 0;
-    border-top: 1px solid rgb(var(--v-theme-borderLight));
-    background: rgb(var(--v-theme-surface));
+    border-top: 1px solid var(--atlas-line);
+    background: var(--atlas-surface);
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
     z-index: 2;
+    > .d-flex {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .atlas-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: rgb(var(--v-theme-on-surface));
+      font-weight: 500;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      svg {
+        color: var(--atlas-accent);
+      }
+    }
+    .atlas-pages {
+      min-width: 0;
+      .v-pagination__list {
+        gap: 4px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      li {
+        margin: 0;
+      }
+      .v-btn {
+        min-width: 32px;
+        width: auto;
+        height: 34px;
+        border-radius: 10px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: rgb(var(--v-theme-on-surface));
+        padding-inline: 6px;
+      }
+      .v-pagination__prev .v-btn,
+      .v-pagination__next .v-btn {
+        border: 1px solid var(--atlas-line);
+      }
+      .v-pagination__item--is-active .v-btn {
+        // A single current page is disabled by Vuetify but still conveys position.
+        opacity: 1;
+        background: var(--atlas-accent);
+        color: rgb(var(--v-theme-on-primary));
+        box-shadow: 0 2px 6px rgba(var(--v-theme-primary), 0.2);
+        .v-btn__overlay {
+          opacity: 0;
+        }
+      }
+    }
   }
   .groups-scroll-container {
     overflow-y: auto;
@@ -299,7 +392,7 @@
 }
 
 .mobile-card-list {
-  display: none;
+  display: grid;
   gap: 12px;
   min-height: 0;
   padding: 10px;
@@ -330,15 +423,6 @@
 
   .v-table__wrapper .v-selection-control {
     min-height: 28px !important;
-  }
-}
-
-@media (max-width: 959px) {
-  .mobile-card-list {
-    display: grid;
-  }
-  .data-table-container .desktop-data-table {
-    display: none !important;
   }
 }
 
@@ -531,4 +615,49 @@
     min-height: 32px;
     padding-inline: 9px;
   }
+}
+
+.atlas-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+  > .v-btn:not(.data-table-settings-button) {
+    margin-inline: 0 !important;
+    padding-inline: 16px;
+    min-height: 38px;
+    border-radius: 10px;
+    font-weight: 600;
+    letter-spacing: normal;
+    .v-btn__content {
+      gap: 7px;
+    }
+  }
+}
+.atlas-toolbar,
+.data-table-container {
+  .atlas-action.v-btn {
+    border-radius: 8px;
+    letter-spacing: normal;
+    padding-inline: 10px;
+    min-height: 30px;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    .v-btn__content {
+      gap: 5px;
+    }
+  }
+  .atlas-action:focus-visible,
+  .atlas-pages .v-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+.data-table-container td.atlas-action-cell {
+  text-align: center;
+}
+.data-table-container td > .atlas-action,
+.atlas-toolbar .selected-actions > .atlas-action {
+  margin-inline-end: 6px;
+}
+.data-table-container td > .atlas-action:last-child {
+  margin-inline-end: 0;
 }

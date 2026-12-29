@@ -19,7 +19,11 @@ export { default as ConfirmDialog } from './components/shared/ConfirmDialog.vue'
 export { default as CustomAutocomplete } from './components/shared/CustomAutocomplete.vue';
 // CustomDataTable is a compatibility alias of the current V2 implementation.
 // There is no separate V1 component on this branch.
-export { CustomDataTableV2, CustomDataTableV2 as CustomDataTable } from './components/shared/data-table-v2';
+export {
+  CustomDataTableV2,
+  CustomDataTableV2 as AtlasTable,
+  CustomDataTableV2 as CustomDataTable
+} from './components/shared/data-table-v2';
 export type { DataTableV2Props } from './components/shared/data-table-v2';
 export { default as DescriptionInput } from './components/shared/DescriptionInput.vue';
 export { default as DownloadButton } from './components/shared/DownloadButton.vue';
@@ -237,26 +241,4 @@ export type { UiKitContext } from './platform/uiKit';
 
 // Note: All approval, cartable, and other business logic types are excluded
 
-// Plugin installation function (for Vue app.use())
-import type { App } from 'vue';
-import DigitLimit from './directives/v-digit-limit';
-import { provideUiKit } from './platform/uiKit';
-import type { UiKitConfig } from './platform/types';
-
-/**
- * Install the UI Kit library in a Vue application
- * @param app - Vue application instance
- */
-export function install(app: App, options: UiKitConfig = {}) {
-  provideUiKit(app, options);
-  // Register directives globally
-  app.directive('digit-limit', DigitLimit);
-  // Note: v-permission directive contains app-specific logic and is not registered
-}
-
-export const UiKitPlugin = { install };
-
-// Default export for plugin usage
-export default {
-  install
-};
+export { default, install, UiKitPlugin } from './runtime';

@@ -20,8 +20,13 @@ describe('CustomDataTableV2 download fallbacks', () => {
 
   it('revokes the object URL and removes the anchor even when clicking throws', async () => {
     const browser = installBrowserMocks();
-    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(new Response(new Blob(['x']), { status: 200 }))));
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { throw new Error('blocked'); });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => Promise.resolve(new Response(new Blob(['x']), { status: 200 })))
+    );
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
+      throw new Error('blocked');
+    });
     const axios = createAxiosMock();
     axios.get.mockRejectedValue(new Error('fallback failed'));
     const { wrapper } = await mountDataTable({ axios, props: { items: [row], downloadLink: { File: 'file' } } });
@@ -45,7 +50,10 @@ describe('CustomDataTableV2 download fallbacks', () => {
 
   it('supports repeated downloads without leaking anchors', async () => {
     const browser = installBrowserMocks();
-    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(new Response(new Blob(['x']), { status: 200 }))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => Promise.resolve(new Response(new Blob(['x']), { status: 200 })))
+    );
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const { wrapper } = await mountDataTable({ props: { items: [row], downloadLink: { File: 'file' } } });
     const button = findActionButton(wrapper, 'File')!;
@@ -55,5 +63,35 @@ describe('CustomDataTableV2 download fallbacks', () => {
     expect(browser.createObjectURL).toHaveBeenCalledTimes(2);
     expect(browser.revokeObjectURL).toHaveBeenCalledTimes(2);
     expect(document.querySelector('a[download]')).toBeNull();
+  });
+});
+
+describe('download request count', () => {
+  const props = { items: [{ id: 1, file: '/a.pdf' }], downloadLink: { File: 'file' } };
+  it('downloads a small valid response without consuming it twice', async () => {
+    const browser = installBrowserMocks();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('pdf', { headers: { 'content-length': '3' } })));
+    const { wrapper, axios } = await mountDataTable({ props });
+    await findActionButton(wrapper, 'File')!.trigger('click');
+    await vi.waitFor(() => expect(browser.createObjectURL).toHaveBeenCalledOnce());
+    expect(axios.get).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+  it.each(['xml', 'json', 'blob', 'network'])('does not re-request %s failures for diagnostics', async (kind) => {
+    const browser = installBrowserMocks();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const axios = createAxiosMock();
+    if (kind === 'xml') axios.get.mockResolvedValue({ data: new Blob(['<error/>']), headers: { 'content-type': 'application/xml' } });
+    else
+      axios.get.mockRejectedValue(
+        kind === 'network' ? new Error('offline') : { response: { data: kind === 'blob' ? new Blob(['failed']) : { error: true } } }
+      );
+    const { wrapper } = await mountDataTable({ props, axios });
+    await findActionButton(wrapper, 'File')!.trigger('click');
+    await flushTable();
+    expect(axios.get).toHaveBeenCalledOnce();
+    expect(browser.createObjectURL).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 });

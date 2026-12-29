@@ -1,5 +1,9 @@
 import type { DataTableV2Props } from './types';
 
+export function isRowAction(action: NonNullable<DataTableV2Props['actions']>[number]) {
+  return action === 'edit' || action === 'delete' || action === 'view';
+}
+
 /** Shared width calculation for the actions column (used by grouped + normal headers). */
 export function computeActionColumnWidth(props: DataTableV2Props): number {
   let totalWidth = 0;
@@ -15,9 +19,6 @@ export function computeActionColumnWidth(props: DataTableV2Props): number {
           break;
         case 'view':
           totalWidth += 140;
-          break;
-        case 'create':
-          totalWidth += 120;
           break;
         default:
           break;
@@ -45,7 +46,7 @@ export function computeActionColumnWidth(props: DataTableV2Props): number {
   }
 
   const buttonCount =
-    (props.actions?.length || 0) +
+    (props.actions?.filter(isRowAction).length || 0) +
     (props.routes && typeof props.routes !== 'function' ? Object.keys(props.routes).length : 0) +
     (props.downloadLink ? Object.keys(props.downloadLink).length : 0) +
     (props.customActions?.length || 0) +

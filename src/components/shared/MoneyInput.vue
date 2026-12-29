@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { VTextField } from 'vuetify/components';
+type Variant = InstanceType<typeof VTextField>['$props']['variant'];
 import { computed, nextTick, ref, type PropType } from 'vue';
 
 /** A Vuetify validation rule that receives the numeric amount (null when empty). */
@@ -105,9 +107,8 @@ function formatAmount(value: number | string): string {
 
 const numericRules = computed(() =>
   props.numericRules.map((rule) =>
-    // `any` return: Vuetify types sync and async rules as separate union members; the wrapper
-    // forwards whichever the consumer's rule returns.
-    typeof rule === 'function' ? (text: unknown): any => rule(parseDisplay(typeof text === 'string' ? text : '')) : rule
+    // The adapter preserves the caller's synchronous or asynchronous rule.
+    typeof rule === 'function' ? (((text: string) => rule(parseDisplay(typeof text === 'string' ? text : ''))) as DisplayRule) : rule
   )
 );
 
@@ -153,7 +154,7 @@ function onKeyPress(event: KeyboardEvent) {
     :disabled="props.disabled"
     :readonly="props.readonly"
     :clearable="props.clearable"
-    :variant="props.variant as any"
+    :variant="props.variant as Variant"
     :error-messages="props.errorMessages as string[]"
     :suffix="props.suffix"
     :prefix="props.prefix"

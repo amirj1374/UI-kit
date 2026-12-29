@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import {
+  CustomAutocomplete,
+  RemoteAutocomplete,
+  type RemoteAutocompleteLoader,
+  useTableHeaders,
+  useTableActions,
+  useTableSelection,
+  type TableHeader,
   AppLayout,
   ConfirmDialog,
+  AtlasTable,
   CustomDataTable,
   CustomDataTableV2,
   ShamsiDatePicker,
@@ -20,9 +28,34 @@ import {
   type UiFieldMessageVariant,
   type UiFormActionsAlign,
   hasUiAsyncData,
+  type TableResponseMapper,
+  type TableSubmitHandler,
   type Header
 } from '@amirjalili1374/ui-kit';
 
+import { ref } from 'vue';
+interface Row {
+  id: number;
+  title: string;
+}
+const rows = ref<Row[]>([{ id: 0, title: 'Zero' }]);
+const selected = ref<number | null>(null);
+const loader: RemoteAutocompleteLoader<Row> = async () => rows.value;
+const typedHeaders: TableHeader<Row>[] = [{ key: 'title', formatter: (row) => row.title }];
+useTableHeaders(typedHeaders);
+useTableActions<Row>({
+  customButtonsFn: (row) => [
+    {
+      label: row.title,
+      onClick: (item) => {
+        selected.value = item.id;
+      }
+    }
+  ]
+});
+useTableSelection(rows, { uniqueKey: (row) => row.id });
+const mapper: TableResponseMapper = () => [];
+const submit: TableSubmitHandler = async () => true;
 const headers: Header[] = [{ title: 'Name', key: 'name' }];
 const ui = useUiKit();
 void ui.t('loading');
@@ -43,6 +76,8 @@ void CustomDataTableV2;
 </script>
 
 <template>
+  <CustomAutocomplete v-model="selected" :items="rows" :item-title="(row) => row.title" item-value="id" />
+  <RemoteAutocomplete v-model="selected" :loader="loader" item-value="id" />
   <main>
     <ConfirmDialog :model-value="false" title="Confirm" />
     <ShamsiDatePicker model-value="" />
@@ -54,7 +89,23 @@ void CustomDataTableV2;
     </UiField>
     <UiFieldMessage variant="success" message="Ready" />
     <UiFormActions :show-cancel="false" />
+    <AtlasTable
+      :headers="headers"
+      :items="[]"
+      :create-form="{ size: 'sm' }"
+      :edit-form="{ size: 'lg' }"
+      :filter-form="{ title: 'Filters', size: 'full' }"
+    />
+    <CustomDataTable :headers="headers" :items="[]" data-mode="client" />
     <CustomDataTableV2 api-resource="/unused" :headers="headers" :items="[]" :height="300" :auto-fetch="false" />
-    <CustomDataTable api-resource="/unused" :headers="headers" :items="[]" :height="300" :auto-fetch="false" />
+    <CustomDataTable
+      :response-mapper="mapper"
+      :submit-handler="submit"
+      api-resource="/unused"
+      :headers="headers"
+      :items="[]"
+      :height="300"
+      :auto-fetch="false"
+    />
   </main>
 </template>

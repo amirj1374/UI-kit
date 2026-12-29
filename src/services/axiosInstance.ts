@@ -5,6 +5,9 @@
  * If not configured, it falls back to the default axios instance.
  */
 import axios, { type AxiosInstance } from 'axios';
+import type { InjectionKey } from 'vue';
+
+export const tableClientKey: InjectionKey<AxiosInstance> = Symbol('ui-kit-table-client');
 
 let configuredInstance: AxiosInstance | null = null;
 

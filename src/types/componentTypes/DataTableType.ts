@@ -1,3 +1,4 @@
+/** @deprecated Legacy state shape. Use DataTableProps for CustomDataTable. */
 export interface DataTableType {
   header?: IHeader[];
   dialog?: boolean;

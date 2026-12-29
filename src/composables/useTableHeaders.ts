@@ -1,6 +1,7 @@
+import type { VNodeChild } from 'vue';
 import { computed } from 'vue';
 
-export interface TableHeader {
+export interface TableHeader<TRow extends object = Record<string, unknown>> {
   title?: string;
   key?: string;
   sortable?: boolean;
@@ -12,28 +13,28 @@ export interface TableHeader {
   fixed?: boolean | 'left' | 'right';
   resizable?: boolean;
   filterable?: boolean;
-  filterOptions?: Array<{ text: string; value: any }>;
+  filterOptions?: Array<{ text: string; value: unknown }>;
   filterMultiple?: boolean;
-  filterMethod?: (value: any, row: any, column: any) => boolean;
-  sortMethod?: (a: any, b: any) => number;
-  sortBy?: string | ((row: any) => any) | (string | ((row: any) => any))[];
+  filterMethod?: (value: unknown, row: TRow, column: TableHeader<TRow>) => boolean;
+  sortMethod?: (a: TRow, b: TRow) => number;
+  sortBy?: string | ((row: TRow) => unknown) | (string | ((row: TRow) => unknown))[];
   sortOrders?: ('ascending' | 'descending')[];
-  formatter?: (row: any, column: any, cellValue: any, index: number) => any;
-  className?: string | ((data: { row: any; rowIndex: number; column: any; columnIndex: number }) => string);
-  headerClassName?: string | ((data: { row: any; rowIndex: number; column: any; columnIndex: number }) => string);
-  showOverflowTooltip?: boolean | { [key: string]: any };
-  renderHeader?: (data: { column: any; $index: number }) => any;
-  render?: (data: { row: any; column: any; $index: number }) => any;
-  children?: TableHeader[];
+  formatter?: (row: TRow, column: TableHeader<TRow>, cellValue: unknown, index: number) => VNodeChild;
+  className?: string | ((data: { row: TRow; rowIndex: number; column: TableHeader<TRow>; columnIndex: number }) => string);
+  headerClassName?: string | ((data: { row: TRow; rowIndex: number; column: TableHeader<TRow>; columnIndex: number }) => string);
+  showOverflowTooltip?: boolean | { [key: string]: unknown };
+  renderHeader?: (data: { column: TableHeader<TRow>; $index: number }) => VNodeChild;
+  render?: (data: { row: TRow; column: TableHeader<TRow>; $index: number }) => VNodeChild;
+  children?: TableHeader<TRow>[];
   type?: 'selection' | 'index' | 'expand';
   index?: number | ((index: number) => number);
-  selectable?: (row: any, index: number) => boolean;
+  selectable?: (row: TRow, index: number) => boolean;
   reserveSelection?: boolean;
-  filters?: { text: string; value: any }[];
+  filters?: { text: string; value: unknown }[];
   filterPlacement?: string;
-  filteredValue?: any[];
+  filteredValue?: unknown[];
   columnKey?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface HeaderOptions {
@@ -46,7 +47,7 @@ export interface HeaderOptions {
   indexMethod?: (index: number) => number;
 }
 
-export function useTableHeaders(headers: TableHeader[], options: HeaderOptions = {}) {
+export function useTableHeaders<TRow extends object = Record<string, unknown>>(headers: TableHeader<TRow>[], options: HeaderOptions = {}) {
   const {
     selectable = false,
     hasActions = false,
@@ -58,7 +59,7 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
   } = options;
 
   // Add selection column if needed
-  const withSelection = computed<TableHeader[]>(() => {
+  const withSelection = computed<TableHeader<TRow>[]>(() => {
     if (!selectable || !showSelection) return headers;
 
     return [
@@ -67,14 +68,14 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
         width: '50px',
         align: 'center',
         fixed: 'left',
-        selectable: (row: any, index: number) => true
+        selectable: () => true
       },
       ...headers
     ];
   });
 
   // Add index column if needed
-  const withIndex = computed<TableHeader[]>(() => {
+  const withIndex = computed<TableHeader<TRow>[]>(() => {
     if (!showIndex) return withSelection.value;
 
     return [
@@ -91,7 +92,7 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
   });
 
   // Add actions column if needed
-  const withActions = computed<TableHeader[]>(() => {
+  const withActions = computed<TableHeader<TRow>[]>(() => {
     if (!hasActions) return withIndex.value;
 
     return [
@@ -102,7 +103,7 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
         width: actionsWidth,
         fixed: 'right',
         align: 'center',
-        render: (data: { row: any; column: any; $index: number }) => {
+        render: () => {
           // This will be handled by the parent component
           return null;
         }
@@ -111,7 +112,7 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
   });
 
   // Final headers with all transformations applied
-  const processedHeaders = computed<TableHeader[]>(() => {
+  const processedHeaders = computed<TableHeader<TRow>[]>(() => {
     return withActions.value.map((header) => ({
       sortable: false,
       resizable: true,
@@ -125,7 +126,7 @@ export function useTableHeaders(headers: TableHeader[], options: HeaderOptions =
   });
 
   // Get column by key
-  const getColumnByKey = (key: string): TableHeader | undefined => {
+  const getColumnByKey = (key: string): TableHeader<TRow> | undefined => {
     return processedHeaders.value.find((header) => header.key === key);
   };
 

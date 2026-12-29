@@ -1,0 +1,7 @@
+.adaptive-dialog :deep(.app-form__footer) {
+  border-block-start: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  padding-block-start: 16px;
+}
+.adaptive-dialog :deep(.ui-form-actions__primary) {
+  flex-wrap: wrap;
+}

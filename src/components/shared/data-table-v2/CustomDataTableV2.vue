@@ -4,7 +4,7 @@ import { reportError } from '@/utils/diagnostics';
  * CustomDataTableV2.vue
  *
  * Refactored successor to CustomDataTable — same API surface with bug fixes.
- * Original CustomDataTable.vue is unchanged for backward compatibility.
+ * Exported as both CustomDataTable and CustomDataTableV2.
  *
  * A feature-rich data table component with server-side pagination, filtering,
  * grouping, selection, CRUD actions, custom actions, downloads, and dialogs.
@@ -20,6 +20,7 @@ import { reportError } from '@/utils/diagnostics';
  * - Adds ARIA attributes to group headers and busy regions
  * - Keyboard support for toggling groups and activating selection on rows
  */
+import FormDialog from '@/components/form/FormDialog.vue';
 import AppForm from '@/components/form/AppForm.vue';
 import FormSection from '@/components/form/FormSection.vue';
 import UiErrorState from '@/components/state/UiErrorState.vue';
@@ -28,10 +29,11 @@ import ShamsiDatePicker from '@/components/shared/ShamsiDatePicker.vue';
 import ToggleSwitch from '@/components/shared/ToggleSwitch.vue';
 import { useTableSelection } from '@/composables/useTableSelection';
 import apiService from '@/services/apiService';
-import getAxiosInstance from '@/services/axiosInstance';
+import getAxiosInstance, { tableClientKey } from '@/services/axiosInstance';
 import { DateConverter } from '@/utils/date-convertor';
 import { formatNumberWithCommas } from '@/utils/number-formatter';
-import { defaultFilterAdapter } from '@/utils/defaultFilterAdapter';
+import { useTableFilters } from './useTableFilters';
+import { useRowIdentity, type RowSnapshot } from './useRowIdentity';
 import {
   IconCheck,
   IconChevronDown,
@@ -39,50 +41,58 @@ import {
   IconCopy,
   IconSquareX,
   IconFileExport,
+  IconPlus,
+  IconFilter,
+  IconRefresh,
+  IconSearch,
+  IconPencil,
+  IconTrash,
+  IconEye,
+  IconDownload,
+  IconExternalLink,
+  IconListNumbers,
   IconSettings,
   IconX
 } from '@tabler/icons-vue';
-import { useDebounceFn } from '@vueuse/core';
-import { type Component, type Ref } from 'vue';
-import { computed, inject, isRef, onBeforeUnmount, onMounted, ref, shallowRef, unref, watch } from 'vue';
+import { useDisplay } from 'vuetify';
+import { VDataTable, VDataTableServer } from 'vuetify/components/VDataTable';
+import { useLatestRequest } from '@/composables/useLatestRequest';
+import { type Component } from 'vue';
+import { computed, nextTick, toRaw, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { routerKey } from 'vue-router';
 import { useUiKit } from '../../../platform/uiKit';
 import type { UiMessageKey } from '../../../platform/types';
 import DataTableFilterFields from './components/DataTableFilterFields.vue';
-import { computeActionColumnWidth } from './computeActionColumnWidth';
-import { sumExportAmounts, toExportAmount, type ExportAmount } from './moneyExport';
+import { computeActionColumnWidth, isRowAction } from './computeActionColumnWidth';
 const initialized = ref(false);
 const exportLoading = ref(false);
 
-import type { ApiResponse, CustomAction, DataTableProps, Header, TableItem, FilterOperator } from '@/types/componentTypes/DataTableTypes';
+import type { ApiResponse, CustomAction, DataTableProps, Header, TableItem } from '@/types/componentTypes/DataTableTypes';
 
-type AutocompleteItemsSource = any[] | Ref<any[] | undefined> | ((context?: Record<string, any>) => any[] | undefined);
+import TableValueCell from './components/TableValueCell.vue';
+import { useTablePaging } from './useTablePaging';
+import {
+  hasAutocomplete,
+  resolveAutocompleteItems as readAutocompleteItems,
+  resolveHeaderDefaultValue,
+  resolveAutocompleteItemTitle,
+  resolveAutocompleteItemValue,
+  resolveAutocompleteReturnObject,
+  resolveAutocompleteMultiple,
+  isDateHeader,
+  isMoneyHeader,
+  isTextareaHeader,
+  isToggleHeader,
+  getFieldInputType,
+  resolveHeaderKey,
+  resolveHeaderTitle,
+  isHeaderDisabled
+} from './headerFieldUtils';
+import type { EnhancedHeader } from './types';
 
-type EnhancedHeader = Header & {
-  autocompleteItems?: AutocompleteItemsSource;
-  autocompleteItemTitle?: string;
-  autocompleteItemValue?: string;
-  autocompleteReturnObject?: boolean;
-  autocompleteMultiple?: boolean;
-};
-
-/**
- * Component props - using proper types from DataTableTypes
- */
-interface Props extends Omit<DataTableProps, 'routes' | 'filters'> {
-  routes?: Record<string, string> | ((item: TableItem) => Record<string, string>);
-  enableGroupDelete?: boolean;
-  filters?: Record<string, any>;
-  /** Load next page when scrolling near the bottom (requires showPagination) */
-  enableInfiniteScroll?: boolean;
-  /** Shows a settings menu that lets the user toggle data columns. */
-  settings?: boolean;
-  /** Controlled list of visible data-column keys. Omit to keep all columns visible. */
-  visibleColumns?: string[];
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  autoFetch: true,
+const props = withDefaults(defineProps<DataTableProps>(), {
+  height: 480,
+  autoFetch: undefined,
   showPagination: true,
   showRefreshButton: false,
   globalFetch: false,
@@ -118,26 +128,87 @@ const emit = defineEmits<{
   (e: 'form-open'): void;
 }>();
 
-const externalCriteria = ref({});
-
-const getFilters = (): Record<string, any> => ({ ...cleanFilterModel.value });
-
-const setCriteria = (criteria: Record<string, any>) => {
-  externalCriteria.value = { ...(criteria || {}) };
-};
-
 defineOptions({ name: 'CustomDataTableV2', inheritAttrs: false });
 
+const resource = computed(() => props.apiResource?.trim() || '');
+const localPaging = computed(() => props.dataMode === 'client' || (!resource.value && props.dataMode === undefined));
+const autoRead = computed(() => props.autoFetch ?? !localPaging.value);
 const items = ref<TableItem[]>([...props.items]);
-const originalServerData = ref<TableItem[]>([]); // Store original server data
+// Only converted rows need a separate raw payload for custom actions.
+const originals = new WeakMap<TableItem, TableItem>();
 const loading = ref(false);
 const error = ref<string | null>(null);
+let retryAppend = false;
 const dialog = ref(false);
 const deleteDialog = ref(false);
 const isEditing = ref(false);
 const editedItem = ref<TableItem | null>(null);
-const formModel = ref<Record<string, any>>({});
-const itemToDelete = ref<TableItem | null>(null);
+const formModel = ref<Record<string, unknown>>({});
+let sourceVersion = 0;
+let switchingSource = false;
+const { rowKeys, getUniqueValue, snapshot, validRow } = useRowIdentity(props, items);
+let deleting: RowSnapshot | undefined;
+let editing: RowSnapshot | undefined;
+watch(dialog, (open) => {
+  if (!open) editing = undefined;
+});
+watch(deleteDialog, (open) => {
+  if (!open) deleting = undefined;
+});
+function invalidRow() {
+  deleteDialog.value = false;
+  snackbarMessage.value = ui.t('selectionChanged');
+  snackbar.value = true;
+}
+const editor = computed(() => (isEditing.value ? props.editForm : props.createForm));
+const editorComponent = computed(() => editor.value?.component ?? props.formComponent);
+const legacyEditor = computed(() => !!props.formComponent && !editor.value?.component);
+const filterComponent = computed(() => props.filterForm?.component ?? props.filterComponent);
+const viewOpen = ref(false);
+const viewItem = ref<TableItem>();
+const managedForm = computed(() => !!editorComponent.value && !!props.submitHandler && !props.formOwnsSubmit);
+const feedback = ref<{ formError?: string; fieldErrors?: Record<string, string[]> }>({});
+const editorProps = computed(() =>
+  managedForm.value
+    ? {
+        ...props.formProps,
+        ...editor.value?.props,
+        loading: mutation.value === 'save',
+        fieldErrors: feedback.value.fieldErrors ?? {},
+        formError: feedback.value.formError ?? ''
+      }
+    : { ...props.formProps, ...editor.value?.props }
+);
+
+async function submitOwned(value: unknown) {
+  if (!dialog.value || (!props.formOwnsSubmit && !managedForm.value)) return;
+  if (isEditing.value && !validRow(editing)) return invalidRow();
+  if (props.formOwnsSubmit) return emit('form-submit', value);
+  if (!props.submitHandler || mutationPending.value) return;
+  const version = sourceVersion;
+  mutation.value = 'save';
+  feedback.value = {};
+  try {
+    const result = await props.submitHandler(value, isEditing.value ? { action: 'edit', key: editing?.key } : { action: 'create' });
+    if (version !== sourceVersion || result === 'cancelled') return;
+    if (result !== true) {
+      feedback.value =
+        result && typeof result === 'object' && (result.formError || Object.keys(result.fieldErrors ?? {}).length)
+          ? result
+          : { formError: ui.t('saveFailed') };
+      return;
+    }
+    dialog.value = false;
+    if (resource.value) await refreshAfterWrite();
+  } catch (err) {
+    if (version !== sourceVersion) return;
+    feedback.value = { formError: ui.t('saveFailed') };
+    reportError(err);
+  } finally {
+    if (version === sourceVersion) mutation.value = null;
+  }
+}
+
 const snackbar = ref(false);
 const snackbarMessage = ref('');
 // vue-router is an optional peer: resolve it without the injection warning that
@@ -145,41 +216,53 @@ const snackbarMessage = ref('');
 const router = inject(routerKey, null);
 const ui = useUiKit();
 const expandedMobileCards = ref(new Set<string | number>());
-const itemsPerPage = ref(props.pageSize);
-// Client mode counts the provided rows; a server fetch replaces it with page.totalElements.
-const totalSize = ref(props.items?.length ?? 0);
-const totalPages = ref(0);
-const currentPage = ref(1);
-const sortBy = ref<{ key: string; order: 'asc' | 'desc' } | null>(null);
+const {
+  validSize,
+  itemsPerPage,
+  totalSize,
+  totalPages,
+  currentPage,
+  sortBy,
+  serverSort,
+  recordCount,
+  pageCount,
+  orderedRows,
+  visibleRows
+} = useTablePaging(props, items, localPaging, ui.locale);
 const pageSizeOptions = [10, 25, 50, 100];
 const filterDialog = ref(false);
-const filterModel = ref<Record<string, any>>({});
-const filterOperatorModel = ref<Record<string, FilterOperator>>({});
+const {
+  filterModel,
+  filterOperatorModel,
+  externalCriteria,
+  getFilters,
+  setCriteria,
+  cleanFilterModel,
+  hasActiveInlineFilters,
+  getHeaderFilterOperators,
+  getDefaultFilterOperator,
+  hasFilterOperators,
+  requestFilters
+} = useTableFilters(props, ui);
 const isLoadingMore = ref(false);
 const hasMore = ref(true);
-let latestRequestId = 0;
+const reads = useLatestRequest();
 let componentActive = true;
-// Selection & grouping using composable (minimal-risk wiring)
-const selection = useTableSelection(items, {
+// Explicit modes render exactly the rows supplied here, including appended server pages.
+const explicitPaging = computed(() => localPaging.value || props.dataMode === 'server');
+const renderer = computed(() => (explicitPaging.value ? VDataTableServer : VDataTable));
+const selection = useTableSelection(visibleRows, {
   // Bulk actions can operate on more than one row.  Keep the caller's
   // multiSelect choice instead of forcing radio-style selection.
   multiSelect: props.multiSelect,
-  uniqueKey: props.uniqueKey as any,
-  groupBy: props.groupBy as any,
+  uniqueKey: (row) => getUniqueValue(row),
+  groupBy: props.groupBy,
   defaultExpanded: props.defaultExpanded
 });
 
-function resolveFilter(raw: Record<string, any>) {
-  if (props.filterAdapter) {
-    return props.filterAdapter(raw);
-  }
-
-  return defaultFilterAdapter(raw);
-}
-
 // Override toggleSelection in bulk mode to ensure single selection
 const originalToggleSelection = selection.toggleSelection;
-selection.toggleSelection = (item: any) => {
+selection.toggleSelection = (item: TableItem) => {
   if (props.bulkMode && !props.multiSelect) {
     // In bulk mode, always clear and select only this item
     selection.clearSelection();
@@ -190,8 +273,11 @@ selection.toggleSelection = (item: any) => {
   }
 };
 const selectedItems = selection.selectedItems;
+const selectedKeys = selection.selectedKeys;
+const pageSelectionCount = computed(() => visibleRows.value.filter((row) => selectedKeys.value.has(getUniqueValue(row))).length);
 const selectAll = computed({
-  get: () => selection.allSelected.value,
+  get: () =>
+    localPaging.value ? visibleRows.value.length > 0 && pageSelectionCount.value === visibleRows.value.length : selection.allSelected.value,
   set: (val: boolean) => {
     if (val) {
       selection.toggleSelectAll();
@@ -200,9 +286,7 @@ const selectAll = computed({
     }
   }
 });
-const groupedItems = selection.groupedItems as unknown as Ref<
-  Array<{ groupKey: string | number; groupLabel: string; items: any[]; isExpanded: boolean; count: number }>
->;
+const groupedItems = selection.groupedItems;
 
 // Computed flag to determine if any actions should be shown
 const hasAnyActions = computed(() => {
@@ -211,7 +295,7 @@ const hasAnyActions = computed(() => {
     return false;
   }
 
-  const hasCrudActions = Array.isArray(props.actions) && props.actions.length > 0;
+  const hasCrudActions = props.actions?.some(isRowAction);
   const hasRoutes = !!props.routes && (typeof props.routes === 'function' || Object.keys(props.routes).length > 0);
   const hasDownloadLinks = !!props.downloadLink && Object.keys(props.downloadLink).length > 0;
   const hasCustomActions = Array.isArray(props.customActions) && props.customActions.length > 0;
@@ -220,7 +304,7 @@ const hasAnyActions = computed(() => {
 });
 
 // Function to get routes for a specific item
-const getRoutesForItem = (item: any): Record<string, string> => {
+const getRoutesForItem = (item: TableItem): Record<string, string> => {
   if (!props.routes) return {};
   if (typeof props.routes === 'function') {
     return props.routes(item);
@@ -239,15 +323,6 @@ const estimateColumnWidth = (header: Header): number => {
   return Math.min(Math.max(contentWidth, 88), 280);
 };
 
-const getCellTooltipText = (value: unknown, column: { width?: number | string }): string | undefined => {
-  if (value === null || value === undefined || value === '') return undefined;
-
-  const text = String(value);
-  const columnWidth = typeof column.width === 'number' ? column.width : Number.parseFloat(column.width ?? '') || 88;
-  const availableWidth = Math.max(columnWidth - 32, 1);
-  return [...text].length * 8.5 > availableWidth ? text : undefined;
-};
-
 // Explicit consumer widths always win; otherwise the heading defines the width.
 const autoHeaders = computed(() => {
   return props.headers.map((h) => ({
@@ -262,7 +337,8 @@ const configurableHeaders = computed(() =>
 );
 const sortableHeaders = computed(() => configurableHeaders.value.filter((header) => header.sortable !== false));
 const visibleDataColumnKeys = computed(() => internalVisibleColumns.value ?? configurableHeaders.value.map((header) => header.key));
-const mobileCardsEnabled = computed(() => props.mobileCardView && !props.groupBy);
+const { width: viewportWidth } = useDisplay();
+const mobileCardsEnabled = computed(() => props.mobileCardView && !props.groupBy && viewportWidth.value < 960);
 const mobileCardHeaders = computed(() =>
   configurableHeaders.value
     .filter((header) => !header.mobileHidden && isColumnVisible(header.key))
@@ -341,12 +417,12 @@ function setColumnVisible(key: string, visible: boolean): void {
 
 function setItemsPerPage(value: number | string | null): void {
   const next = Number(value);
-  if (!Number.isFinite(next) || next < 1 || next === itemsPerPage.value) return;
+  if (!Number.isSafeInteger(next) || next < 1 || next === itemsPerPage.value) return;
 
   itemsPerPage.value = next;
   currentPage.value = 1;
   emit('page-size-change', next);
-  debouncedFetchData();
+  if (!localPaging.value) debouncedFetchData();
 }
 
 const selectionHeader = { title: '', key: 'selection', sortable: false, width: 50 } as const;
@@ -355,154 +431,48 @@ const buildTableHeaders = () => {
   const visibleHeaders = autoHeaders.value.filter((header) => isColumnVisible(header.key));
   const base = [...(props.selectable ? [selectionHeader] : []), ...visibleHeaders];
   if (!hasAnyActions.value) return base;
-  return [...base, { title: ui.t('actions'), key: 'actions', sortable: false, width: computeActionColumnWidth(props) }];
+  return [
+    ...base,
+    { title: ui.t('actions'), key: 'actions', align: 'center' as const, sortable: false, width: computeActionColumnWidth(props) }
+  ];
 };
 
 const groupedHeaders = computed(() => buildTableHeaders());
 const normalHeaders = computed(() => buildTableHeaders());
 
-const hasAutocomplete = (header: Header): header is EnhancedHeader => {
-  return Boolean((header as EnhancedHeader).autocompleteItems);
-};
-
-const resolveAutocompleteItems = (header: Header, context?: Record<string, any>): any[] => {
-  const enhancedHeader = header as EnhancedHeader;
-  const source = enhancedHeader.autocompleteItems;
-
-  if (!source) return [];
-
-  try {
-    if (typeof source === 'function') {
-      const baseContext = context ?? formModel.value;
-      return source(baseContext) ?? [];
-    }
-
-    if (isRef(source)) {
-      return source.value ?? [];
-    }
-
-    const resolved = unref(source);
-    return Array.isArray(resolved) ? resolved : [];
-  } catch (error) {
-    reportError('Error resolving autocomplete items for header:', header.key, error);
-    return [];
-  }
-};
-
-const hasActiveInlineFilters = computed(() => {
-  return Object.values(filterModel.value).some((val) => val !== null && val !== undefined && val !== '');
-});
-
-const resolveHeaderDefaultValue = (header: Header, context: Record<string, any>): any => {
-  const rawDefault = header.defaultValue;
-
-  if (rawDefault === undefined) {
-    return undefined;
-  }
-
-  try {
-    if (typeof rawDefault === 'function') {
-      return rawDefault(context);
-    }
-
-    if (isRef(rawDefault)) {
-      return unref(rawDefault);
-    }
-
-    return rawDefault;
-  } catch (error) {
-    reportError('Error resolving default value for header:', header.key, error);
-    return undefined;
-  }
-};
-
-const resolveAutocompleteItemTitle = (header: Header): string => {
-  return (header as EnhancedHeader).autocompleteItemTitle ?? 'title';
-};
-
-const resolveAutocompleteItemValue = (header: Header): string => {
-  return (header as EnhancedHeader).autocompleteItemValue ?? 'value';
-};
-
-const resolveAutocompleteReturnObject = (header: Header): boolean => {
-  const value = (header as EnhancedHeader).autocompleteReturnObject;
-  return value !== false;
-};
-
-const resolveAutocompleteMultiple = (header: Header): boolean => {
-  return (header as EnhancedHeader).autocompleteMultiple === true;
-};
+const resolveAutocompleteItems = (header: Header, context?: Record<string, unknown>) =>
+  readAutocompleteItems(header, context, formModel.value);
 
 // Filter headers to exclude fields marked with excludeFromForm
 const formHeaders = computed((): Header[] => {
   return props.headers.filter((header) => !header.excludeFromForm) as Header[];
 });
 
-// Helper functions to check header type
-const getHeaderType = (header: Header): string | undefined => {
-  // Use type property if available, otherwise fall back to legacy boolean props
-  if (header.type) {
-    return header.type.toLowerCase();
-  }
-  // Backward compatibility with legacy props
-  if (header.isDate) return 'date';
-  if (header.textarea) return 'textarea';
-  if (header.toggleSwitch) return 'toggle';
-  return undefined;
-};
-
-const isDateHeader = (header: Header): boolean => {
-  const type = getHeaderType(header);
-  return type === 'date';
-};
-
-const isMoneyHeader = (header: Header): boolean => {
-  const type = getHeaderType(header);
-  return type === 'money';
-};
-
-const isTextareaHeader = (header: Header): boolean => {
-  const type = getHeaderType(header);
-  return type === 'textarea';
-};
-
-const isToggleHeader = (header: Header): boolean => {
-  const type = getHeaderType(header);
-  return type === 'toggle' || type === 'toggleswitch';
-};
-
-const getFieldInputType = (header: Header): string | undefined => {
-  const type = getHeaderType(header);
-  // Return HTML input type for text fields (e.g., 'number', 'email', etc.)
-  if (type && !['date', 'textarea', 'money', 'toggle', 'toggleswitch', 'autocomplete'].includes(type)) {
-    return type;
-  }
-  return undefined;
-};
-
-const resolveHeaderKey = (header: Header): string => header.key;
-const resolveHeaderTitle = (header: Header): string => header.title;
-const isHeaderDisabled = (header: Header): boolean => header.editable === false;
-
-// Helper function to get unique value from item
-const getUniqueValue = (item: any): string | number => {
-  if (typeof props.uniqueKey === 'function') {
-    return props.uniqueKey(item);
-  }
-
-  if (typeof props.uniqueKey === 'string') {
-    // Handle nested properties like "user.id"
-    return props.uniqueKey.split('.').reduce((obj, key) => obj?.[key], item);
-  }
-
-  // Fallback to id
-  return item.id;
-};
-
+const dateKeys = computed(() => props.headers.filter(isDateHeader).map((header) => header.key));
+function displayRows(rows: TableItem[]): TableItem[] {
+  const keys = dateKeys.value;
+  if (!keys.length) return rows.slice();
+  return rows.map((row) => {
+    let converted: TableItem | undefined;
+    for (const key of keys) {
+      const raw = row[key];
+      if (!raw) continue;
+      try {
+        const value = DateConverter.toShamsi(raw as string);
+        converted ??= { ...row };
+        converted[key] = value;
+      } catch (error) {
+        reportError('Date convert error: ' + key, error);
+      }
+    }
+    if (converted) originals.set(converted, row);
+    return converted ?? row;
+  });
+}
 // Note: Grouping logic is handled by useTableSelection composable
 
 // Selection methods
-const toggleSelection = (item: any) => {
+const toggleSelection = (item: TableItem) => {
   if (!props.selectable) return;
   selection.toggleSelection(item);
   emit('update:selectedItems', selectedItems.value);
@@ -511,7 +481,11 @@ const toggleSelection = (item: any) => {
 
 const toggleSelectAll = () => {
   if (!props.selectable || !props.multiSelect) return;
-  selection.toggleSelectAll();
+  if (localPaging.value) {
+    const keys = new Set(visibleRows.value.map(getUniqueValue));
+    const rest = selectedItems.value.filter((item) => !keys.has(getUniqueValue(item)));
+    selectedItems.value = selectAll.value ? rest : [...rest, ...visibleRows.value];
+  } else selection.toggleSelectAll();
   emit('update:selectedItems', selectedItems.value);
   emit('selection-change', selectedItems.value);
 };
@@ -519,8 +493,9 @@ const toggleSelectAll = () => {
 // Group toggle function with additional safety
 const toggleGroup = (groupKey: string | number) => {
   // Small delay to ensure any focus/initialization issues are resolved
+  const version = sourceVersion;
   setTimeout(() => {
-    selection.toggleGroup(groupKey);
+    if (version === sourceVersion) selection.toggleGroup(groupKey);
   }, 0);
 };
 
@@ -530,7 +505,7 @@ const expandAllGroups = () => selection.expandAllGroups();
 // Collapse all groups
 const collapseAllGroups = () => selection.collapseAllGroups();
 
-const isSelected = (item: any) => selection.isSelected(item);
+const isSelected = (item: TableItem) => selection.isSelected(item);
 
 // Computed properties for selection
 const selectedCount = computed(() => selectedItems.value.length);
@@ -540,11 +515,7 @@ const hasSelection = computed(() => selectedItems.value.length > 0);
 const validSelectedItems = computed(() => {
   if (!props.selectable || !props.bulkMode) return selectedItems.value;
 
-  // Filter selected items to only include those that exist in current items
-  return selectedItems.value.filter((selectedItem) => {
-    const uniqueValue = getUniqueValue(selectedItem);
-    return items.value.some((item) => getUniqueValue(item) === uniqueValue);
-  });
+  return selectedItems.value.filter((item) => rowKeys.value.has(getUniqueValue(item)));
 });
 
 // Check if we have valid selections for bulk mode
@@ -596,196 +567,38 @@ const triggerBlobDownload = (blob: Blob, filename: string) => {
 class XlsxUnavailableError extends Error {}
 
 const handleExportClientSide = async () => {
-  const sourceItems: TableItem[] = (props.items && props.items.length ? props.items : items.value) ?? [];
+  const version = sourceVersion;
+  const sourceItems = localPaging.value
+    ? orderedRows.value
+    : !props.dataMode && !sourceVersion && props.items.length
+      ? props.items
+      : items.value;
 
   if (!sourceItems.length) return;
 
   // Lazy-load the (large) Excel library only when the user actually exports,
   // so it is not part of the initial bundle.
-  let XLSXmod: typeof import('xlsx');
-  try {
-    XLSXmod = await import('xlsx');
-  } catch (error) {
-    throw new XlsxUnavailableError(
-      'Client-side Excel export requires the optional "xlsx" dependency. Install it with "npm install xlsx".',
-      {
-        cause: error
-      }
-    );
-  }
-  const XLSX: any = (XLSXmod as any).default ?? XLSXmod;
+  const [XLSXmod, { writeWorkbook }] = await Promise.all([
+    import('xlsx').catch((error: unknown) => {
+      throw new XlsxUnavailableError(
+        'Client-side Excel export requires the optional "xlsx" dependency. Install it with "npm install xlsx".',
+        { cause: error }
+      );
+    }),
+    import('./writeWorkbook')
+  ]);
+  if (version !== sourceVersion) return;
+  const XLSX = XLSXmod.default ?? XLSXmod;
 
-  const headers = props.headers.filter((h: Header) => h.key && h.title);
-
-  const now = new Date();
-
-  const exportDate = now.toLocaleDateString('fa-IR') + ' ' + now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-
-  const title = props.exportFileName || ui.t('exportReport');
-
-  const moneyAmounts: Record<string, ExportAmount[]> = {};
-
-  const rows = sourceItems.map((item: TableItem) => {
-    const row: Record<string, any> = {};
-
-    headers.forEach((h) => {
-      let value = h.nestedKey ? (item[h.key] as any)?.[h.nestedKey] : item[h.key];
-
-      if (h.type === 'money') {
-        value = toExportAmount(value);
-        (moneyAmounts[h.title] ??= []).push(value);
-      }
-
-      if (typeof value === 'boolean') value = value ? ui.t('yes') : ui.t('no');
-
-      row[h.title] = value ?? '';
-    });
-
-    return row;
-  });
-
-  const totalRow: Record<string, any> = {};
-
-  headers.forEach((h, i) => {
-    if (h.type === 'money') totalRow[h.title] = sumExportAmounts(moneyAmounts[h.title] ?? []);
-    else if (i === 0) totalRow[h.title] = ui.t('total');
-    else totalRow[h.title] = '';
-  });
-
-  rows.push(totalRow);
-
-  // `origin` is not part of JSON2SheetOpts' type (it's a no-op for json_to_sheet),
-  // cast to satisfy the type-checker without changing runtime behavior.
-  const ws = XLSX.utils.json_to_sheet(rows, { origin: 'A4' } as any);
-
-  const range = XLSX.utils.decode_range(ws['!ref']!);
-
-  // NOTE: community SheetJS writes values, RTL, merges, autofilter and number formats (`cell.z`)
-  // but silently ignores `!freeze` and cell styles (`cell.s`: fonts, fills, borders) — those
-  // need a styling-capable writer. Kept to avoid behavior churn; see docs/security/EXCEL.md.
-  ws['!freeze'] = { xSplit: 0, ySplit: 3 };
-
-  ws['!autofilter'] = {
-    ref: XLSX.utils.encode_range({
-      s: { r: 3, c: 0 },
-      e: range.e
-    })
-  };
-
-  ws['!cols'] = headers.map((h) => {
-    let max = h.title.length;
-
-    rows.forEach((r) => {
-      const len = String(r[h.title] ?? '').length;
-      if (len > max) max = len;
-    });
-
-    return { wch: max + 4 };
-  });
-
-  XLSX.utils.sheet_add_aoa(ws, [[title], [`${ui.t('printDate')}: ${exportDate}`], []], { origin: 'A1' });
-
-  ws['!merges'] = [
-    {
-      s: { r: 0, c: 0 },
-      e: { r: 0, c: headers.length - 1 }
-    }
-  ];
-
-  ws['A1'].s = {
-    font: { bold: true, sz: 16, name: 'B Nazanin' },
-    alignment: { horizontal: 'center', vertical: 'center' }
-  };
-
-  ws['A2'].s = {
-    font: { name: 'B Nazanin', sz: 12 },
-    alignment: { horizontal: 'left' }
-  };
-
-  const headerStyle = {
-    font: { bold: true, name: 'B Nazanin' },
-    alignment: { horizontal: 'center', vertical: 'center' },
-    fill: { fgColor: { rgb: 'D9D9D9' } },
-    border: {
-      top: { style: 'thin' },
-      bottom: { style: 'thin' },
-      left: { style: 'thin' },
-      right: { style: 'thin' }
-    }
-  };
-
-  const zebraFill = { fgColor: { rgb: 'F7F7F7' } };
-
-  headers.forEach((h, c) => {
-    const headerCell = XLSX.utils.encode_cell({ r: 3, c });
-
-    if (ws[headerCell]) ws[headerCell].s = headerStyle;
-
-    for (let r = 4; r <= rows.length + 3; r++) {
-      const addr = XLSX.utils.encode_cell({ r, c });
-      const cell = ws[addr];
-
-      if (!cell) continue;
-
-      const isTotalRow = r === rows.length + 3;
-      const zebra = r % 2 === 0;
-
-      cell.s = {
-        font: { name: 'B Nazanin' },
-        alignment: {
-          horizontal: h.type === 'money' ? 'center' : 'right',
-          vertical: 'center'
-        },
-        border: {
-          top: { style: 'thin' },
-          bottom: { style: 'thin' },
-          left: { style: 'thin' },
-          right: { style: 'thin' }
-        },
-        fill: zebra && !isTotalRow ? zebraFill : undefined
-      };
-
-      if (h.type === 'money' && typeof cell.v === 'number') {
-        cell.z = '#,##0;[Red]-#,##0';
-      }
-
-      if (isTotalRow) {
-        cell.s.font = { bold: true, name: 'B Nazanin' };
-        cell.s.fill = { fgColor: { rgb: 'EFEFEF' } };
-      }
-    }
-  });
-
-  const wb = XLSX.utils.book_new();
-
-  wb.Workbook = {
-    Views: [{ RTL: true }]
-  };
-
-  XLSX.utils.book_append_sheet(wb, ws, 'Report');
-
-  const dateForFile = now.toLocaleDateString('fa-IR').replaceAll('/', '-');
-
-  const fileName = `${title}_${dateForFile}.xlsx`;
-
-  XLSX.writeFile(wb, fileName);
+  writeWorkbook(XLSX, sourceItems, props.headers, props.exportFileName || ui.t('exportReport'), ui, readField);
 };
 
 const handleExport = async () => {
+  const version = sourceVersion;
   try {
     exportLoading.value = true;
 
-    // ۱. ساختن پارامترها مطابق fetchData
-    const rawFilter = buildFilterParams();
-    const finalFilter = resolveFilter(rawFilter);
-    const hasExternalCriteria = externalCriteria.value && Object.keys(externalCriteria.value).length > 0;
-
-    let params: Record<string, unknown> = {
-      ...(hasExternalCriteria ? {} : finalFilter),
-      ...props.queryParams,
-      ...(externalCriteria.value || {})
-    };
-
+    let params: Record<string, unknown> = requestFilters();
     if (props.showPagination !== false) {
       params = {
         ...params,
@@ -795,7 +608,10 @@ const handleExport = async () => {
     }
 
     // ۲. گرفتن خروجی اکسل از سرور
-    const response = await api.exportExcel(params, props.exportUrl);
+    if (serverSort.value && props.dataMode === 'server') params.sort = serverSort.value;
+    if (!canUseEndpoint(props.exportUrl)) throw new Error('Expected an API path for table export');
+    const response = await apiService(componentAxiosInstance.value, resource.value).exportExcel(params, props.exportUrl);
+    if (version !== sourceVersion) return;
 
     // ۳. چون response.data یک Base64 string است، باید decode شود
     const base64Data =
@@ -810,10 +626,11 @@ const handleExport = async () => {
     // ۴. دانلود فایل
     triggerBlobDownload(blob, props.exportFileName || 'export.xlsx');
   } catch (err) {
+    if (version !== sourceVersion) return;
     reportError('Export Error:', err);
     showExportFailure(ui.t('exportFailed'));
   } finally {
-    exportLoading.value = false;
+    if (version === sourceVersion) exportLoading.value = false;
   }
 };
 
@@ -825,6 +642,7 @@ const showExportFailure = (message: string) => {
 };
 
 const onExportClick = async () => {
+  const version = sourceVersion;
   // اگر آدرس URL برای اکسل سروری داشتیم
   if (props.exportUrl) {
     await handleExport(); // همان متد قدیمی که به API درخواست می‌زد
@@ -835,16 +653,17 @@ const onExportClick = async () => {
     try {
       await handleExportClientSide();
     } catch (exportError) {
+      if (version !== sourceVersion) return;
       reportError('Client Export Error:', exportError);
       showExportFailure(exportError instanceof XlsxUnavailableError ? ui.t('exportUnavailable') : ui.t('exportFailed'));
     } finally {
-      exportLoading.value = false;
+      if (version === sourceVersion) exportLoading.value = false;
     }
   }
 };
 
 // Method for single item selection in bulk mode
-const selectSingleItem = (item: any) => {
+const selectSingleItem = (item: TableItem) => {
   if (props.multiSelect) {
     selection.toggleSelection(item);
     emit('update:selectedItems', selectedItems.value);
@@ -865,139 +684,52 @@ const radioGroupValue = computed(() => {
   return selectedItems.value.length > 0 ? getUniqueValue(selectedItems.value[0]) : null;
 });
 
-// Memoize computed properties
-const cleanFilterModel = computed(() => {
-  const model = { ...filterModel.value };
-  Object.keys(model).forEach((key) => {
-    if (model[key] === null || model[key] === undefined || model[key] === '') {
-      delete model[key];
-    }
-  });
-  return model;
-});
-
-// Label map for Java-style filter operators (for UI only)
-const FILTER_OPERATOR_LABEL_KEYS: Record<FilterOperator, UiMessageKey> = {
-  equals: 'filterEquals',
-  notEquals: 'filterNotEquals',
-  contains: 'filterContains',
-  doesNotContain: 'filterDoesNotContain',
-  in: 'filterIn',
-  specified: 'filterSpecified',
-  greaterThan: 'filterGreaterThan',
-  lessThan: 'filterLessThan',
-  greaterThanOrEqual: 'filterGreaterThanOrEqual',
-  lessThanOrEqual: 'filterLessThanOrEqual'
-};
-
-const getHeaderFilterOperators = (header: Header): Array<{ value: FilterOperator; label: string }> => {
-  const configured = (header as any).filterOperators as FilterOperator[] | undefined;
-  const effective: FilterOperator[] = configured && configured.length > 0 ? configured : (['equals', 'contains', 'in'] as FilterOperator[]);
-  return effective.map((op) => ({
-    value: op,
-    label: FILTER_OPERATOR_LABEL_KEYS[op] ? ui.t(FILTER_OPERATOR_LABEL_KEYS[op]) : op
-  }));
-};
-
-const getDefaultFilterOperator = (header: Header): FilterOperator => {
-  const configured = (header as any).defaultFilterOperator as FilterOperator | undefined;
-  return configured || 'equals';
-};
-
-// Check if a header has filter operators configured (Java-style filtering)
-const hasFilterOperators = (header: Header): boolean => {
-  const operators = (header as any).filterOperators as FilterOperator[] | undefined;
-  return Array.isArray(operators) && operators.length > 0;
-};
-
-// Build backend-ready filter params
-// - If header has filterOperators configured: Java-style (field.equals, field.in, ...)
-// - Otherwise: Normal format (field=value)
-const buildFilterParams = (): Record<string, unknown> => {
-  // For custom filterComponent we keep legacy behavior and send model as-is
-  if (props.filterComponent) {
-    return cleanFilterModel.value;
-  }
-
-  const base: Record<string, unknown> = {};
-
-  Object.entries(cleanFilterModel.value).forEach(([key, value]) => {
-    // Find the header for this key
-    const header = props.headers.find((h) => h.key === key);
-
-    // Only use Java-style operators if header has filterOperators configured
-    if (header && hasFilterOperators(header)) {
-      const op: FilterOperator = filterOperatorModel.value[key] || getDefaultFilterOperator(header);
-      const paramKey = `${key}.${op}`;
-
-      if (op === 'in' && Array.isArray(value)) {
-        base[paramKey] = value.join(',');
-      } else if (op === 'specified') {
-        // Backend usually expects boolean for "specified"
-        base[paramKey] = Boolean(value);
-      } else {
-        base[paramKey] = value;
-      }
-    } else {
-      // Normal format: send value directly without operator suffix
-      base[key] = value;
-    }
-  });
-
-  return base;
-};
-
 /**
  * Fetches data from server using current filters, query params, and pagination.
  * Converts date fields to Shamsi for display and computes grouping/selection state.
  * @param queryParams Optional extra query params to merge with filter and pagination
  */
-const fetchData = async (queryParams?: Record<string, unknown>) => {
-  // Requests are not cancelled, so sequence them. Only the newest request may
-  // publish state or clear loading; this prevents stale responses winning races.
-  const requestId = ++latestRequestId;
+// Map only current reads. Keep the legacy normalizer untouched without a mapper.
+function mapListResponse(response: ApiResponse<TableItem>, paged: boolean) {
+  if (!props.responseMapper) return response;
+  const mapped = props.responseMapper(response.data);
+  const data = Array.isArray(mapped) ? { content: mapped, page: undefined } : mapped;
+  if (
+    !Array.isArray(data?.content) ||
+    data.content.some((row) => !row || typeof row !== 'object' || Array.isArray(row)) ||
+    (paged &&
+      (!data.page ||
+        !Number.isSafeInteger(data.page.totalElements) ||
+        !Number.isSafeInteger(data.page.totalPages) ||
+        data.page.totalElements < 0 ||
+        data.page.totalPages < 0))
+  ) {
+    throw new TypeError('Expected mapped rows and, for paged reads, page totals');
+  }
+  return { data: { content: data.content as TableItem[], page: data.page } };
+}
+
+type FetchResult = { status: 'success' | 'cancelled' | 'stale' } | { status: 'error'; error: unknown };
+const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<FetchResult> => {
+  if (!api.value) {
+    loading.value = false;
+    return { status: 'error', error: missingResource() };
+  }
+  isLoadingMore.value = false;
+  const request = reads.start();
+  if (!request) return { status: 'cancelled' };
   loading.value = true;
+  retryAppend = false;
   error.value = null;
 
   try {
-    /* =========================
-     * 1. Build Raw Filters
-     ========================= */
-    const rawFilter = buildFilterParams();
-
-    /* =========================
-     * 2. Apply Adapter (Criteria)
-     ========================= */
-    const finalFilter = resolveFilter(rawFilter);
-
-    /* =========================
-     * 3. Merge All Params
-     ========================= */
-    const hasExternalCriteria = externalCriteria.value && Object.keys(externalCriteria.value).length > 0;
-
-    let params: Record<string, unknown> = {
-      ...(hasExternalCriteria ? {} : finalFilter),
-      ...props.queryParams,
-      ...(externalCriteria.value || {})
-    };
-
-    if (queryParams) {
-      params = {
-        ...params,
-        ...queryParams
-      };
-    }
-
-    // Spring-style server sorting. The selected header key is deliberately
-    // forwarded as-is so consumers do not need a second field-name mapping.
-    if (sortBy.value) {
-      params.sort = `${sortBy.value.key},${sortBy.value.order}`;
-    }
+    const params: Record<string, unknown> = { ...requestFilters(), ...queryParams };
+    if (serverSort.value) params.sort = serverSort.value;
 
     /* =========================
      * 4. Pagination
      ========================= */
-    const shouldPaginate = props.showPagination !== false;
+    const shouldPaginate = props.showPagination !== false && !localPaging.value;
 
     const requestParams = shouldPaginate
       ? {
@@ -1010,14 +742,15 @@ const fetchData = async (queryParams?: Record<string, unknown>) => {
     /* =========================
      * 5. API Call
      ========================= */
-    const response = (await api.fetch(requestParams)) as ApiResponse<TableItem>;
+    const rawResponse = (await api.value.fetch(requestParams, request.signal)) as ApiResponse<TableItem>;
 
-    if (!componentActive || requestId !== latestRequestId) return;
+    if (!request.current()) return { status: componentActive ? 'stale' : 'cancelled' };
 
     /* =========================
      * 6. Normalize Response
      ========================= */
-    let serverRawData: any[] = [];
+    const response = mapListResponse(rawResponse, shouldPaginate);
+    let serverRawData: TableItem[] = [];
 
     if (shouldPaginate) {
       serverRawData = response.data?.content ?? [];
@@ -1036,23 +769,7 @@ const fetchData = async (queryParams?: Record<string, unknown>) => {
     /* =========================
      * 7. Post Process (Dates)
      ========================= */
-    originalServerData.value = serverData;
-
-    items.value = serverData.map((item: Record<string, any>) => {
-      const newItem = { ...item };
-
-      props.headers.forEach((header) => {
-        if (isDateHeader(header) && newItem[header.key]) {
-          try {
-            newItem[header.key] = DateConverter.toShamsi(newItem[header.key]);
-          } catch (e) {
-            reportError(`Date convert error: ${header.key}`, e);
-          }
-        }
-      });
-
-      return newItem;
-    });
+    items.value = displayRows(serverData);
 
     /* =========================
      * 8. Pagination Meta
@@ -1078,36 +795,54 @@ const fetchData = async (queryParams?: Record<string, unknown>) => {
       emit('update:selectedItems', selectedItems.value);
       emit('selection-change', selectedItems.value);
     }
-  } catch (err: any) {
-    if (!componentActive || requestId !== latestRequestId) return;
+  } catch (err: unknown) {
+    const failure = err && typeof err === 'object' ? err : {};
+    if (!request.current() || request.signal.aborted || ('code' in failure && failure.code === 'ERR_CANCELED'))
+      return { status: 'cancelled' };
     /* =========================
      * 10. Error Handling
      ========================= */
-    if (err.response) {
-      error.value = `${ui.t('serverError')}: ${err.response.status}`;
-    } else if (err.request) {
+    if ('response' in failure && failure.response && typeof failure.response === 'object' && 'status' in failure.response) {
+      error.value = `${ui.t('serverError')}: ${failure.response.status}`;
+    } else if ('request' in failure && failure.request) {
       error.value = ui.t('networkError');
     } else {
       error.value = ui.t('unexpectedError');
     }
 
     reportError(err);
+    return { status: 'error', error: err };
   } finally {
-    if (componentActive && requestId === latestRequestId) {
+    if (request.current()) {
       loading.value = false;
+      request.finish();
     }
   }
+  return { status: 'success' };
 };
-
-// Add debounced version after fetchData definition
-const debouncedFetchData = useDebounceFn(fetchData, 300);
+const fetchData = async (queryParams?: Record<string, unknown>) => {
+  await fetchWithResult(queryParams);
+};
+const debouncedFetchData = () => {
+  if (switchingSource) return;
+  isLoadingMore.value = false;
+  loading.value = true;
+  reads.schedule(() => void fetchData(), 300);
+};
+async function refreshAfterWrite() {
+  const version = sourceVersion;
+  const result = await fetchWithResult();
+  if (result.status === 'error' && version === sourceVersion) {
+    error.value = ui.t('savedRefreshFailed');
+  }
+}
 
 // Update watcher to use debounced function
 // Skip automatic refetching when using custom filter component (it handles apply via @apply event)
 watch(
   [cleanFilterModel],
   () => {
-    if (!props.filterComponent && props.autoFetch && initialized.value) {
+    if (!filterComponent.value && autoRead.value && initialized.value) {
       debouncedFetchData();
     }
   },
@@ -1119,7 +854,7 @@ watch(
   () => {
     if (!initialized.value) return;
     currentPage.value = 1;
-    debouncedFetchData();
+    if (!localPaging.value) debouncedFetchData();
   },
   { deep: true }
 );
@@ -1128,32 +863,20 @@ watch(
 watch(
   () => props.pageSize,
   (newPageSize) => {
-    itemsPerPage.value = newPageSize;
+    itemsPerPage.value = validSize(newPageSize);
     // Reset to first page when page size changes
     currentPage.value = 1;
-    // Refetch data with new page size
-    debouncedFetchData();
+    if (!localPaging.value) debouncedFetchData();
   }
 );
 
 // Watch for items changes and clear invalid selections
 watch(
   () => items.value,
-  (newItems) => {
+  () => {
     if (props.selectable && props.bulkMode && selectedItems.value.length > 0) {
-      // Check if any selected items are no longer in the current data
-      const invalidSelections = selectedItems.value.filter((selectedItem) => {
-        const uniqueValue = getUniqueValue(selectedItem);
-        return !newItems.some((item) => getUniqueValue(item) === uniqueValue);
-      });
-
-      // If there are invalid selections, remove them
-      if (invalidSelections.length > 0) {
-        const validSelections = selectedItems.value.filter((selectedItem) => {
-          const uniqueValue = getUniqueValue(selectedItem);
-          return newItems.some((item) => getUniqueValue(item) === uniqueValue);
-        });
-
+      const validSelections = validSelectedItems.value;
+      if (validSelections.length !== selectedItems.value.length) {
         selectedItems.value = validSelections;
         emit('update:selectedItems', selectedItems.value);
         emit('selection-change', selectedItems.value);
@@ -1168,26 +891,41 @@ watch(
 // Cleanup on component unmount
 onBeforeUnmount(() => {
   componentActive = false;
-  latestRequestId++;
+  sourceVersion++;
 });
 
 // Use custom axios instance if provided, otherwise use configured/default instance
 // Make it accessible to all functions in this component
-const componentAxiosInstance = props.axiosInstance || getAxiosInstance();
-const api = apiService(componentAxiosInstance, props.apiResource);
+const appClient = inject(tableClientKey, null);
+const componentAxiosInstance = computed(() => props.axiosInstance ?? appClient ?? getAxiosInstance());
+function canUseEndpoint(url: string) {
+  // An injected application client is for API paths only. Explicit clients keep their own routing policy.
+  return !appClient || !!props.axiosInstance || !/^(?:[a-z][a-z0-9+.-]*:|\/\/)|[\\\r\n\t]/i.test(url.trim());
+}
+const api = computed(() =>
+  resource.value && canUseEndpoint(resource.value)
+    ? apiService<TableItem, TableItem, TableItem>(componentAxiosInstance.value, resource.value)
+    : null
+);
+function missingResource() {
+  const cause = new Error('CustomDataTable requires apiResource for remote operations');
+  error.value = ui.t('tableResourceRequired');
+  reportError(cause);
+  return cause;
+}
 const customActionDialog = ref(false);
-const customActionComponent = shallowRef<Component | null>(null);
-const customActionItem = ref<any>(null);
+const customActionComponent = shallowRef<Component | string | null>(null);
+const customActionItem = ref<TableItem | null>(null);
 
 // Text preview dialog state
 const textPreviewDialog = ref(false);
 const previewText = ref('');
 const previewTitle = ref('');
-const previewItem = ref<any>(null);
+const previewItem = ref<TableItem | null>(null);
 
 // Add scroll event handler
 const handleScroll = async (event: Event) => {
-  if (!props.enableInfiniteScroll) return;
+  if (localPaging.value || !props.enableInfiniteScroll) return;
   const target = event.target as HTMLElement;
   const { scrollTop, scrollHeight, clientHeight } = target;
 
@@ -1201,48 +939,39 @@ const handleScroll = async (event: Event) => {
  * Loads next page and appends to current items. Preserves selection defaults.
  */
 const loadMore = async () => {
-  if (!props.enableInfiniteScroll || isLoadingMore.value || !hasMore.value) return;
+  if (!api.value || localPaging.value || !props.enableInfiniteScroll || loading.value || isLoadingMore.value || !hasMore.value) return;
 
+  const request = reads.start();
+  if (!request) return;
+  if (retryAppend) {
+    retryAppend = false;
+    error.value = null;
+  }
   isLoadingMore.value = true;
-  currentPage.value++;
+  const nextPage = currentPage.value + 1;
 
   try {
-    const rawFilter = buildFilterParams();
-    const finalFilter = resolveFilter(rawFilter);
-    const hasExternalCriteria = externalCriteria.value && Object.keys(externalCriteria.value).length > 0;
     const params = {
-      ...(hasExternalCriteria ? {} : finalFilter),
-      ...props.queryParams,
-      ...(externalCriteria.value || {}),
-      page: currentPage.value - 1,
-      size: itemsPerPage.value
+      ...requestFilters(),
+      page: nextPage - 1,
+      size: itemsPerPage.value,
+      ...(serverSort.value ? { sort: serverSort.value } : {})
     };
 
-    const response = (await api.fetch(params)) as ApiResponse<TableItem>;
+    const rawResponse = (await api.value.fetch(params, request.signal)) as ApiResponse<TableItem>;
+    if (!request.current()) return;
+    const response = mapListResponse(rawResponse, true);
     const newItems = response.data?.content ?? [];
 
-    // Convert dates to Shamsi format
-    const formattedItems = newItems.map((item: Record<string, any>) => {
-      const newItem = { ...item };
-      props.headers.forEach((header) => {
-        if (isDateHeader(header) && newItem[header.key]) {
-          try {
-            newItem[header.key] = DateConverter.toShamsi(newItem[header.key]);
-          } catch (error) {
-            reportError(`Error converting date for field ${header.key}:`, error);
-          }
-        }
-      });
-      return newItem;
-    });
-
+    const formattedItems = displayRows(newItems);
+    currentPage.value = nextPage;
     items.value = [...items.value, ...formattedItems];
     const pageMeta = response.data?.page;
     hasMore.value = pageMeta ? currentPage.value < pageMeta.totalPages : false;
 
     // Auto-select new items if defaultSelected prop is provided
     if (props.defaultSelected && props.selectable) {
-      const newSelectedItems = formattedItems.filter((item: any) => item[props.defaultSelected!] === true);
+      const newSelectedItems = formattedItems.filter((item) => item[props.defaultSelected!] === true);
       if (newSelectedItems.length > 0) {
         selectedItems.value = [...selectedItems.value, ...newSelectedItems];
         emit('update:selectedItems', selectedItems.value);
@@ -1250,16 +979,25 @@ const loadMore = async () => {
       }
     }
   } catch (err) {
-    reportError('Error loading more items:', err);
-    currentPage.value--; // Revert page number on error
+    if (request.current()) {
+      if (props.responseMapper && !request.signal.aborted) {
+        retryAppend = true;
+        error.value = ui.t('unexpectedError');
+      }
+      reportError('Error loading more items:', err);
+    }
   } finally {
-    isLoadingMore.value = false;
+    if (request.current()) {
+      isLoadingMore.value = false;
+      request.finish();
+    }
   }
 };
 
 // Expose methods to parent component
 defineExpose({
   fetchData,
+  fetchWithResult,
   closeDialog: () => {
     dialog.value = false;
   },
@@ -1279,17 +1017,24 @@ defineExpose({
   setCriteria
 });
 
+// Synchronous, per-table exclusion spans the mutation and its follow-up refresh.
+const mutation = ref<'save' | 'delete' | 'bulk' | null>(null);
+const mutationPending = computed(() => mutation.value !== null || !!props.formSubmitting);
+
 /**
  * Opens the create/edit dialog and normalizes date fields for editing.
  */
-const openDialog = (item?: any) => {
+const openDialog = (item?: TableItem) => {
+  if (mutationPending.value) return;
+  editing = item ? snapshot(item, true) : undefined;
   editedItem.value = item ? { ...item } : {};
   isEditing.value = !!item;
   dialog.value = true;
-  if (props.formOwnsSubmit && props.formComponent) emit('form-open');
+  if (managedForm.value) feedback.value = {};
+  if (props.formOwnsSubmit && editorComponent.value) emit('form-open');
 
   if (!isEditing.value) {
-    const defaultContext: Record<string, any> = { ...editedItem.value };
+    const defaultContext: Record<string, unknown> = { ...editedItem.value };
 
     for (const header of props.headers) {
       // Initialize toggle fields to false if not provided
@@ -1324,9 +1069,11 @@ const openDialog = (item?: any) => {
 
     if (enhancedHeader.autocompleteReturnObject === false) {
       if (Array.isArray(currentValue)) {
-        formModel.value[header.key] = currentValue.map((item: any) => (item && typeof item === 'object' ? (item[valueKey] ?? null) : item));
+        formModel.value[header.key] = currentValue.map((item: unknown) =>
+          item && typeof item === 'object' ? (readField(item, valueKey) ?? null) : item
+        );
       } else if (currentValue && typeof currentValue === 'object') {
-        formModel.value[header.key] = currentValue[valueKey] ?? null;
+        formModel.value[header.key] = readField(currentValue, valueKey) ?? null;
       }
     }
   });
@@ -1352,35 +1099,92 @@ const openDialog = (item?: any) => {
   }
 };
 
-const openDeleteDialog = (item: any) => {
-  itemToDelete.value = item;
+const openDeleteDialog = (item: TableItem) => {
+  if (mutationPending.value) return;
+  if (loading.value) return;
+  deleting = snapshot(item);
+  if (!validRow(deleting)) return invalidRow();
   deleteDialog.value = true;
 };
 
 const groupDeleteDialog = ref(false);
+const pendingDelete = shallowRef<{ rows: TableItem[]; ids: readonly string[] } | null>(null);
+
+// The bulk API accepts comma-separated keys. Never serialize an empty or ambiguous key.
+function bulkIds(): string[] | null {
+  if (!props.enableGroupDelete || !selectedItems.value.length) return null;
+  const present = rowKeys.value;
+  const ids = new Set<string>();
+  for (const row of selectedItems.value) {
+    const key = getUniqueValue(row);
+    if (!present.has(key)) return null;
+    if (typeof key === 'number' ? !Number.isFinite(key) : typeof key !== 'string' || !key.trim() || key.includes(',')) return null;
+    ids.add(String(key));
+  }
+  return [...ids];
+}
+
+function invalidateDelete() {
+  pendingDelete.value = null;
+  groupDeleteDialog.value = false;
+  snackbarMessage.value = ui.t('selectionChanged');
+  snackbar.value = true;
+}
 
 const openGroupDeleteDialog = () => {
+  if (mutationPending.value || loading.value) return;
+  const ids = bulkIds();
+  if (!ids) return invalidateDelete();
+  pendingDelete.value = { rows: items.value, ids };
   groupDeleteDialog.value = true;
 };
 
-const deleteGroupItems = async () => {
-  try {
-    const selectedIds = validSelectedItems.value.map((item) => getUniqueValue(item));
+function matchesConfirmation() {
+  const snapshot = pendingDelete.value;
+  if (!snapshot || snapshot.rows !== items.value) return false;
+  const ids = new Set(bulkIds());
+  return snapshot.ids.length === ids.size && snapshot.ids.every((id) => ids.has(id));
+}
 
-    // Use bulk delete endpoint with comma-separated IDs
-    const idsParam = selectedIds.join(',');
-    await api.delete(`?ids=${idsParam}`);
+// Track membership only while confirming. Recheck synchronously on click as well.
+watch(
+  () => groupDeleteDialog.value && mutation.value !== 'bulk' && !matchesConfirmation(),
+  (invalid) => {
+    if (invalid) invalidateDelete();
+  }
+);
+watch(groupDeleteDialog, (open) => {
+  if (!open) pendingDelete.value = null;
+});
+
+const deleteGroupItems = async () => {
+  if (mutationPending.value || loading.value || !groupDeleteDialog.value) return;
+  if (!pendingDelete.value || !matchesConfirmation()) return invalidateDelete();
+  const selectedIds = pendingDelete.value.ids;
+  const version = sourceVersion;
+  const service = api.value;
+  if (!service) {
+    missingResource();
+    return;
+  }
+  mutation.value = 'bulk';
+  try {
+    const idsParam = selectedIds.map(encodeURIComponent).join(',');
+    await service.delete(`?ids=${idsParam}`);
+    if (version !== sourceVersion) return;
 
     groupDeleteDialog.value = false;
     clearSelection();
-    await fetchData();
-
     snackbarMessage.value = ui.t('itemsDeleted', { count: selectedIds.length });
     snackbar.value = true;
+    await refreshAfterWrite();
   } catch (err) {
+    if (version !== sourceVersion) return;
     reportError('Bulk delete failed:', err);
     snackbarMessage.value = ui.t('bulkDeleteFailed');
     snackbar.value = true;
+  } finally {
+    if (version === sourceVersion) mutation.value = null;
   }
 };
 
@@ -1389,7 +1193,14 @@ const deleteGroupItems = async () => {
  * (optionally with timezone) before sending to the API. Refreshes the table.
  */
 const saveItem = async () => {
-  if (!formModel.value) return;
+  if (mutationPending.value || !dialog.value || !formModel.value) return;
+  const version = sourceVersion;
+  const service = api.value;
+  if (!service) {
+    missingResource();
+    return;
+  }
+  mutation.value = 'save';
 
   try {
     // Normalize dates before saving
@@ -1449,7 +1260,7 @@ const saveItem = async () => {
 
           // Process each item: match with autocomplete items to get full object data
           const processedArray = currentValue
-            .map((item: any) => {
+            .map((item: unknown) => {
               // Remove null/undefined items
               if (item === null || item === undefined) {
                 return null;
@@ -1463,11 +1274,11 @@ const saveItem = async () => {
                 }
 
                 // Check if object has null properties - try to find full object from autocomplete items
-                const itemValue = valueKey && item[valueKey];
+                const itemValue = valueKey && readField(item, valueKey);
                 if (itemValue !== null && itemValue !== undefined) {
                   // Try to find the full object in autocomplete items
-                  const fullItem = autocompleteItems.find((autocompleteItem: any) => {
-                    const autocompleteValue = autocompleteItem[valueKey];
+                  const fullItem = autocompleteItems.find((autocompleteItem) => {
+                    const autocompleteValue = readField(autocompleteItem, valueKey);
                     return autocompleteValue !== null && autocompleteValue !== undefined && String(autocompleteValue) === String(itemValue);
                   });
 
@@ -1483,7 +1294,7 @@ const saveItem = async () => {
                   return null; // Empty object with no properties
                 }
 
-                const allPropertiesEmpty = propertyValues.every((val: any) => val === null || val === undefined || val === '');
+                const allPropertiesEmpty = propertyValues.every((val) => val === null || val === undefined || val === '');
 
                 // If all properties are empty, remove it
                 if (allPropertiesEmpty) {
@@ -1497,7 +1308,7 @@ const saveItem = async () => {
               // For non-object returns, just check if value exists
               return item !== null && item !== undefined && item !== '' ? item : null;
             })
-            .filter((item: any) => item !== null && item !== undefined); // Remove nulls
+            .filter((item) => item !== null && item !== undefined); // Remove nulls
 
           // Update the array
           dataToSave[header.key] = processedArray;
@@ -1508,11 +1319,11 @@ const saveItem = async () => {
           // For single autocomplete with return-object, try to match with full object
           const autocompleteItems = resolveAutocompleteItems(header, dataToSave);
           const valueKey = resolveAutocompleteItemValue(header);
-          const itemValue = valueKey && currentValue[valueKey];
+          const itemValue = valueKey && readField(currentValue, valueKey);
 
           if (itemValue !== null && itemValue !== undefined) {
-            const fullItem = autocompleteItems.find((autocompleteItem: any) => {
-              const autocompleteValue = autocompleteItem[valueKey];
+            const fullItem = autocompleteItems.find((autocompleteItem) => {
+              const autocompleteValue = readField(autocompleteItem, valueKey);
               return autocompleteValue !== null && autocompleteValue !== undefined && String(autocompleteValue) === String(itemValue);
             });
 
@@ -1525,37 +1336,57 @@ const saveItem = async () => {
     });
 
     if (isEditing.value) {
-      await api.update(dataToSave);
+      if (!editing || !validRow(editing) || getUniqueValue(dataToSave) !== editing.key) return invalidRow();
+      await service.update(dataToSave);
+      if (version !== sourceVersion) return;
       snackbarMessage.value = ui.t('itemUpdated');
     } else {
-      const response = await api.create(dataToSave);
+      const response = await service.create(dataToSave);
+      if (version !== sourceVersion) return;
       snackbarMessage.value = ui.t('itemCreated');
       if (response.data) items.value.push(response.data);
     }
 
     snackbar.value = true;
     dialog.value = false;
-    await fetchData();
+    await refreshAfterWrite();
   } catch (err) {
+    if (version !== sourceVersion) return;
     reportError('Save failed:', err);
     snackbarMessage.value = ui.t('saveFailed');
     snackbar.value = true;
+  } finally {
+    if (version === sourceVersion) mutation.value = null;
   }
 };
 
 /**
  * Deletes item by id and refreshes the list.
  */
-const deleteItem = async (id: string) => {
+const deleteItem = async () => {
+  if (mutationPending.value || loading.value || !deleteDialog.value) return;
+  if (!deleting || !validRow(deleting)) return invalidRow();
+  const id = deleting.key;
+  const version = sourceVersion;
+  const service = api.value;
+  if (!service) {
+    missingResource();
+    return;
+  }
+  mutation.value = 'delete';
   try {
-    await api.delete(id);
+    await service.delete(encodeURIComponent(String(id)));
+    if (version !== sourceVersion) return;
     deleteDialog.value = false;
     items.value = items.value.filter((item) => String(getUniqueValue(item)) !== String(id));
-    await fetchData();
+    await refreshAfterWrite();
   } catch (err) {
+    if (version !== sourceVersion) return;
     reportError('Delete failed:', err);
     snackbarMessage.value = ui.t('deleteFailed');
     snackbar.value = true;
+  } finally {
+    if (version === sourceVersion) mutation.value = null;
   }
 };
 
@@ -1563,7 +1394,12 @@ const deleteItem = async (id: string) => {
  * Navigates to a dynamic route constructed from the provided route template
  * and the selected item fields. Shows a snackbar if params are missing.
  */
-const goToRoute = async (key: string, item?: any) => {
+const goToRoute = async (key: string, item: TableItem) => {
+  if (key === 'view' && props.viewForm) {
+    viewItem.value = { ...item };
+    viewOpen.value = true;
+    return;
+  }
   const routes = getRoutesForItem(item);
   if (!routes || !routes[key] || !item) return;
 
@@ -1572,7 +1408,7 @@ const goToRoute = async (key: string, item?: any) => {
 
   routePath = routePath.replace(/\{(\w+)}/g, (_, field) => {
     if (item[field] !== undefined) {
-      return item[field];
+      return String(item[field]);
     } else {
       missingParams.push(field);
       return `{${field}}`;
@@ -1620,6 +1456,9 @@ const download = async (key: string | number, item: TableItem) => {
 
   // Type assertion after validation
   const fileUrlString = url as string;
+  // Row-provided download URLs must not inherit the application API transport.
+  const downloadClient = props.axiosInstance ?? getAxiosInstance();
+  const version = sourceVersion;
 
   try {
     // Method 1: Fetch file as blob with proper headers
@@ -1636,21 +1475,25 @@ const download = async (key: string | number, item: TableItem) => {
     }
 
     // Check if response is actually a file or an error
+    if (version !== sourceVersion) return;
     const contentType = response.headers.get('content-type');
     const contentLength = response.headers.get('content-length');
 
     // If content-type is XML, it's likely an error response
     if (contentType && contentType.includes('xml')) {
       const errorText = await response.text();
+      if (version !== sourceVersion) return;
       reportError('Server returned XML error:', errorText);
       snackbarMessage.value = `${ui.t('serverError')}: ${ui.t('fileUnavailable')}`;
       snackbar.value = true;
       return;
     }
 
-    // If content-length is very small, it might be an error
+    const blob = await response.blob();
+    // Inspect the same bytes rather than consuming the response twice.
     if (contentLength && parseInt(contentLength) < 1000) {
-      const responseText = await response.text();
+      const responseText = await blob.text();
+      if (version !== sourceVersion) return;
       if (responseText.includes('error') || responseText.includes('Error')) {
         snackbarMessage.value = `${ui.t('serverError')}: ${ui.t('fileUnavailable')}`;
         snackbar.value = true;
@@ -1658,18 +1501,19 @@ const download = async (key: string | number, item: TableItem) => {
       }
     }
 
-    const blob = await response.blob();
+    if (version !== sourceVersion) return;
     const filename = fileUrlString.split('/').pop() || 'download';
     triggerBlobDownload(blob, filename);
 
     snackbarMessage.value = ui.t('downloadStarted');
     snackbar.value = true;
   } catch (error) {
+    if (version !== sourceVersion) return;
     reportError('Download error:', error);
 
     // Method 2: Try with axios instance (includes auth headers)
     try {
-      const axiosResponse = await componentAxiosInstance.get(fileUrlString, {
+      const axiosResponse = await downloadClient.get(fileUrlString, {
         responseType: 'blob',
         headers: {
           Accept: 'application/octet-stream,application/pdf,image/*,*/*'
@@ -1677,14 +1521,12 @@ const download = async (key: string | number, item: TableItem) => {
       });
 
       // Check response type
+      if (version !== sourceVersion) return;
       const contentType = axiosResponse.headers['content-type'];
 
-      // If it's XML, convert to text to see the error
+      // Do not request the same file again for diagnostics.
       if (typeof contentType === 'string' && contentType.includes('xml')) {
-        const textResponse = await componentAxiosInstance.get(fileUrlString, {
-          responseType: 'text'
-        });
-        reportError('Server returned XML error:', textResponse.data);
+        reportError('Server returned XML instead of a file');
         snackbarMessage.value = `${ui.t('serverError')}: ${ui.t('fileUnavailable')}`;
         snackbar.value = true;
         return;
@@ -1696,21 +1538,9 @@ const download = async (key: string | number, item: TableItem) => {
 
       snackbarMessage.value = ui.t('downloadStarted');
       snackbar.value = true;
-    } catch (axiosError: any) {
+    } catch (axiosError: unknown) {
+      if (version !== sourceVersion) return;
       reportError('Axios download error:', axiosError);
-
-      // Try to get the error response as text
-      if (axiosError.response) {
-        try {
-          const errorText = await componentAxiosInstance.get(fileUrlString, {
-            responseType: 'text'
-          });
-          reportError('Server error response:', errorText.data);
-        } catch (textError) {
-          reportError('Could not get error text:', textError);
-        }
-      }
-
       snackbarMessage.value = ui.t('downloadFailed');
       snackbar.value = true;
     }
@@ -1722,9 +1552,55 @@ const download = async (key: string | number, item: TableItem) => {
  */
 const handlePageChange = (newPage: number) => {
   currentPage.value = newPage;
-  debouncedFetchData();
+  if (!localPaging.value) debouncedFetchData();
 };
 
+// An endpoint, transport, mapper or mode change creates a new logical table, even on A -> B -> A.
+watch(
+  [() => props.apiResource, () => props.axiosInstance, () => props.dataMode, () => props.responseMapper],
+  ([url, client], [oldUrl, oldClient]) => {
+    const version = ++sourceVersion;
+    switchingSource = true;
+    reads.invalidate();
+    loading.value = false;
+    isLoadingMore.value = false;
+    exportLoading.value = false;
+    mutation.value = null;
+    feedback.value = {};
+    retryAppend = false;
+    error.value = null;
+    snackbar.value = false;
+    viewOpen.value = false;
+    viewItem.value = undefined;
+    dialog.value = deleteDialog.value = groupDeleteDialog.value = filterDialog.value = false;
+    customActionDialog.value = textPreviewDialog.value = false;
+    customActionItem.value = previewItem.value = editedItem.value = null;
+    previewText.value = previewTitle.value = '';
+    customActionComponent.value = null;
+    editing = deleting = undefined;
+    pendingDelete.value = null;
+    formModel.value = {};
+    isEditing.value = false;
+    filterModel.value = {};
+    filterOperatorModel.value = {};
+    externalCriteria.value = {};
+    sortBy.value = null;
+    currentPage.value = 1;
+    hasMore.value = false;
+
+    items.value = !resource.value || (url === oldUrl && client === oldClient) ? [...props.items] : [];
+    totalSize.value = items.value.length;
+    totalPages.value = 0;
+    expandedMobileCards.value.clear();
+    selection.collapseAllGroups();
+    if (selectedItems.value.length) clearSelection();
+    void nextTick(() => {
+      if (version !== sourceVersion || !componentActive) return;
+      switchingSource = false;
+      if (autoRead.value) void fetchData();
+    });
+  }
+);
 // The copies below share row objects with the caller, so field edits are already
 // visible; only array-level changes (replace, push, splice) need to be observed.
 watch(
@@ -1750,51 +1626,52 @@ onMounted(() => {
   if (props.selectedItems?.length) {
     selectedItems.value = [...props.selectedItems];
   }
-  if (props.autoFetch) {
+  if (autoRead.value) {
     fetchData();
   }
 });
 
-const openCustomActionDialog = (action: CustomAction, item: any) => {
+const openCustomActionDialog = (action: CustomAction, item: TableItem) => {
   customActionComponent.value = action.component;
 
-  // Find the original server data for this item
-  const originalItem = originalServerData.value.find((originalItem) => {
-    const itemId = typeof props.uniqueKey === 'function' ? props.uniqueKey(item) : item[props.uniqueKey as string];
-    const originalId = typeof props.uniqueKey === 'function' ? props.uniqueKey(originalItem) : originalItem[props.uniqueKey as string];
-    return itemId === originalId;
-  });
-
+  const originalItem = originals.get(toRaw(item));
   // Pass original server data to custom action components
   customActionItem.value = originalItem ? { ...originalItem } : { ...item };
   customActionDialog.value = true;
 };
 
-const getColumnStyle = (column: any, item: any) => {
-  const header = props.headers.find((h) => h.key === column.key);
+// Preserve Array.find's first match when a host supplies duplicate keys.
+const headerIndex = computed(() => {
+  const index = new Map<string, Header>();
+  for (const header of props.headers) if (!index.has(header.key)) index.set(header.key, header);
+  return index;
+});
+const getColumnStyle = (column: { key?: string | null }, item: TableItem) => {
+  const header = headerIndex.value.get(column.key ?? '');
   if (!header) return {};
 
   const baseStyle = header.style || {};
   if (header.conditionalStyle) {
-    const conditionalStyle = header.conditionalStyle(item[column.key], item);
+    const conditionalStyle = header.conditionalStyle(item[header.key], item);
     return { ...baseStyle, ...conditionalStyle };
   }
   return baseStyle;
 };
 
-// Helper function to get nested object values
-const getNestedValue = (obj: any, path: string) => {
-  return path.split('.').reduce((current, key) => {
-    return current && current[key] !== undefined ? current[key] : null;
-  }, obj);
+function readField(value: unknown, key: string): unknown {
+  return value == null ? undefined : (value as Record<string, unknown>)[key];
+}
+const getNestedValue = (obj: TableItem, path: string): unknown => {
+  if (!path.includes('.')) return obj[path] ?? null;
+  return path.split('.').reduce<unknown>((current, key) => (current ? (readField(current, key) ?? null) : null), obj);
 };
 
 /**
  * Returns the display value for a cell, applying custom renderer/formatter
  * and enum translation when configured on the column header.
  */
-const getTranslatedValue = (value: any, column: any, item: any) => {
-  const header = props.headers.find((h) => h.key === column.key);
+const getTranslatedValue = (value: unknown, column: { key?: string | null }, item: TableItem) => {
+  const header = headerIndex.value.get(column.key ?? '');
   if (!header) return value;
 
   // Use custom renderer if provided
@@ -1810,7 +1687,7 @@ const getTranslatedValue = (value: any, column: any, item: any) => {
   // Money type formatting with separators
   if (String(header.type).toLowerCase() === 'money') {
     try {
-      return formatNumberWithCommas(value ?? 0, 0);
+      return formatNumberWithCommas(typeof value === 'number' || typeof value === 'bigint' ? value : String(value ?? 0), 0);
     } catch {
       return value;
     }
@@ -1823,7 +1700,7 @@ const getTranslatedValue = (value: any, column: any, item: any) => {
       return option?.title || value;
     }
     // Fallback to basic translation if no options provided
-    return translateValue(value);
+    return typeof value === 'string' ? translateValue(value) : value;
   }
   return value;
 };
@@ -1840,51 +1717,9 @@ const translateValue = (value: string) => {
 };
 
 /**
- * Truncates text if it exceeds maxTextLength and adds ellipsis
- */
-const truncateText = (text: any, maxLength: number = props.maxTextLength): string => {
-  if (text === null || text === undefined) return '';
-  const textStr = String(text);
-  if (textStr.length <= maxLength) return textStr;
-  return textStr.substring(0, maxLength) + '...';
-};
-
-/**
- * Checks if text should be truncated for a specific column
- */
-const shouldTruncate = (text: any, header: Header | null): boolean => {
-  if (text === null || text === undefined || !header) return false;
-  // If header explicitly disables truncation, don't truncate
-  if (header.truncate === false) return false;
-  // If global truncation is enabled and header doesn't explicitly disable it, check length
-  if (props.enableTextTruncation && (header.truncate === true || header.truncate === undefined)) {
-    return String(text).length > props.maxTextLength;
-  }
-  // If header explicitly enables truncation (even if global is off), check length
-  if (header.truncate === true) {
-    return String(text).length > props.maxTextLength;
-  }
-  return false;
-};
-
-/**
- * Gets the header configuration for a column key
- */
-const getHeaderForColumn = (columnKey: string): Header | null => {
-  return props.headers.find((h) => h.key === columnKey) || null;
-};
-
-/**
- * Checks if copy button should be shown for a specific column
- */
-const shouldShowCopyButton = (header: Header | null): boolean => {
-  return header?.showCopyButton === true;
-};
-
-/**
  * Opens dialog to show full text with copy functionality
  */
-const openTextPreview = (text: any, columnTitle: string, item: any) => {
+const openTextPreview = (text: unknown, columnTitle: string, item: TableItem) => {
   previewText.value = text === null || text === undefined ? '' : String(text);
   previewTitle.value = columnTitle;
   previewItem.value = item;
@@ -1961,7 +1796,7 @@ const resetFilter = () => {
 /**
  * Receives filter data from a custom filter component and refetches.
  */
-const handleFilterApply = (filterData: any) => {
+const handleFilterApply = (filterData: Record<string, unknown>) => {
   filterModel.value = filterData;
   currentPage.value = 1;
   fetchData(); // Use fetchData directly for immediate action when user clicks apply
@@ -1993,11 +1828,19 @@ watch(
     <h3 class="title-text">{{ props.title }}</h3>
   </div>
   <!-- Action Buttons OUTSIDE the table container -->
-  <div class="action-buttons d-flex align-center mb-2" v-if="!props.inlineFilter || props.settings">
-    <v-btn v-if="props.actions?.includes('create')" color="green" class="me-2" @click="openDialog()">{{ ui.t('create') }} ✅</v-btn>
-    <v-btn v-if="props.actions?.includes('filter')" class="me-2" @click="filterDialog = true">{{ ui.t('filters') }} 🔍</v-btn>
-    <v-btn v-if="props.actions?.includes('manual')" color="primary" class="me-2" @click="fetchData()">{{ ui.t('search') }} 🔍</v-btn>
-    <v-btn v-if="props.showRefreshButton" @click="debouncedFetchData()" :loading="loading">{{ ui.t('refresh') }} 🔄</v-btn>
+  <div class="action-buttons atlas-toolbar d-flex align-center mb-2" v-if="!props.inlineFilter || props.settings">
+    <v-btn v-if="props.actions?.includes('create')" color="primary" variant="flat" @click="openDialog()"
+      ><IconPlus :size="18" aria-hidden="true" />{{ ui.t('create') }}</v-btn
+    >
+    <v-btn v-if="props.actions?.includes('filter')" variant="tonal" @click="filterDialog = true"
+      ><IconFilter :size="17" aria-hidden="true" />{{ ui.t('filters') }}</v-btn
+    >
+    <v-btn v-if="props.actions?.includes('manual')" color="primary" variant="flat" @click="fetchData()"
+      ><IconSearch :size="17" aria-hidden="true" />{{ ui.t('search') }}</v-btn
+    >
+    <v-btn v-if="props.showRefreshButton" variant="tonal" @click="debouncedFetchData()" :loading="loading"
+      ><IconRefresh :size="17" aria-hidden="true" />{{ ui.t('refresh') }}</v-btn
+    >
     <v-btn v-if="props.globalFetch" color="primary" class="me-2" @click="resetFilter()" :loading="loading">{{
       ui.t('globalSearch')
     }}</v-btn>
@@ -2018,41 +1861,54 @@ watch(
     <transition name="slide-left" appear>
       <div v-if="(props.bulkMode && hasValidSelection) || (props.enableGroupDelete && hasSelection)" class="selected-actions">
         <!-- Group Actions -->
-        <v-btn v-if="props.enableGroupDelete" color="red" size="small" class="me-2" @click="openGroupDeleteDialog">
-          <span class="me-1">🗑️</span>
-          {{ ui.t('bulkDelete') }} ({{ selectedCount }})
+        <v-btn v-if="props.enableGroupDelete" color="error" variant="tonal" size="small" class="atlas-action" @click="openGroupDeleteDialog"
+          ><IconTrash :size="16" aria-hidden="true" /> {{ ui.t('bulkDelete') }} ({{ selectedCount }})
         </v-btn>
 
         <!-- Individual Actions for Selected Items (only in bulk mode) -->
         <template v-if="props.bulkMode">
           <template v-for="item in validSelectedItems" :key="getUniqueValue(item)">
             <!-- CRUD Actions -->
-            <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" class="me-2" @click="openDialog(item)">
-              <span class="me-1">✏️</span>
-              {{ ui.t('edit') }}
-            </v-btn>
+            <v-btn
+              v-if="props.actions?.includes('edit')"
+              color="primary"
+              variant="tonal"
+              size="small"
+              class="atlas-action atlas-action--edit"
+              @click="openDialog(item)"
+              ><IconPencil :size="16" aria-hidden="true" />{{ ui.t('edit') }}</v-btn
+            >
 
-            <v-btn v-if="props.actions?.includes('delete')" color="red" size="small" class="me-2" @click="openDeleteDialog(item)">
-              <span class="me-1">🗑️</span>
-              {{ ui.t('delete') }}
-            </v-btn>
+            <v-btn
+              v-if="props.actions?.includes('delete')"
+              color="error"
+              variant="tonal"
+              size="small"
+              class="atlas-action atlas-action--delete"
+              @click="openDeleteDialog(item)"
+              ><IconTrash :size="16" aria-hidden="true" />{{ ui.t('delete') }}</v-btn
+            >
 
-            <v-btn v-if="props.actions?.includes('view')" color="purple" size="small" class="me-2" @click="goToRoute('view', item)">
-              <span class="me-1">👁️</span>
-              {{ ui.t('view') }}
-            </v-btn>
+            <v-btn
+              v-if="props.actions?.includes('view')"
+              variant="tonal"
+              size="small"
+              class="atlas-action atlas-action--view"
+              @click="goToRoute('view', item)"
+              ><IconEye :size="16" aria-hidden="true" />{{ ui.t('view') }}</v-btn
+            >
 
             <!-- Route Actions -->
             <template v-for="(routePath, routeKey) in getRoutesForItem(item)" :key="routeKey">
               <v-btn color="primary" size="small" class="me-2" @click="goToRoute(routeKey, item)">
-                <span class="me-1">➡️</span>
+                <IconExternalLink :size="16" class="me-1" aria-hidden="true" />
                 {{ String(routeKey) }}
               </v-btn>
             </template>
 
             <!-- Download Actions -->
             <v-btn v-for="(value, key) in props.downloadLink" size="small" class="me-2" :key="key" @click="download(key, item)">
-              <span class="me-1">⬇️</span>
+              <IconDownload :size="16" class="me-1" aria-hidden="true" />
               {{ key }}
             </v-btn>
 
@@ -2080,7 +1936,7 @@ watch(
                 :disabled="button.disabled"
                 @click="button.onClick(item)"
               >
-                <span v-if="(button as any).icon" class="me-1">{{ (button as any).icon }}</span>
+                <span v-if="button.icon" class="me-1">{{ button.icon }}</span>
                 {{ button.label }}
               </v-btn>
             </template>
@@ -2094,7 +1950,7 @@ watch(
                 :disabled="button.disabled"
                 @click="button.onClick(item)"
               >
-                <span v-if="(button as any).icon" class="me-1">{{ (button as any).icon }}</span>
+                <span v-if="button.icon" class="me-1">{{ button.icon }}</span>
                 {{ button.label }}
               </v-btn>
             </template>
@@ -2182,26 +2038,28 @@ watch(
   <!-- Inline Filter Section -->
   <v-card v-if="props.inlineFilter && formHeaders.length > 0" class="mb-2 pa-2 lookup-inline-filter" elevation="1">
     <!-- همیشه از headers استفاده می‌کنه، بدون شرط filterComponent -->
-    <v-container>
-      <v-row>
-        <DataTableFilterFields
-          v-model:filter-model="filterModel"
-          v-model:filter-operator-model="filterOperatorModel"
-          :headers="formHeaders"
-          :has-filter-operators="hasFilterOperators"
-          :get-header-filter-operators="getHeaderFilterOperators"
-        />
-        <v-col cols="12" md="12" class="inlineCustomAction">
-          <slot
-            name="inline-filter-actions"
-            :apply-filter="applyFilter"
-            :reset-filter="resetFilter"
-            :has-active-filters="hasActiveInlineFilters"
-            :filter-model="filterModel"
-          />
-        </v-col>
-      </v-row>
-    </v-container>
+    <AppForm hide-actions @submit="applyFilter"
+      ><FormSection hide-title id="inline-filter" :title="ui.t('filters')"
+        ><v-container>
+          <v-row>
+            <DataTableFilterFields
+              v-model:filter-model="filterModel"
+              v-model:filter-operator-model="filterOperatorModel"
+              :headers="formHeaders"
+              :has-filter-operators="hasFilterOperators"
+              :get-header-filter-operators="getHeaderFilterOperators"
+            />
+            <v-col cols="12" md="12" class="inlineCustomAction">
+              <slot
+                name="inline-filter-actions"
+                :apply-filter="applyFilter"
+                :reset-filter="resetFilter"
+                :has-active-filters="hasActiveInlineFilters"
+                :filter-model="filterModel"
+              />
+            </v-col>
+          </v-row> </v-container></FormSection
+    ></AppForm>
   </v-card>
   <!-- Selection Actions -->
   <div v-if="props.selectable && hasSelection" class="selection-actions mb-2">
@@ -2224,7 +2082,7 @@ watch(
       :class="{ 'data-table-error--empty': !items.length }"
       :description="error"
       :variant="items.length ? 'compact' : 'full'"
-      @retry="fetchData()"
+      @retry="retryAppend ? loadMore() : fetchData()"
     />
     <template v-if="loading && !isLoadingMore">
       <div class="skeleton-container" :style="{ height: `${props.height}px` }">
@@ -2274,11 +2132,13 @@ watch(
                   :aria-labelledby="`group-header-${group.groupKey}`"
                   role="region"
                 >
-                  <v-data-table
+                  <component
+                    :is="renderer"
+                    v-bind="explicitPaging ? { itemsLength: group.items.length } : {}"
                     :headers="groupedHeaders"
                     :items="group.items"
                     v-model:sort-by="tableSortBy"
-                    :items-per-page="props.showPagination ? itemsPerPage : -1"
+                    :items-per-page="!explicitPaging && props.showPagination ? itemsPerPage : -1"
                     hide-default-footer
                     class="elevation-1 group-table"
                     :no-data-text="ui.t('noRecords')"
@@ -2292,7 +2152,7 @@ watch(
                         v-if="props.selectable && props.multiSelect"
                         :model-value="selectAll"
                         @update:model-value="toggleSelectAll"
-                        :indeterminate="selectedCount > 0 && selectedCount < items.length"
+                        :indeterminate="pageSelectionCount > 0 && pageSelectionCount < visibleRows.length"
                         hide-details
                         density="compact"
                         :aria-label="ui.t('selectAllRows')"
@@ -2316,6 +2176,7 @@ watch(
                         <td
                           v-for="column in columns"
                           :key="column.key || 'unknown'"
+                          :class="column.key === 'actions' ? 'atlas-action-cell' : undefined"
                           :style="{
                             ...getColumnStyle(column, item),
                             ...(column.width
@@ -2346,25 +2207,32 @@ watch(
                             />
                           </template>
                           <template v-if="column.key === 'actions' && hasAnyActions">
-                            <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" class="mr-2" @click="openDialog(item)">
-                              {{ ui.t('edit') }}
-                            </v-btn>
+                            <v-btn
+                              v-if="props.actions?.includes('edit')"
+                              color="primary"
+                              variant="tonal"
+                              size="small"
+                              class="atlas-action atlas-action--edit"
+                              @click="openDialog(item)"
+                              ><IconPencil :size="16" aria-hidden="true" />{{ ui.t('edit') }}</v-btn
+                            >
                             <v-btn
                               v-if="props.actions?.includes('delete')"
-                              color="red"
+                              color="error"
+                              variant="tonal"
                               size="small"
-                              class="mr-2"
+                              class="atlas-action atlas-action--delete"
                               @click="openDeleteDialog(item)"
-                              >{{ ui.t('delete') }}
-                            </v-btn>
+                              ><IconTrash :size="16" aria-hidden="true" />{{ ui.t('delete') }}</v-btn
+                            >
                             <v-btn
                               v-if="props.actions?.includes('view')"
-                              color="purple"
+                              variant="tonal"
                               size="small"
-                              class="mr-2"
+                              class="atlas-action atlas-action--view"
                               @click="goToRoute('view', item)"
-                              >{{ ui.t('view') }}
-                            </v-btn>
+                              ><IconEye :size="16" aria-hidden="true" />{{ ui.t('view') }}</v-btn
+                            >
                             <template v-for="(routePath, routeKey) in getRoutesForItem(item)" :key="routeKey">
                               <v-btn color="indigo" size="small" class="mr-2" @click="goToRoute(routeKey, item)">
                                 {{ routeKey.toUpperCase() }}
@@ -2418,90 +2286,20 @@ watch(
                             </template>
                           </template>
                           <template v-else>
-                            <div class="d-flex align-center ga-1">
-                              <v-tooltip
-                                v-if="
-                                  shouldTruncate(
-                                    getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                                    getHeaderForColumn(column.key || '')
-                                  )
-                                "
-                                :text="
-                                  getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column) ?? ''
-                                "
-                                :disabled="
-                                  !getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column)
-                                "
-                                content-class="data-table-cell-tooltip"
-                              >
-                                <template #activator="{ props: tooltipProps }">
-                                  <span
-                                    v-bind="tooltipProps"
-                                    class="truncated-text data-table-preview-link"
-                                    @click.stop="
-                                      openTextPreview(
-                                        getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                                        (column.title || column.key || '') as string,
-                                        item
-                                      )
-                                    "
-                                  >
-                                    {{ truncateText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item)) }}
-                                  </span>
-                                </template>
-                              </v-tooltip>
-                              <v-tooltip
-                                v-else
-                                :text="
-                                  getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column) ?? ''
-                                "
-                                :disabled="
-                                  !getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column)
-                                "
-                                content-class="data-table-cell-tooltip"
-                              >
-                                <template #activator="{ props: tooltipProps }">
-                                  <span
-                                    v-bind="tooltipProps"
-                                    @click.stop="
-                                      shouldShowCopyButton(getHeaderForColumn(column.key || '')) &&
-                                      openTextPreview(
-                                        getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                                        (column.title || column.key || '') as string,
-                                        item
-                                      )
-                                    "
-                                    class="data-table-preview-text"
-                                    :class="{ 'data-table-preview-clickable': shouldShowCopyButton(getHeaderForColumn(column.key || '')) }"
-                                  >
-                                    {{ getTranslatedValue(getNestedValue(item, column.key || ''), column, item) }}
-                                  </span>
-                                </template>
-                              </v-tooltip>
-                              <v-btn
-                                v-if="shouldShowCopyButton(getHeaderForColumn(column.key || ''))"
-                                icon
-                                size="x-small"
-                                variant="text"
-                                color="primary"
-                                @click.stop="
-                                  openTextPreview(
-                                    getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                                    (column.title || column.key || '') as string,
-                                    item
-                                  )
-                                "
-                                class="data-table-copy-button"
-                                :aria-label="ui.t('copyField', { field: (column.title || column.key || '') as string })"
-                              >
-                                <IconCopy :size="16" />
-                              </v-btn>
-                            </div>
+                            <TableValueCell
+                              :value="getTranslatedValue(getNestedValue(item, column.key || ''), column, item)"
+                              :title="String(column.title || column.key || '')"
+                              :width="column.width"
+                              :header="headerIndex.get(column.key || '')"
+                              :truncate="props.enableTextTruncation"
+                              :limit="props.maxTextLength"
+                              @preview="openTextPreview($event, String(column.title || column.key || ''), item)"
+                            />
                           </template>
                         </td>
                       </tr>
                     </template>
-                  </v-data-table>
+                  </component>
                 </div>
               </transition>
             </div>
@@ -2511,7 +2309,7 @@ watch(
       <!-- Mobile card structure. The desktop table remains the default from md and up. -->
       <div v-if="mobileCardsEnabled" class="mobile-card-list" role="list">
         <v-card
-          v-for="item in items"
+          v-for="item in visibleRows"
           :key="getUniqueValue(item)"
           class="mobile-data-card"
           :class="{ 'mobile-data-card--selected': isSelected(item) }"
@@ -2583,13 +2381,32 @@ watch(
             </v-btn>
 
             <div v-if="hasAnyActions" class="mobile-data-card__actions" @click.stop>
-              <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" @click="openDialog(item)">{{ ui.t('edit') }}</v-btn>
-              <v-btn v-if="props.actions?.includes('delete')" color="red" size="small" @click="openDeleteDialog(item)">{{
-                ui.t('delete')
-              }}</v-btn>
-              <v-btn v-if="props.actions?.includes('view')" color="purple" size="small" @click="goToRoute('view', item)">{{
-                ui.t('view')
-              }}</v-btn>
+              <v-btn
+                v-if="props.actions?.includes('edit')"
+                color="primary"
+                variant="tonal"
+                size="small"
+                class="atlas-action atlas-action--edit"
+                @click="openDialog(item)"
+                ><IconPencil :size="16" aria-hidden="true" />{{ ui.t('edit') }}</v-btn
+              >
+              <v-btn
+                v-if="props.actions?.includes('delete')"
+                color="error"
+                variant="tonal"
+                size="small"
+                class="atlas-action atlas-action--delete"
+                @click="openDeleteDialog(item)"
+                ><IconTrash :size="16" aria-hidden="true" />{{ ui.t('delete') }}</v-btn
+              >
+              <v-btn
+                v-if="props.actions?.includes('view')"
+                variant="tonal"
+                size="small"
+                class="atlas-action atlas-action--view"
+                @click="goToRoute('view', item)"
+                ><IconEye :size="16" aria-hidden="true" />{{ ui.t('view') }}</v-btn
+              >
               <v-btn
                 v-for="(_routePath, routeKey) in getRoutesForItem(item)"
                 :key="routeKey"
@@ -2642,12 +2459,14 @@ watch(
       </div>
 
       <!-- Regular Table Structure (when not grouped) -->
-      <v-data-table
-        v-if="!props.groupBy"
+      <component
+        :is="renderer"
+        v-bind="explicitPaging ? { itemsLength: recordCount } : {}"
+        v-if="!props.groupBy && !mobileCardsEnabled"
         :headers="normalHeaders"
-        :items="items"
+        :items="visibleRows"
         v-model:sort-by="tableSortBy"
-        :items-per-page="props.showPagination ? itemsPerPage : -1"
+        :items-per-page="!explicitPaging && props.showPagination ? itemsPerPage : -1"
         hide-default-footer
         :class="['elevation-1', 'desktop-data-table', { 'bulk-select-table': props.multiSelect }]"
         :no-data-text="ui.t('noRecords')"
@@ -2661,7 +2480,7 @@ watch(
             v-if="props.selectable && props.multiSelect"
             :model-value="selectAll"
             @update:model-value="toggleSelectAll"
-            :indeterminate="selectedCount > 0 && selectedCount < items.length"
+            :indeterminate="pageSelectionCount > 0 && pageSelectionCount < visibleRows.length"
             hide-details
             density="compact"
             :aria-label="ui.t('selectAllRows')"
@@ -2682,6 +2501,7 @@ watch(
             <td
               v-for="column in columns"
               :key="column.key || 'unknown'"
+              :class="column.key === 'actions' ? 'atlas-action-cell' : undefined"
               :style="{
                 ...getColumnStyle(column, item),
                 ...(column.width ? { width: column.width + 'px', minWidth: column.width + 'px', maxWidth: column.width + 'px' } : {})
@@ -2710,15 +2530,32 @@ watch(
                 />
               </template>
               <template v-if="column.key === 'actions' && hasAnyActions">
-                <v-btn v-if="props.actions?.includes('edit')" color="blue" size="small" class="mr-2" @click="openDialog(item)">
-                  {{ ui.t('edit') }}
-                </v-btn>
-                <v-btn v-if="props.actions?.includes('delete')" color="red" size="small" class="mr-2" @click="openDeleteDialog(item)"
-                  >{{ ui.t('delete') }}
-                </v-btn>
-                <v-btn v-if="props.actions?.includes('view')" color="purple" size="small" class="mr-2" @click="goToRoute('view', item)"
-                  >{{ ui.t('view') }}
-                </v-btn>
+                <v-btn
+                  v-if="props.actions?.includes('edit')"
+                  color="primary"
+                  variant="tonal"
+                  size="small"
+                  class="atlas-action atlas-action--edit"
+                  @click="openDialog(item)"
+                  ><IconPencil :size="16" aria-hidden="true" />{{ ui.t('edit') }}</v-btn
+                >
+                <v-btn
+                  v-if="props.actions?.includes('delete')"
+                  color="error"
+                  variant="tonal"
+                  size="small"
+                  class="atlas-action atlas-action--delete"
+                  @click="openDeleteDialog(item)"
+                  ><IconTrash :size="16" aria-hidden="true" />{{ ui.t('delete') }}</v-btn
+                >
+                <v-btn
+                  v-if="props.actions?.includes('view')"
+                  variant="tonal"
+                  size="small"
+                  class="atlas-action atlas-action--view"
+                  @click="goToRoute('view', item)"
+                  ><IconEye :size="16" aria-hidden="true" />{{ ui.t('view') }}</v-btn
+                >
                 <template v-for="(routePath, routeKey) in getRoutesForItem(item)" :key="routeKey">
                   <v-btn color="indigo" size="small" class="mr-2" @click="goToRoute(routeKey, item)">
                     {{ routeKey.toUpperCase() }}
@@ -2766,82 +2603,20 @@ watch(
                 </template>
               </template>
               <template v-else>
-                <div class="d-flex align-center ga-1">
-                  <v-tooltip
-                    v-if="
-                      shouldTruncate(
-                        getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                        getHeaderForColumn(column.key || '')
-                      )
-                    "
-                    :text="getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column) ?? ''"
-                    :disabled="!getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column)"
-                    content-class="data-table-cell-tooltip"
-                  >
-                    <template #activator="{ props: tooltipProps }">
-                      <span
-                        v-bind="tooltipProps"
-                        class="truncated-text data-table-preview-link"
-                        @click.stop="
-                          openTextPreview(
-                            getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                            (column.title || column.key || '') as string,
-                            item
-                          )
-                        "
-                      >
-                        {{ truncateText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item)) }}
-                      </span>
-                    </template>
-                  </v-tooltip>
-                  <v-tooltip
-                    v-else
-                    :text="getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column) ?? ''"
-                    :disabled="!getCellTooltipText(getTranslatedValue(getNestedValue(item, column.key || ''), column, item), column)"
-                    content-class="data-table-cell-tooltip"
-                  >
-                    <template #activator="{ props: tooltipProps }">
-                      <span
-                        v-bind="tooltipProps"
-                        @click.stop="
-                          shouldShowCopyButton(getHeaderForColumn(column.key || '')) &&
-                          openTextPreview(
-                            getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                            (column.title || column.key || '') as string,
-                            item
-                          )
-                        "
-                        class="data-table-preview-text"
-                        :class="{ 'data-table-preview-clickable': shouldShowCopyButton(getHeaderForColumn(column.key || '')) }"
-                      >
-                        {{ getTranslatedValue(getNestedValue(item, column.key || ''), column, item) }}
-                      </span>
-                    </template>
-                  </v-tooltip>
-                  <v-btn
-                    v-if="shouldShowCopyButton(getHeaderForColumn(column.key || ''))"
-                    icon
-                    size="x-small"
-                    variant="text"
-                    color="primary"
-                    @click.stop="
-                      openTextPreview(
-                        getTranslatedValue(getNestedValue(item, column.key || ''), column, item),
-                        (column.title || column.key || '') as string,
-                        item
-                      )
-                    "
-                    class="data-table-copy-button"
-                    :aria-label="ui.t('copyField', { field: (column.title || column.key || '') as string })"
-                  >
-                    <IconCopy :size="16" />
-                  </v-btn>
-                </div>
+                <TableValueCell
+                  :value="getTranslatedValue(getNestedValue(item, column.key || ''), column, item)"
+                  :title="String(column.title || column.key || '')"
+                  :width="column.width"
+                  :header="headerIndex.get(column.key || '')"
+                  :truncate="props.enableTextTruncation"
+                  :limit="props.maxTextLength"
+                  @preview="openTextPreview($event, String(column.title || column.key || ''), item)"
+                />
               </template>
             </td>
           </tr>
         </template>
-      </v-data-table>
+      </component>
 
       <!-- Loading indicator for infinite scroll -->
       <div v-if="isLoadingMore" class="d-flex justify-center align-center pa-4">
@@ -2852,128 +2627,149 @@ watch(
     <!-- Custom Pagination always visible at the bottom -->
     <div v-if="props.showPagination" class="pagination-wrapper">
       <div class="d-flex justify-space-between align-center pa-3">
-        <div class="text-subtitle-3">
-          {{ totalSize === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalSize) }} /
-          {{ totalSize }} {{ ui.t('records') }}
+        <div class="atlas-count">
+          <IconListNumbers :size="18" aria-hidden="true" /><span>
+            {{ recordCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, recordCount) }} /
+            {{ recordCount }} {{ ui.t('records') }}</span
+          >
         </div>
-        <v-pagination v-model="currentPage" :length="totalPages" :total-visible="5" size="small" @update:model-value="handlePageChange" />
+        <v-pagination
+          class="atlas-pages"
+          v-model="currentPage"
+          :length="pageCount"
+          :total-visible="5"
+          size="small"
+          @update:model-value="handlePageChange"
+        />
       </div>
     </div>
   </div>
 
-  <v-dialog v-model="dialog" max-width="1400" :persistent="props.formSubmitting" :aria-label="ui.t('rowEditorDialog')">
+  <FormDialog
+    v-model="dialog"
+    :key="isEditing ? 'edit' : 'create'"
+    :size="editor?.size"
+    :fallback-width="editor ? 720 : 1400"
+    :title="editor?.title ?? (isEditing ? ui.t('editTitle') : ui.t('createTitle'))"
+    :aria-label="editor?.title ?? ui.t('rowEditorDialog')"
+    :busy="mutationPending"
+    :legacy="legacyEditor"
+    :submit-label="isEditing ? ui.t('save') : ui.t('create')"
+  >
+    <component
+      v-if="editorComponent"
+      :is="editorComponent"
+      v-bind="editorProps"
+      v-model="formModel"
+      @submit="legacyEditor || managedForm || props.formOwnsSubmit ? submitOwned($event) : saveItem()"
+    />
+    <AppForm v-else @submit="saveItem">
+      <FormSection id="table-editor" :title="editor?.title ?? (isEditing ? ui.t('editTitle') : ui.t('createTitle'))">
+        <v-row>
+          <v-col
+            v-for="header in formHeaders"
+            :key="resolveHeaderKey(header)"
+            :cols="12"
+            :md="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
+          >
+            <template v-if="!header.hidden">
+              <ShamsiDatePicker
+                v-if="isDateHeader(header)"
+                v-model="formModel[resolveHeaderKey(header)] as string | [string, string] | null"
+                :label="resolveHeaderTitle(header)"
+                :disabled="isHeaderDisabled(header)"
+                :mode="header.dateMode || 'single'"
+              />
+              <v-autocomplete
+                v-else-if="hasAutocomplete(header)"
+                v-model="formModel[resolveHeaderKey(header)]"
+                :label="resolveHeaderTitle(header)"
+                :items="resolveAutocompleteItems(header, formModel)"
+                :item-title="resolveAutocompleteItemTitle(header)"
+                :item-value="resolveAutocompleteItemValue(header)"
+                :return-object="resolveAutocompleteReturnObject(header)"
+                :multiple="resolveAutocompleteMultiple(header)"
+                :chips="resolveAutocompleteMultiple(header)"
+                :closable-chips="resolveAutocompleteMultiple(header)"
+                :disabled="isHeaderDisabled(header)"
+                clearable
+                variant="outlined"
+                attach
+                :menu-props="{ zIndex: 20000 }"
+              />
+              <MoneyInput
+                v-else-if="isMoneyHeader(header)"
+                v-model="formModel[resolveHeaderKey(header)] as number"
+                :label="resolveHeaderTitle(header)"
+                :disabled="isHeaderDisabled(header)"
+              />
+              <v-textarea
+                v-else-if="isTextareaHeader(header)"
+                v-model="formModel[resolveHeaderKey(header)]"
+                :label="resolveHeaderTitle(header)"
+                variant="outlined"
+                :disabled="isHeaderDisabled(header)"
+                :dir="(header as Header).dir"
+                auto-grow
+                rows="3"
+              />
+              <ToggleSwitch
+                v-else-if="isToggleHeader(header)"
+                v-model="formModel[resolveHeaderKey(header)] as string | boolean"
+                :label="resolveHeaderTitle(header)"
+                type="boolean"
+                activeColor="#3bd32a"
+                inactiveColor="#d32a2a"
+                :options="[
+                  { value: 'true', label: ui.t('yes'), icon: IconCheck },
+                  { value: 'false', label: ui.t('no'), icon: IconSquareX }
+                ]"
+              />
+              <v-text-field
+                v-else
+                v-model="formModel[resolveHeaderKey(header)]"
+                :label="resolveHeaderTitle(header)"
+                variant="outlined"
+                :disabled="isHeaderDisabled(header)"
+                :type="getFieldInputType(header)"
+                :dir="(header as Header).dir"
+              />
+            </template>
+          </v-col>
+        </v-row>
+      </FormSection>
+    </AppForm>
+    <template v-if="legacyEditor" #actions="{ cancel }">
+      <v-btn variant="tonal" color="error" :disabled="mutationPending" @click="cancel">{{ ui.t('cancel') }}</v-btn>
+      <v-btn
+        v-if="!managedForm && !props.formOwnsSubmit"
+        color="primary"
+        :loading="mutation === 'save'"
+        :disabled="mutationPending"
+        @click="saveItem"
+        >{{ isEditing ? ui.t('save') : ui.t('create') }}</v-btn
+      >
+    </template>
+  </FormDialog>
+  <FormDialog v-if="props.viewForm" v-model="viewOpen" :title="props.viewForm.title ?? ui.t('view')" :size="props.viewForm.size" read-only>
+    <component :is="props.viewForm.component" v-bind="props.viewForm.props" :model-value="viewItem" />
+  </FormDialog>
+
+  <v-dialog v-model="deleteDialog" :persistent="mutationPending" max-width="400" :aria-label="ui.t('deleteRowDialog')">
     <v-card>
-      <v-card-title>{{ isEditing ? ui.t('editTitle') : ui.t('createTitle') }}</v-card-title>
-      <v-card-text>
-        <v-container>
-          <component
-            v-if="props.formComponent"
-            :is="props.formComponent"
-            v-model="formModel"
-            v-bind="props.formProps"
-            @submit="props.formOwnsSubmit && emit('form-submit', $event)"
-          />
-          <AppForm v-else>
-            <FormSection id="table-editor" :title="isEditing ? ui.t('editTitle') : ui.t('createTitle')">
-              <v-row>
-                <v-col
-                  v-for="header in formHeaders"
-                  :key="resolveHeaderKey(header)"
-                  :cols="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
-                  :md="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
-                >
-                  <template v-if="!header.hidden">
-                    <ShamsiDatePicker
-                      v-if="isDateHeader(header)"
-                      v-model="formModel[resolveHeaderKey(header)]"
-                      :label="resolveHeaderTitle(header)"
-                      :disabled="isHeaderDisabled(header)"
-                      :mode="header.dateMode || 'single'"
-                    />
-                    <v-autocomplete
-                      v-else-if="hasAutocomplete(header)"
-                      v-model="formModel[resolveHeaderKey(header)]"
-                      :label="resolveHeaderTitle(header)"
-                      :items="resolveAutocompleteItems(header, formModel.value)"
-                      :item-title="resolveAutocompleteItemTitle(header)"
-                      :item-value="resolveAutocompleteItemValue(header)"
-                      :return-object="resolveAutocompleteReturnObject(header)"
-                      :multiple="resolveAutocompleteMultiple(header)"
-                      :chips="resolveAutocompleteMultiple(header)"
-                      :closable-chips="resolveAutocompleteMultiple(header)"
-                      :disabled="isHeaderDisabled(header)"
-                      clearable
-                      variant="outlined"
-                      attach
-                      :menu-props="{ zIndex: 20000 }"
-                    />
-                    <MoneyInput
-                      v-else-if="isMoneyHeader(header)"
-                      v-model="formModel[resolveHeaderKey(header)] as number"
-                      :label="resolveHeaderTitle(header)"
-                      :disabled="isHeaderDisabled(header)"
-                    />
-                    <v-textarea
-                      v-else-if="isTextareaHeader(header)"
-                      v-model="formModel[resolveHeaderKey(header)]"
-                      :label="resolveHeaderTitle(header)"
-                      variant="outlined"
-                      :disabled="isHeaderDisabled(header)"
-                      :dir="(header as Header).dir"
-                      auto-grow
-                      rows="3"
-                    />
-                    <ToggleSwitch
-                      v-else-if="isToggleHeader(header)"
-                      v-model="formModel[resolveHeaderKey(header)]"
-                      :label="resolveHeaderTitle(header)"
-                      type="boolean"
-                      activeColor="#3bd32a"
-                      inactiveColor="#d32a2a"
-                      :options="[
-                        { value: 'true', label: ui.t('yes'), icon: IconCheck },
-                        { value: 'false', label: ui.t('no'), icon: IconSquareX }
-                      ]"
-                    />
-                    <v-text-field
-                      v-else
-                      v-model="formModel[resolveHeaderKey(header)]"
-                      :label="resolveHeaderTitle(header)"
-                      variant="outlined"
-                      :disabled="isHeaderDisabled(header)"
-                      :type="getFieldInputType(header)"
-                      :dir="(header as Header).dir"
-                    />
-                  </template>
-                </v-col>
-              </v-row>
-            </FormSection>
-            <template #actions><span hidden aria-hidden="true"></span></template>
-          </AppForm>
-        </v-container>
-      </v-card-text>
+      <v-card-title>{{ ui.t('deleteItemTitle') }}</v-card-title>
+      <v-card-text>{{ ui.t('deleteItemDescription') }}</v-card-text>
       <v-card-actions>
-        <v-btn variant="tonal" color="error" :disabled="props.formSubmitting" @click="dialog = false">{{ ui.t('cancel') }}</v-btn>
-        <v-btn v-if="!props.formOwnsSubmit || !props.formComponent" color="primary" @click="saveItem">{{
-          isEditing ? ui.t('save') : ui.t('create')
+        <v-btn color="grey" :disabled="mutationPending" @click="deleteDialog = false">{{ ui.t('cancel') }}</v-btn>
+        <v-btn color="red" :loading="mutation === 'delete'" :disabled="mutationPending || loading" @click="deleteItem()">{{
+          ui.t('delete')
         }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 
-  <v-dialog v-model="deleteDialog" max-width="400" :aria-label="ui.t('deleteRowDialog')">
-    <v-card>
-      <v-card-title>{{ ui.t('deleteItemTitle') }}</v-card-title>
-      <v-card-text>{{ ui.t('deleteItemDescription') }}</v-card-text>
-      <v-card-actions>
-        <v-btn color="grey" @click="deleteDialog = false">{{ ui.t('cancel') }}</v-btn>
-        <v-btn color="red" @click="deleteItem(String(itemToDelete ? getUniqueValue(itemToDelete) : ''))">{{ ui.t('delete') }}</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
-
   <!-- Group Delete Confirmation Dialog -->
-  <v-dialog v-model="groupDeleteDialog" max-width="500" :aria-label="ui.t('bulkDeleteDialog')">
+  <v-dialog v-model="groupDeleteDialog" :persistent="mutationPending" max-width="500" :aria-label="ui.t('bulkDeleteDialog')">
     <v-card>
       <v-card-title class="text-h6">
         <v-icon color="red" class="me-2">🗑️</v-icon>
@@ -2981,14 +2777,16 @@ watch(
       </v-card-title>
       <v-card-text>
         <p>
-          {{ ui.t('deleteSelectedDescription', { count: selectedCount }) }}
+          {{ ui.t('deleteSelectedDescription', { count: pendingDelete?.ids.length ?? 0 }) }}
         </p>
         <v-alert type="warning" variant="tonal" class="mt-3">{{ ui.t('irreversibleAction') }}</v-alert>
       </v-card-text>
       <v-card-actions>
         <v-spacer></v-spacer>
-        <v-btn color="grey" @click="groupDeleteDialog = false">{{ ui.t('cancel') }}</v-btn>
-        <v-btn color="red" @click="deleteGroupItems" :loading="loading">{{ ui.t('delete') }} {{ selectedCount }} {{ ui.t('items') }}</v-btn>
+        <v-btn color="grey" :disabled="mutationPending" @click="groupDeleteDialog = false">{{ ui.t('cancel') }}</v-btn>
+        <v-btn color="red" @click="deleteGroupItems" :disabled="mutationPending || loading" :loading="mutation === 'bulk'"
+          >{{ ui.t('delete') }} {{ pendingDelete?.ids.length ?? 0 }} {{ ui.t('items') }}</v-btn
+        >
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -3004,118 +2802,113 @@ watch(
     </v-card>
   </v-dialog>
   <!-- Filter Dialog -->
-  <v-dialog v-model="filterDialog" max-width="1600" content-class="white-list-filter-dialog">
-    <v-card>
-      <v-card-title class="d-flex align-center justify-space-between">
-        <span>{{ ui.t('filters') }}</span>
-        <v-btn icon="mdi-close" variant="text" size="small" :aria-label="ui.t('close')" @click="filterDialog = false" />
-      </v-card-title>
-      <v-card-text>
-        <component
-          v-if="props.filterComponent"
-          :is="props.filterComponent"
-          :model-value="filterModel"
-          @update:modelValue="filterModel = $event"
-          @apply="handleFilterApply"
-        />
-        <template v-else>
-          <v-container>
-            <v-row>
-              <v-col
-                v-for="header in formHeaders"
-                :key="resolveHeaderKey(header)"
-                :cols="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
-                :md="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
-              >
-                <template v-if="!header.hidden">
-                  <!-- Operator selector for Java-style filters (only if header has filterOperators configured) -->
-                  <v-select
-                    v-if="hasFilterOperators(header)"
-                    v-model="filterOperatorModel[resolveHeaderKey(header)]"
-                    :items="getHeaderFilterOperators(header)"
-                    item-title="label"
-                    item-value="value"
-                    density="compact"
-                    variant="underlined"
-                    hide-details
-                    class="mb-1"
-                    :menu-props="{ zIndex: 20000 }"
-                  />
-                  <ShamsiDatePicker
-                    v-if="isDateHeader(header)"
-                    v-model="filterModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    :disabled="isHeaderDisabled(header)"
-                    :mode="header.dateMode || 'single'"
-                  />
-                  <v-autocomplete
-                    v-else-if="hasAutocomplete(header)"
-                    v-model="filterModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    :items="resolveAutocompleteItems(header, filterModel.value)"
-                    :item-title="resolveAutocompleteItemTitle(header)"
-                    :item-value="resolveAutocompleteItemValue(header)"
-                    :return-object="resolveAutocompleteReturnObject(header)"
-                    :multiple="resolveAutocompleteMultiple(header)"
-                    :chips="resolveAutocompleteMultiple(header)"
-                    :closable-chips="resolveAutocompleteMultiple(header)"
-                    :disabled="isHeaderDisabled(header)"
-                    clearable
-                    variant="outlined"
-                    :menu-props="{ zIndex: 20000 }"
-                  />
-                  <MoneyInput
-                    v-else-if="isMoneyHeader(header)"
-                    v-model="filterModel[resolveHeaderKey(header)] as number"
-                    :label="resolveHeaderTitle(header)"
-                    :disabled="isHeaderDisabled(header)"
-                    :empty-value="null"
-                  />
-                  <v-textarea
-                    v-else-if="isTextareaHeader(header)"
-                    v-model="filterModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    variant="outlined"
-                    :disabled="isHeaderDisabled(header)"
-                    :dir="(header as Header).dir"
-                    auto-grow
-                    rows="3"
-                  />
-                  <ToggleSwitch
-                    v-else-if="isToggleHeader(header)"
-                    v-model="filterModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    type="boolean"
-                    activeColor="#3bd32a"
-                    inactiveColor="#d32a2a"
-                    :options="[
-                      { value: 'true', label: ui.t('yes'), icon: IconCheck },
-                      { value: 'false', label: ui.t('no'), icon: IconSquareX }
-                    ]"
-                  />
-                  <v-text-field
-                    v-else
-                    v-model="filterModel[resolveHeaderKey(header)]"
-                    :label="resolveHeaderTitle(header)"
-                    variant="outlined"
-                    :disabled="isHeaderDisabled(header)"
-                    :type="getFieldInputType(header)"
-                    :dir="(header as Header).dir"
-                  />
-                </template>
-              </v-col>
-            </v-row>
-          </v-container>
-        </template>
-      </v-card-text>
-      <v-card-actions v-if="!props.filterComponent">
-        <v-spacer></v-spacer>
-        <v-btn color="grey" variant="tonal" @click="resetFilter">{{ ui.t('resetFilters') }}</v-btn>
-        <v-btn color="primary" @click="applyFilter">{{ ui.t('applyFilters') }}</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
-
+  <FormDialog
+    v-model="filterDialog"
+    :title="props.filterForm?.title ?? ui.t('filters')"
+    :size="props.filterForm?.size"
+    :fallback-width="props.filterForm ? 720 : 1600"
+    content-class="white-list-filter-dialog"
+    :legacy="!!props.filterComponent && !props.filterForm?.component"
+    :reset="resetFilter"
+    :submit-label="ui.t('applyFilters')"
+  >
+    <component
+      v-if="filterComponent"
+      :is="filterComponent"
+      v-bind="props.filterForm?.props"
+      v-model="filterModel"
+      @apply="handleFilterApply"
+    />
+    <AppForm v-else @submit="applyFilter">
+      <FormSection id="table-filter" :title="props.filterForm?.title ?? ui.t('filters')">
+        <v-row>
+          <v-col
+            v-for="header in formHeaders"
+            :key="resolveHeaderKey(header)"
+            :cols="12"
+            :md="header.cols ? (typeof header.cols === 'number' ? header.cols : Number(header.cols)) : 4"
+          >
+            <template v-if="!header.hidden">
+              <!-- Operator selector for Java-style filters (only if header has filterOperators configured) -->
+              <v-select
+                v-if="hasFilterOperators(header)"
+                v-model="filterOperatorModel[resolveHeaderKey(header)]"
+                :items="getHeaderFilterOperators(header)"
+                item-title="label"
+                item-value="value"
+                density="compact"
+                variant="underlined"
+                hide-details
+                class="mb-1"
+                :menu-props="{ zIndex: 20000 }"
+              />
+              <ShamsiDatePicker
+                v-if="isDateHeader(header)"
+                v-model="filterModel[resolveHeaderKey(header)] as string | [string, string] | null"
+                :label="resolveHeaderTitle(header)"
+                :disabled="isHeaderDisabled(header)"
+                :mode="header.dateMode || 'single'"
+              />
+              <v-autocomplete
+                v-else-if="hasAutocomplete(header)"
+                v-model="filterModel[resolveHeaderKey(header)]"
+                :label="resolveHeaderTitle(header)"
+                :items="resolveAutocompleteItems(header, filterModel)"
+                :item-title="resolveAutocompleteItemTitle(header)"
+                :item-value="resolveAutocompleteItemValue(header)"
+                :return-object="resolveAutocompleteReturnObject(header)"
+                :multiple="resolveAutocompleteMultiple(header)"
+                :chips="resolveAutocompleteMultiple(header)"
+                :closable-chips="resolveAutocompleteMultiple(header)"
+                :disabled="isHeaderDisabled(header)"
+                clearable
+                variant="outlined"
+                :menu-props="{ zIndex: 20000 }"
+              />
+              <MoneyInput
+                v-else-if="isMoneyHeader(header)"
+                v-model="filterModel[resolveHeaderKey(header)] as number"
+                :label="resolveHeaderTitle(header)"
+                :disabled="isHeaderDisabled(header)"
+                :empty-value="null"
+              />
+              <v-textarea
+                v-else-if="isTextareaHeader(header)"
+                v-model="filterModel[resolveHeaderKey(header)]"
+                :label="resolveHeaderTitle(header)"
+                variant="outlined"
+                :disabled="isHeaderDisabled(header)"
+                :dir="(header as Header).dir"
+                auto-grow
+                rows="3"
+              />
+              <ToggleSwitch
+                v-else-if="isToggleHeader(header)"
+                v-model="filterModel[resolveHeaderKey(header)] as string | boolean"
+                :label="resolveHeaderTitle(header)"
+                type="boolean"
+                activeColor="#3bd32a"
+                inactiveColor="#d32a2a"
+                :options="[
+                  { value: 'true', label: ui.t('yes'), icon: IconCheck },
+                  { value: 'false', label: ui.t('no'), icon: IconSquareX }
+                ]"
+              />
+              <v-text-field
+                v-else
+                v-model="filterModel[resolveHeaderKey(header)]"
+                :label="resolveHeaderTitle(header)"
+                variant="outlined"
+                :disabled="isHeaderDisabled(header)"
+                :type="getFieldInputType(header)"
+                :dir="(header as Header).dir"
+              />
+            </template>
+          </v-col>
+        </v-row>
+      </FormSection>
+    </AppForm>
+  </FormDialog>
   <!-- Text Preview Dialog -->
   <v-dialog v-model="textPreviewDialog" max-width="800">
     <v-card>

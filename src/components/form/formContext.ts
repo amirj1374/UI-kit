@@ -18,6 +18,8 @@ export interface FormSectionRegistration {
 export interface AppFormContext {
   formId: string;
   mode: ComputedRef<FormPresentation>;
+  readonly singleInDialog: boolean;
+  readonly readOnly: boolean;
   register: (section: FormSectionRegistration) => void;
   unregister: (id: string) => void;
   /** Tabs/stepper: the section currently shown. Always true in continuous/accordion. */
@@ -33,3 +35,13 @@ export const appFormKey: InjectionKey<AppFormContext> = Symbol('AppForm');
 
 export const sectionDomId = (formId: string, sectionId: string, part: 'panel' | 'tab' | 'heading' | 'body') =>
   `${formId}-${part}-${sectionId}`;
+
+/** Optional host for the outermost AppForm in a dialog. */
+export interface FormDialogActions {
+  readonly busy: boolean;
+  readonly readOnly: boolean;
+  readonly label?: string;
+  cancel: () => void;
+  reset?: () => void;
+}
+export const formDialogKey: InjectionKey<FormDialogActions | null> = Symbol('FormDialog');

@@ -1,6 +1,6 @@
-import { defineComponent } from 'vue';
-import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { defineAsyncComponent, defineComponent } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import ShamsiDatePicker from '@/components/shared/ShamsiDatePicker.vue';
 
 const PickerStub = defineComponent({
@@ -23,6 +23,21 @@ const mountPicker = (props: Record<string, unknown> = {}) =>
   });
 
 describe('ShamsiDatePicker', () => {
+  it.each([false, true])('handles clicks before the async picker loads, disabled=%s', async (disabled) => {
+    const focus = vi.fn();
+    const Picker = defineComponent({ methods: { focus }, template: '<span />' });
+    const wrapper = mount(ShamsiDatePicker, {
+      global: { components: { Vue3PersianDatetimePicker: defineAsyncComponent(async () => Picker) }, stubs: { VTextField: TextFieldStub } }
+    });
+    const field = wrapper.getComponent(TextFieldStub);
+    field.vm.$emit('click:append-inner');
+    field.vm.$emit('click:append-inner');
+    expect(focus).not.toHaveBeenCalled();
+    await wrapper.setProps({ disabled });
+    await flushPromises();
+    expect(focus).toHaveBeenCalledTimes(disabled ? 0 : 1);
+    wrapper.unmount();
+  });
   it('passes disabled state to the underlying picker and supports empty values', () => {
     const wrapper = mountPicker({ disabled: true });
     expect(wrapper.get('input').attributes()).toHaveProperty('disabled');
@@ -71,4 +86,14 @@ describe('ShamsiDatePicker', () => {
     await wrapper.getComponent(PickerStub).vm.$emit('change', 'not-a-date');
     expect(wrapper.emitted('update:modelValue')).toEqual([['']]);
   });
+});
+
+it('accepts Moment dates without shifting the calendar day and rejects malformed adapters', () => {
+  const wrapper = mountPicker({ outputFormat: 'date-only', type: 'date' });
+  const picker = wrapper.getComponent(PickerStub);
+  picker.vm.$emit('change', { _isAMomentObject: true, toDate: () => new Date(2026, 0, 2) });
+  picker.vm.$emit('change', { _isAMomentObject: true, toDate: () => null });
+  picker.vm.$emit('change', { _isAMomentObject: true });
+  expect(wrapper.emitted('update:modelValue')).toEqual([['2026-01-02'], [''], ['']]);
+  wrapper.unmount();
 });

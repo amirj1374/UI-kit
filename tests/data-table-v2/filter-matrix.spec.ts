@@ -1,3 +1,4 @@
+import type { FilterSlot } from './harness';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAxiosMock, createPaginatedResponse, flushTable, mountDataTable } from './harness';
 import type { FilterOperator, Header } from '@/types/componentTypes/DataTableTypes';
@@ -7,11 +8,16 @@ afterEach(() => vi.useRealTimers());
 async function applyInlineFilter(headers: Header[], values: Record<string, unknown>) {
   vi.useFakeTimers();
   const axios = createAxiosMock();
-  let slotProps: any;
+  let slotProps!: FilterSlot;
   const mounted = await mountDataTable({
     axios,
     props: { inlineFilter: true, headers },
-    slots: { 'inline-filter-actions': (props: any) => { slotProps = props; return 'filters'; } }
+    slots: {
+      'inline-filter-actions': (props) => {
+        slotProps = props;
+        return 'filters';
+      }
+    }
   });
   Object.assign(slotProps.filterModel, values);
   slotProps.applyFilter();
@@ -21,14 +27,21 @@ async function applyInlineFilter(headers: Header[], values: Record<string, unkno
 
 describe('CustomDataTableV2 filter operator matrix', () => {
   it.each<FilterOperator>([
-    'equals', 'notEquals', 'contains', 'doesNotContain', 'greaterThan', 'lessThan',
-    'greaterThanOrEqual', 'lessThanOrEqual'
+    'equals',
+    'notEquals',
+    'contains',
+    'doesNotContain',
+    'greaterThan',
+    'lessThan',
+    'greaterThanOrEqual',
+    'lessThanOrEqual'
   ])('wires the %s operator to its existing Spring-style request key', async (operator) => {
     const { axios } = await applyInlineFilter(
       [{ title: 'Value', key: 'value', filterOperators: [operator], defaultFilterOperator: operator }],
       { value: operator.includes('Than') ? 10 : 'Alpha' }
     );
     expect(axios.get).toHaveBeenCalledWith('/api/items', {
+      signal: expect.any(AbortSignal),
       params: { [`value.${operator}`]: operator.includes('Than') ? 10 : 'Alpha', page: 0, size: 10 }
     });
   });
@@ -43,7 +56,10 @@ describe('CustomDataTableV2 filter operator matrix', () => {
       ],
       { count: 0, enabled: false, nil: null, empty: '' }
     );
-    expect(axios.get).toHaveBeenCalledWith('/api/items', { params: { count: 0, enabled: false, page: 0, size: 10 } });
+    expect(axios.get).toHaveBeenCalledWith('/api/items', {
+      signal: expect.any(AbortSignal),
+      params: { count: 0, enabled: false, page: 0, size: 10 }
+    });
   });
 
   it('maps IN arrays, specified false, and simultaneous filters', async () => {
@@ -56,6 +72,7 @@ describe('CustomDataTableV2 filter operator matrix', () => {
       { status: ['ACTIVE', 'PENDING'], present: false, name: 'Ali' }
     );
     expect(axios.get).toHaveBeenCalledWith('/api/items', {
+      signal: expect.any(AbortSignal),
       params: { 'status.in': 'ACTIVE,PENDING', 'present.specified': false, name: 'Ali', page: 0, size: 10 }
     });
   });
@@ -67,17 +84,17 @@ describe('CustomDataTableV2 filter operator matrix', () => {
       props: { autoFetch: true, headers: [{ title: 'Date', key: 'createdAt', type: 'date', dateMode: 'range' }] }
     });
     await flushTable();
-    expect((wrapper.vm as any).getItems()[0].createdAt).toBe('1403/01/01');
+    expect(wrapper.vm.getItems()[0].createdAt).toBe('1403/01/01');
   });
 
-  it('keeps remote sorting explicitly absent from requests', async () => {
+  it('omits sort before a column is selected', async () => {
     const axios = createAxiosMock(createPaginatedResponse([{ id: 1, name: 'Alpha' }]));
     const { wrapper } = await mountDataTable({
       axios,
       props: { autoFetch: true, headers: [{ title: 'Name', key: 'name', sortable: true }] }
     });
     await flushTable();
-    expect(axios.get).toHaveBeenLastCalledWith('/api/items', { params: { page: 0, size: 10 } });
+    expect(axios.get).toHaveBeenLastCalledWith('/api/items', { signal: expect.any(AbortSignal), params: { page: 0, size: 10 } });
     expect(wrapper.findComponent({ name: 'VDataTable' }).exists()).toBe(true);
   });
 

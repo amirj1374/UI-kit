@@ -60,3 +60,5 @@ For tests, `mountWithApp` installs Vuetify, UI Kit, Pinia, and a memory router, 
 These foundations are designed to avoid browser side effects, but the wider package still contains browser-only components and is not claimed to be fully SSR-compatible. The documented package-root APIs are the stable Stage 1 surface; full i18n, accessibility certification, and multi-brand governance are explicitly outside this phase.
 
 Dependency audit status: `happy-dom` is a development-only test environment dependency and requires a major update for the published fixes. `xlsx` is an optional runtime export feature with no registry fix available in the currently used package line. Neither finding is suppressed; avoid processing untrusted spreadsheets and evaluate the Happy DOM major upgrade separately.
+
+For app-specific table HTTP defaults, use the [table client injection key](utils/HTTP.md#app-scoped-table-client). The transport is scoped to the Vue application and separate from reactive theme and localization settings.

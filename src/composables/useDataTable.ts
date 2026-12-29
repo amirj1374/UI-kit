@@ -6,11 +6,15 @@ import type { Ref } from 'vue';
 
 export interface DataTableOptions {
   apiResource: string;
-  queryParams?: Record<string, any>;
+  queryParams?: Record<string, unknown>;
   pageSize?: number;
   autoFetch?: boolean;
 }
 
+interface PageResult<T> {
+  data: T[];
+  meta?: { current_page: number; per_page: number; total: number; last_page: number };
+}
 export interface PaginationState {
   currentPage: number;
   itemsPerPage: number;
@@ -18,7 +22,8 @@ export interface PaginationState {
   totalPages: number;
 }
 
-export function useDataTable<T = any>(options: DataTableOptions) {
+/** Standalone page/per_page and meta transport. CustomDataTable manages its own data. */
+export function useDataTable<T = Record<string, unknown>>(options: DataTableOptions) {
   const items = ref<T[]>([]) as Ref<T[]>;
   const loading = ref(false);
   const error = ref<string | null>(null);
@@ -32,7 +37,7 @@ export function useDataTable<T = any>(options: DataTableOptions) {
     totalPages: 1
   });
 
-  const fetchData = async (params: Record<string, any> = {}) => {
+  const fetchData = async (params: Record<string, unknown> = {}) => {
     if (loading.value) return;
 
     loading.value = true;
@@ -40,7 +45,7 @@ export function useDataTable<T = any>(options: DataTableOptions) {
 
     try {
       const axiosInstance = getAxiosInstance();
-      const response = await axiosInstance.get(options.apiResource, {
+      const response = await axiosInstance.get<PageResult<T>>(options.apiResource, {
         params: {
           page: pagination.value.currentPage,
           per_page: pagination.value.itemsPerPage,
@@ -66,8 +71,13 @@ export function useDataTable<T = any>(options: DataTableOptions) {
       }
 
       return data;
-    } catch (err: any) {
-      error.value = err.response?.data?.message || 'Failed to fetch data';
+    } catch (err: unknown) {
+      const response = err && typeof err === 'object' && 'response' in err ? err.response : undefined;
+      const data = response && typeof response === 'object' && 'data' in response ? response.data : undefined;
+      error.value =
+        data && typeof data === 'object' && 'message' in data && typeof data.message === 'string' && data.message
+          ? data.message
+          : 'Failed to fetch data';
       reportError('Error fetching data:', err);
       throw err;
     } finally {
@@ -86,7 +96,7 @@ export function useDataTable<T = any>(options: DataTableOptions) {
 
     try {
       const axiosInstance = getAxiosInstance();
-      const response = await axiosInstance.get(options.apiResource, {
+      const response = await axiosInstance.get<PageResult<T>>(options.apiResource, {
         params: {
           page: pagination.value.currentPage,
           per_page: pagination.value.itemsPerPage,

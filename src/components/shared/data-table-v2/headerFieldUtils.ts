@@ -43,9 +43,9 @@ export const resolveAutocompleteMultiple = (header: Header): boolean => (header 
 
 export const resolveAutocompleteItems = (
   header: Header,
-  context: Record<string, any> | undefined,
-  formModel: Record<string, any>
-): any[] => {
+  context: Record<string, unknown> | undefined,
+  formModel: Record<string, unknown>
+): unknown[] => {
   const enhancedHeader = header as EnhancedHeader;
   const source = enhancedHeader.autocompleteItems;
   if (!source) return [];
@@ -65,13 +65,15 @@ export const resolveAutocompleteItems = (
   }
 };
 
-export const resolveHeaderDefaultValue = (header: Header, context: Record<string, any>): unknown => {
+export const resolveHeaderDefaultValue = (header: Header, context: Record<string, unknown>): unknown => {
   const { defaultValue } = header;
   if (defaultValue === undefined) return undefined;
-  if (typeof defaultValue === 'function') {
-    return (defaultValue as (ctx: Record<string, any>) => unknown)(context);
+  try {
+    return typeof defaultValue === 'function' ? defaultValue(context) : unref(defaultValue);
+  } catch (error) {
+    reportError('Error resolving default value for header:', header.key, error);
+    return undefined;
   }
-  return defaultValue;
 };
 
 export const getNestedValue = (obj: Record<string, unknown>, path: string): unknown =>

@@ -33,3 +33,11 @@ The removal itself requires a separately approved major release.
 
 `tests/quality/independence.spec.ts` fails if the generic tiers (`components`, `composables`,
 `platform`, `directives`, `validators`) import these modules, and checks the deprecation tags.
+
+### Internal route helper
+
+The legacy features barrel still references useRouteGuard. Its canAccessRoute compatibility stub always returns true and is deprecated. It does not evaluate permissions. Do not rely on it for access checks. The host router owns access decisions and the package root does not export the helper. No permission policy was added.
+
+## Legacy initializer types
+
+JwtConfig, JwtInitializer and AppBootstrap accept a user type shared by getUserInfo and both setters. Without one the user defaults to unknown. Keycloak callback types follow the installed adapter. The legacy plain option is forwarded for compatibility and is outside the installed adapter type. Keep authentication in the consuming app for new integrations.

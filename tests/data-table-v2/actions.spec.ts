@@ -10,7 +10,7 @@ describe('CustomDataTableV2 pagination and infinite scrolling', () => {
     const pagination = wrapper.findComponent({ name: 'VPagination' });
     pagination.vm.$emit('update:modelValue', 2);
     await new Promise((resolve) => setTimeout(resolve, 350));
-    expect(axios.get).toHaveBeenLastCalledWith('/api/items', { params: { page: 1, size: 10 } });
+    expect(axios.get).toHaveBeenLastCalledWith('/api/items', { signal: expect.any(AbortSignal), params: { page: 1, size: 10 } });
   });
 
   it('appends the next page once near the scroll boundary', async () => {
@@ -28,8 +28,8 @@ describe('CustomDataTableV2 pagination and infinite scrolling', () => {
     });
     await container.trigger('scroll');
     await flushTable();
-    expect((wrapper.vm as any).getItems().map((item: any) => item.name)).toEqual(['First', 'Second']);
-    expect(axios.get).toHaveBeenLastCalledWith('/api/items', { params: { page: 1, size: 10 } });
+    expect(wrapper.vm.getItems().map((item) => item.name)).toEqual(['First', 'Second']);
+    expect(axios.get).toHaveBeenLastCalledWith('/api/items', { signal: expect.any(AbortSignal), params: { page: 1, size: 10 } });
   });
 });
 
@@ -77,7 +77,10 @@ describe('CustomDataTableV2 export, download, and errors', () => {
     const axios = createAxiosMock();
     axios.get.mockResolvedValueOnce({ data: btoa('file') });
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    const { wrapper } = await mountDataTable({ axios, props: { enableExport: true, exportUrl: '/exports/items', exportFileName: 'items.xlsx' } });
+    const { wrapper } = await mountDataTable({
+      axios,
+      props: { enableExport: true, exportUrl: '/exports/items', exportFileName: 'items.xlsx' }
+    });
     await findActionButton(wrapper, 'گزارش کلی')!.trigger('click');
     await flushTable();
     expect(axios.get).toHaveBeenCalledWith('/exports/items', { params: { page: 0, size: 10 } });
@@ -104,11 +107,11 @@ describe('CustomDataTableV2 export, download, and errors', () => {
     const axios = createAxiosMock();
     axios.get.mockRejectedValueOnce({ response: { status: 500 } });
     const { wrapper } = await mountDataTable({ axios });
-    await (wrapper.vm as any).fetchData();
+    await wrapper.vm.fetchData();
     await flushTable();
     expect(wrapper.find('[role="alert"]').text()).toContain('500');
     axios.get.mockResolvedValueOnce(createPaginatedResponse([{ id: 1, name: 'Recovered' }]));
-    await (wrapper.vm as any).fetchData();
+    await wrapper.vm.fetchData();
     await flushTable();
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
     expect(wrapper.text()).toContain('Recovered');

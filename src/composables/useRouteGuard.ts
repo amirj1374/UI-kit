@@ -6,13 +6,10 @@ export function useRouteGuard() {
   const router = useRouter();
   const route = useRoute();
 
-  // Check if user can access a specific route by inspecting meta.permission
-  const canAccessRoute = (routePath: string): boolean => {
-    // Fallback: allow; guard will block at navigation time if needed
-    return true;
-  };
+  /** @deprecated Compatibility stub only. Use the host router guard for access decisions. */
+  const canAccessRoute: (routePath: string) => boolean = () => true;
 
-  // Navigate to route if user has permission, otherwise redirect to 403
+  // Navigation only. Permission checks belong to the host router guard.
   const navigateWithPermission = (routePath: string) => {
     router.push(routePath);
   };

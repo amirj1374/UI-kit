@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Component } from 'vue';
 import AppHeader from './AppHeader.vue';
 import AppSidebar from './AppSidebar.vue';
 
@@ -20,7 +21,7 @@ interface HeaderProps {
 interface SidebarProps {
   sidebarItems: MenuItem[];
   getFilteredSidebarItems: () => MenuItem[];
-  logoComponent: any; // Vue component
+  logoComponent: Component | string; // Vue component
   sidebarDrawer: boolean;
   miniSidebar: boolean;
   'onUpdate:sidebarDrawer'?: (value: boolean) => void;

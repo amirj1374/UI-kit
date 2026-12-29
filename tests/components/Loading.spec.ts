@@ -53,6 +53,7 @@ describe('Loading', () => {
     const status = wrapper.get('[role="status"]');
     expect(status.attributes('aria-busy')).toBe('true');
     expect(status.attributes('aria-label')).toBe('Loading account');
+    expect(status.get('.loading-label').text()).toBe('Loading account');
     expect(wrapper.find('[data-test="lottie"]').exists()).toBe(false);
   });
 

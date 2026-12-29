@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { findActionButton, flushTable, mountDataTable } from './harness';
 
 const xlsx = vi.hoisted(() => ({
-  json_to_sheet: vi.fn(() => ({ '!ref': 'A1:B2', A1: {}, A2: {} })),
+  json_to_sheet: vi.fn<(rows: Record<string, unknown>[]) => object>(() => ({ '!ref': 'A1:B2', A1: {}, A2: {} })),
   decode_range: vi.fn(() => ({ s: { r: 0, c: 0 }, e: { r: 2, c: 1 } })),
   encode_range: vi.fn(() => 'A4:B5'),
   encode_cell: vi.fn(({ r, c }) => `${String.fromCharCode(65 + c)}${r + 1}`),

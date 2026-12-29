@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { mdiCalendarMonth } from '@mdi/js';
 import { useUiKit } from '../../platform/uiKit';
 
@@ -163,13 +163,22 @@ const selectedDate = computed({
   }
 });
 
-const formatOutput = (date: any): string => {
+const formatOutput = (date: unknown): string => {
   if (!date) return '';
 
   let dateObj: Date;
   // هندل کردن Moment object که کتابخانه استفاده می‌کند
-  if (date._isAMomentObject) dateObj = date.toDate();
-  else if (typeof date === 'string') dateObj = new Date(date);
+  if (
+    typeof date === 'object' &&
+    '_isAMomentObject' in date &&
+    date._isAMomentObject &&
+    'toDate' in date &&
+    typeof date.toDate === 'function'
+  ) {
+    const result: unknown = date.toDate();
+    if (!(result instanceof Date)) return '';
+    dateObj = result;
+  } else if (typeof date === 'string') dateObj = new Date(date);
   else if (date instanceof Date) dateObj = date;
   else return '';
 
@@ -187,7 +196,7 @@ const formatOutput = (date: any): string => {
   return dateObj.toISOString();
 };
 
-const onDateChange = (date: any) => {
+const onDateChange = (date: unknown) => {
   if (props.mode === 'range') {
     if (Array.isArray(date) && date.length === 2) {
       emit('update:modelValue', [formatOutput(date[0]), formatOutput(date[1])]);
@@ -216,7 +225,22 @@ const readDocumentAppearance = () => {
   };
 };
 
-const openPicker = () => pickerRef.value?.focus?.();
+// A host may register the picker asynchronously. Replay one pending icon click.
+let pendingOpen = false;
+const openPicker = () => {
+  if (props.disabled) return;
+  pendingOpen = !pickerRef.value;
+  pickerRef.value?.focus?.();
+};
+watch(
+  pickerRef,
+  (picker) => {
+    if (!picker || !pendingOpen) return;
+    pendingOpen = false;
+    if (!props.disabled) picker.focus?.();
+  },
+  { flush: 'post' }
+);
 const clearDate = () => onDateChange(null);
 
 const isFieldVariant = (value?: string): value is FieldVariant =>

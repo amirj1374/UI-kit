@@ -2,14 +2,13 @@
 
 Reusable UI components for common use cases.
 
-## CustomDataTableV2 (recommended for new work)
+## AtlasTable (also exported as CustomDataTable and CustomDataTableV2)
 
 Current table implementation. Both `CustomDataTable` and `CustomDataTableV2`
-resolve to this component; the old name is a compatibility alias rather than a
-separate unchanged V1 file. See **[DATA_TABLE_V2.md](./DATA_TABLE_V2.md)**.
+resolve to this component; use CustomDataTable in new examples. See **[DATA_TABLE_V2.md](./DATA_TABLE_V2.md)**.
 
 ```vue
-import { CustomDataTableV2 } from '@amirjalili1374/ui-kit'
+import { CustomDataTable } from '@amirjalili1374/ui-kit'
 ```
 
 ## CustomDataTable
@@ -33,8 +32,8 @@ For the full type definition see **[DataTableTypes](../types/DATA_TABLE.md)**. C
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `apiResource` | `string` | **required** | Base API resource used by the internal `apiService` (`fetch/create/update/delete`). |
-| `headers` | `Header[]` | `[]` | Column and form definitions (see Header Properties). |
+| `apiResource` | `string` | required for remote operations | Base API resource used by the internal `apiService` (`fetch/create/update/delete`). |
+| `headers` | `Header[]` | **required** | Column and form definitions (see Header Properties). |
 | `actions` | `('create' \| 'edit' \| 'delete' \| 'view' \| 'filter')[]` | `[]` | Enables built-in action buttons and dialogs. |
 | `routes` | `TableRoutes \| (item: TableItem) => TableRoutes` | `undefined` | Dynamic route templates used by route action buttons. |
 | `downloadLink` | `Record<string, string>` | `undefined` | Map of button label to field key containing a file URL on each row. |
@@ -43,17 +42,17 @@ For the full type definition see **[DataTableTypes](../types/DATA_TABLE.md)**. C
 | `customButtons` | `CustomButtonAction[]` | `[]` | Static custom buttons per row. |
 | `customButtonsFn` | `(item: TableItem) => CustomButtonAction[]` | `undefined` | Dynamic custom buttons per row. |
 | `filterComponent` | `Component` | `undefined` | Custom filter component (replaces auto-generated filter dialog). |
-| `autoFetch` | `boolean` | `true` | Automatically call `fetchData()` on mount. |
+| `autoFetch` | `boolean` | false in client mode, true for remote mode | Automatically call `fetchData()` on mount. |
 | `queryParams` | `Record<string, unknown>` | `{}` | Extra query params sent with each fetch. |
 | `showPagination` | `boolean` | `true` | Show pagination bar at the bottom. |
-| `height` | `number` | **required** | Table container height in pixels. |
+| `height` | `number` | 480 | Table container height in pixels. |
 | `showRefreshButton` | `boolean` | `false` | Show a refresh button that re-fetches data. |
 | `title` | `string` | `undefined` | Optional page/title shown above the table. |
 | `selectable` | `boolean` | `false` | Enable selection of rows. |
 | `multiSelect` | `boolean` | `false` | Allow selecting multiple rows (checkboxes). |
 | `selectedItems` | `TableItem[]` | `[]` | External selection model (used with `v-model:selectedItems`). |
 | `uniqueKey` | `string \| (item: TableItem) => string \| number` | `'id'` | Unique identifier per row (used for selection & grouping). |
-| `pageSize` | `number` | `10` | Items per page for server-side pagination. |
+| `pageSize` | `number` | `10` | Items per page for client or server pagination. |
 | `groupBy` | `string \| (item: TableItem) => string \| number` | `undefined` | Enables grouping, determines group key. |
 | `defaultExpanded` | `boolean` | `false` | Expand all groups by default. |
 | `defaultSelected` | `string` | `undefined` | Name of boolean field that marks rows as pre-selected. |
@@ -142,6 +141,8 @@ const headers: Header[] = [
 
 ## CustomAutocomplete
 
+Type the items array and model ref in the parent. Item selectors infer TItem from items. The model, update event and rules share TValue. Include null for clearable single selections. Use an array for multiple selections and full objects for return-object. The caller still chooses a model consistent with those flags. RemoteAutocompleteLoader<Row> accepts either rows or { items, total? }.
+
 An autocomplete component with search functionality.
 
 ### Usage
@@ -174,7 +175,7 @@ content.
 
 ## ShamsiDatePicker
 
-A Persian (Jalali) date picker component.
+A Persian (Jalali) date picker component. If the host registers Vue3PersianDatetimePicker asynchronously, pending calendar icon clicks are coalesced into one focus request when the picker becomes available, unless disabled.
 
 ### Usage
 
@@ -283,3 +284,10 @@ const handleConfirm = () => {
 - **UiParentCard** - Parent card container
 - **VPriceTextField** - Price input field
 
+## RemoteAutocomplete request ownership
+
+The loader accepts an optional `signal` in its existing argument. Forward it to the HTTP GET. Search changes clear obsolete choices and cancel earlier work immediately. The next search is debounced. Concurrent focus events share the active load, successful empty-query loads can be cached, and reload forces a new read. Unmount clears the timer and aborts the active loader. A superseded response cannot replace the options or publish a failure. See tests/components/AsyncControls.spec.ts.
+
+### Component type compatibility
+
+MoneyInput preserves synchronous and asynchronous rule results. ShamsiDatePicker accepts a Date, string or Moment-style value and ignores malformed date conversions. PdfViewer emits load with numeric currentPage and totalPages. ToggleSwitch icons use the Vuetify icon prop contract. Navigation items share MenuItem, and logo inputs accept Vue components or registered component names.

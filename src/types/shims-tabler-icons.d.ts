@@ -32,6 +32,10 @@ declare module '@tabler/icons-vue' {
   export const IconPencilPlus: DefineComponent;
   export const IconTableShare: DefineComponent;
   export const IconCheck: DefineComponent;
+  export const IconFilter: DefineComponent;
+  export const IconEye: DefineComponent;
+  export const IconExternalLink: DefineComponent;
+  export const IconListNumbers: DefineComponent;
   export const IconPencil: DefineComponent;
   export const IconClock: DefineComponent;
   export const IconTrash: DefineComponent;

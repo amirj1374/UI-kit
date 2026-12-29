@@ -28,7 +28,7 @@ defineProps<{
   getHeaderFilterOperators: (header: Header) => Array<{ value: FilterOperator; label: string }>;
 }>();
 
-const filterModel = defineModel<Record<string, any>>('filterModel', { required: true });
+const filterModel = defineModel<Record<string, unknown>>('filterModel', { required: true });
 const filterOperatorModel = defineModel<Record<string, FilterOperator>>('filterOperatorModel', { required: true });
 const ui = useUiKit();
 </script>
@@ -56,7 +56,7 @@ const ui = useUiKit();
       />
       <ShamsiDatePicker
         v-if="isDateHeader(header)"
-        v-model="filterModel[resolveHeaderKey(header)]"
+        v-model="filterModel[resolveHeaderKey(header)] as string | [string, string] | null"
         :label="resolveHeaderTitle(header)"
         :disabled="isHeaderDisabled(header)"
         :mode="header.dateMode || 'single'"
@@ -97,7 +97,7 @@ const ui = useUiKit();
       />
       <ToggleSwitch
         v-else-if="isToggleHeader(header)"
-        v-model="filterModel[resolveHeaderKey(header)]"
+        v-model="filterModel[resolveHeaderKey(header)] as string | boolean"
         :label="resolveHeaderTitle(header)"
         type="boolean"
         activeColor="#3bd32a"

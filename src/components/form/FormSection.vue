@@ -12,6 +12,7 @@ import { appFormKey, sectionDomId, type SectionValidation } from './formContext'
 const props = defineProps<{
   id: string;
   title: string;
+  hideTitle?: boolean;
 }>();
 
 const ui = useUiKit();
@@ -51,7 +52,14 @@ defineExpose({ validate });
     v-show="visible"
     :id="ids.panel"
     class="app-adaptive-section"
-    :class="[`app-adaptive-section--${mode}`, { 'app-adaptive-section--invalid': errorCount > 0 }]"
+    :class="[
+      `app-adaptive-section--${mode}`,
+      {
+        'app-adaptive-section--invalid': errorCount > 0,
+        'app-adaptive-section--open': mode === 'accordion' && expanded,
+        'app-adaptive-section--plain': hideTitle || context?.singleInDialog
+      }
+    ]"
     :data-section-id="id"
     :role="mode === 'tabs' ? 'tabpanel' : undefined"
     :aria-labelledby="mode === 'tabs' ? ids.tab : ids.heading"
@@ -66,17 +74,26 @@ defineExpose({ validate });
         :aria-controls="ids.body"
         @click="context?.toggle(id)"
       >
-        <span>{{ title }}</span>
+        <span class="app-adaptive-section__marker" aria-hidden="true" /><span>{{ title }}</span>
         <span v-if="errorCount" class="app-adaptive-section__badge" :aria-label="ui.t('sectionErrorCount', { count: errorCount })">
           {{ errorCount }}
         </span>
-        <span class="app-adaptive-section__chevron" :class="{ 'app-adaptive-section__chevron--open': expanded }" aria-hidden="true" />
+        <span class="app-adaptive-section__indicator" aria-hidden="true"
+          ><span class="app-adaptive-section__chevron" :class="{ 'app-adaptive-section__chevron--open': expanded }" aria-hidden="true"
+        /></span>
       </button>
     </h3>
-    <h3 v-else-if="mode !== 'tabs'" :id="ids.heading" class="app-adaptive-section__title">{{ title }}</h3>
+    <h3
+      v-else-if="mode !== 'tabs'"
+      :id="ids.heading"
+      :class="{ 'app-adaptive-section__title--hidden': mode === 'stepper' || hideTitle || context?.singleInDialog }"
+      class="app-adaptive-section__title"
+    >
+      {{ title }}
+    </h3>
 
     <div v-show="expanded" :id="ids.body" class="app-adaptive-section__body">
-      <v-form ref="form" @submit.prevent="context?.submit()">
+      <v-form ref="form" :readonly="context?.readOnly" @submit.prevent="context?.submit()">
         <slot />
       </v-form>
     </div>

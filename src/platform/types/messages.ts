@@ -84,6 +84,7 @@ export interface UiMessages {
   total: string;
   serverError: string;
   networkError: string;
+  tableResourceRequired?: string;
   unexpectedError: string;
   downloadStarted: string;
   fileUnavailable: string;
@@ -95,6 +96,8 @@ export interface UiMessages {
   saveFailed: string;
   deleteFailed: string;
   bulkDeleteFailed: string;
+  selectionChanged?: string;
+  savedRefreshFailed?: string;
   missingDownloadParams: string;
   fileLinkNotFound: string;
   downloadFailed: string;
