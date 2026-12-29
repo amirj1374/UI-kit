@@ -62,3 +62,13 @@ import '@amirjalili1374/ui-kit/core.css';
 Use static CSS imports in the same lazy page as the component. This lets Vite load the styles with the feature. Avoid mixing full and modular imports. Prefer the full stylesheet when all features are needed at startup. The stepped layout inside Adaptive Form and AtlasTable are in core. AppStepper's global badge classes belong to stepper.css. The external highlight.js theme imported by UiChatMarkdown remains separate.
 
 The library build partitions the final stylesheet after extracting fonts. It keeps core.css beside style.css so relative font URLs work. Vue scope IDs and media queries come from the same build. Keep new optional rules under their existing class prefixes. Mixed selectors and media groups default to core for safety. Check the CSS guard if a new rule crosses groups. The packed consumer verifies that the split files preserve the full set of rules, public paths and fonts.
+
+## Shared defaults
+
+The core.css entry owns the shared button, card, shadow, tab, topbar and dashboard partials. A consuming application should import Vuetify once and core.css once. Keep application-specific surface overrides in the consumer. Check the dashboard and table views in light and dark themes before changing precedence.
+
+## Route-level table styles
+
+Import @amirjalili1374/ui-kit/shell.css once after Vuetify and @amirjalili1374/ui-kit/styles/table.css next to the first AtlasTable import of each lazy feature. Include lookup dialogs and settings. Vite deduplicates common imports. Mixed selectors and shared media rules stay in the shell. Consumers already using core.css or style.css need no additional table import.
+
+The effective executive light and dark root colors belong to _SurfaceStyles.scss. Avoid prefixing a local descendant with :global(...) in scoped Vue CSS. The compiled selector can target the root alone. The bundle check rejects duplicate dark executive root rules.

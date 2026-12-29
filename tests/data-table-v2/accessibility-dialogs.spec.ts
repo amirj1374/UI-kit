@@ -48,7 +48,7 @@ describe('CustomDataTableV2 accessibility', () => {
       axios.get.mockRejectedValueOnce({ response: { status, data: { secret: 'not rendered' } } });
       await wrapper.vm.fetchData();
       await flushTable();
-      expect(wrapper.find('[role="alert"]').text()).toContain(String(status));
+      expect(wrapper.get('tbody [role="alert"] p').text()).not.toContain(String(status));
       expect(wrapper.text()).not.toContain('secret');
     }
   });

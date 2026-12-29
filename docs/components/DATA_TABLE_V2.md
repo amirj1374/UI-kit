@@ -75,7 +75,7 @@ for the tested contract and explicit remaining limitations.
 Further decomposition is intentionally deferred until integration coverage exists.
 Compatibility work must preserve both public export names.
 
-Request failures show an accessible error card with a retry action. If no rows are available, the empty table is hidden; previously loaded rows remain visible after a failed refresh.
+Read failures display a single accessible retry row above existing data or in place of the no-data message.
 
 When `showPagination` is false, all returned rows are rendered without client-side pagination.
 
@@ -233,3 +233,24 @@ Regression checks live in rendering.spec.ts, computeActionColumnWidth.spec.ts an
 ## Export loading
 
 AtlasTable keeps its public props and events. Client export loads the workbook writer and xlsx concurrently after checking for rows. The table rechecks the source version before writing. Server export continues to use the configured endpoint without loading either client dependency. See tests/data-table-v2/client-export.spec.ts and excel-roundtrip.spec.ts.
+
+## Accepted pages and forms (A1–A9)
+
+Import AtlasTable directly. Existing component names remain available. Register the application HTTP client with UiKitPlugin.tableClientKey. For a different response envelope, keep one stable responseMapper reference. The mapper runs only for current reads and returns an array for local data or { content, page: { totalElements, totalPages } } for paged responses. The service number and size fields are optional on mapped pages.
+
+The page-loaded event carries TablePageLoaded with a one-based UI page, totalPages, totalElements and appended. It follows application of a valid current server page. Infinite scroll emits appended=true after merging rows. Local slicing, cancelled reads, stale responses and invalid mapped pages do not emit it. Observe the event for metadata without starting a second fetch.
+
+Use TableSubmitHandler and TableSubmitResult for custom persistence. Pass a fieldErrors map and an optional formError for validation failures. Only retry the GET after a successful mutation. See tests/data-table-v2/managed-form.spec.ts.
+
+### Failed list reads
+
+A current read failure preserves rows, totals and selection and emits `read-error`. The table shows one inline retry action with the text returned by the host via `UiKitPlugin.tableReadMessageKey`. A regular retry keeps the page and sort. An infinite-scroll retry requests the failed page again. Cancelled and superseded requests leave current data intact.
+
+## Lazy route example
+
+~~~ts
+import { AtlasTable, type Header } from '@amirjalili1374/ui-kit/table';
+import '@amirjalili1374/ui-kit/styles/table.css';
+~~~
+
+Use this pair with shell.css. Handle read-error only for additional observation. Retry is built in. The page-loaded event carries page, totalPages, totalElements and appended for successful current paged reads.

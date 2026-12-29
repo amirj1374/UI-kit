@@ -99,8 +99,8 @@ idempotency across tabs or independently retried HTTP requests.
 ## Infinite scroll and async states
 
 - **Tested:** opt-in scroll loading increments the zero-based request page,
-  appends rows, prevents concurrent loads, stops at `totalPages`, and reverts the
-  page counter after failure.
+  appends rows, prevents concurrent loads, stops at `totalPages`, and preserves the
+  current page after failure.
 - **Tested:** initial/refresh loading sets `aria-busy`; successful completion
   clears it. Empty data uses Vuetify's configured no-data text.
 - **Tested:** request failures render an assertive `role="alert"`; a later success
@@ -197,3 +197,11 @@ Row downloads consume a successful fetch body once. Small-file checks read from 
 ## AtlasTable regression checks
 
 The atlas-forms.spec.ts suite checks per-action selection, zero edit keys, cancel without a write, filter apply and reset, read-only view, the stepper and pending submit lock. Wait for Vuetify field validation with flushPromises before checking requests. Keep the existing legacy editor and mutation-safety tests.
+
+## Page observation
+
+page-loaded is an observation of accepted server results, including an empty server page. UI page numbers start at one. Transport page numbers remain zero-based. Ignore stale responses before calling responseMapper. Invalid mapped totals preserve the rows without emitting page-loaded.
+
+### Failed list reads
+
+A current read failure preserves rows, totals and selection and emits `read-error`. The table shows one inline retry action with the text returned by the host via `UiKitPlugin.tableReadMessageKey`. A regular retry keeps the page and sort. An infinite-scroll retry requests the failed page again. Cancelled and superseded requests leave current data intact.

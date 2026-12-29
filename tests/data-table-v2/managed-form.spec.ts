@@ -1,3 +1,4 @@
+import type { TableResponseMapper } from '@/types/componentTypes/DataTableTypes';
 import { defineComponent, markRaw } from 'vue';
 import { expect, it, vi } from 'vitest';
 import { createAxiosMock, createPaginatedResponse, findActionButton, flushTable, mountDataTable } from './harness';
@@ -110,6 +111,7 @@ it('maps a complete list, keeps previous rows on malformed data and allows retry
   expect((await vm.fetchWithResult()).status).toBe('error');
   await flushTable();
   expect(wrapper.text()).toContain('First');
+  expect(wrapper.find('tbody [role=alert]').exists()).toBe(true);
   await wrapper.get('.data-table-error .ui-state__button').trigger('click');
   await flushTable();
   expect(wrapper.text()).toContain('Next');
@@ -132,11 +134,15 @@ it('maps page metadata and appended reads', async () => {
   await container.trigger('scroll');
   await flushTable();
   expect(mapper).toHaveBeenCalledTimes(2);
+  expect(wrapper.emitted('page-loaded')).toEqual([
+    [{ page: 1, totalPages: 2, totalElements: 2, appended: false }],
+    [{ page: 2, totalPages: 2, totalElements: 2, appended: true }]
+  ]);
   expect(wrapper.findAll('tbody tr')).toHaveLength(2);
   wrapper.unmount();
 });
 
-it('keeps loaded pages and retries the failed append at the same offset', async () => {
+it('preserves loaded pages and retries the failed append', async () => {
   const axios = createAxiosMock();
   const page = (id: number) => createPaginatedResponse([{ id, name: String(id) }], id, 1, 2, 2);
   axios.get
@@ -152,7 +158,7 @@ it('keeps loaded pages and retries the failed append at the same offset', async 
   Object.defineProperties(container.element, { scrollTop: { value: 950 }, scrollHeight: { value: 1000 }, clientHeight: { value: 100 } });
   await container.trigger('scroll');
   await flushTable();
-  expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+  expect(wrapper.findAll('tbody tr')).toHaveLength(2);
   await wrapper.get('.data-table-error .ui-state__button').trigger('click');
   await flushTable();
   expect(axios.get.mock.calls.map((call) => call[1].params.page)).toEqual([0, 1, 1]);
@@ -177,6 +183,7 @@ it('does not map a stale response or replace rows from the new source', async ()
   await flushTable();
   complete();
   await flushTable();
+  expect(wrapper.emitted('page-loaded')).toBeUndefined();
   expect(mapper).toHaveBeenCalledTimes(1);
   expect(wrapper.text()).toContain('Current');
   wrapper.unmount();
@@ -197,4 +204,34 @@ it('passes the captured edit key and rejects edits after replacing rows', async 
   form.vm.$emit('submit', { name: 'Stale' });
   expect(submitHandler).toHaveBeenCalledTimes(1);
   wrapper.unmount();
+});
+
+it('reports accepted page totals only, including an empty page without number or size', async () => {
+  const axios = createAxiosMock();
+  let resolveFirst!: (result: unknown) => void;
+  axios.get
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        })
+    )
+    .mockResolvedValueOnce({ data: { count: 0 } })
+    .mockResolvedValueOnce({ data: { count: -1 } });
+  const responseMapper: TableResponseMapper = (body) => {
+    const total = (body as { count: number }).count;
+    return { content: [], page: { totalPages: total, totalElements: total } };
+  };
+  const { wrapper } = await mountDataTable({ axios, props: { responseMapper, dataMode: 'server', autoFetch: true, showPagination: true } });
+  try {
+    await wrapper.setProps({ apiResource: '/current' });
+    await flushTable();
+    resolveFirst({ data: { count: 7 } });
+    await flushTable();
+    const vm = wrapper.vm as unknown as { fetchWithResult(): Promise<{ status: string }> };
+    expect((await vm.fetchWithResult()).status).toBe('error');
+    expect(wrapper.emitted('page-loaded')).toEqual([[{ page: 1, totalPages: 0, totalElements: 0, appended: false }]]);
+  } finally {
+    wrapper.unmount();
+  }
 });

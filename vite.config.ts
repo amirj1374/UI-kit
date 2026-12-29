@@ -1,4 +1,4 @@
-import { splitStyles } from './build/cssParts.ts';
+import { splitStyles, splitTableStyles } from './build/cssParts.ts';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import vuetify from 'vite-plugin-vuetify';
@@ -37,9 +37,11 @@ function extractInlineFonts(): Plugin {
           }
         );
         if (asset.fileName === 'style.css') {
-          for (const [part, source] of Object.entries(splitStyles(asset.source))) {
+          const base = splitStyles(asset.source);
+          const parts = { ...base, ...splitTableStyles(base.core) };
+          for (const [part, source] of Object.entries(parts)) {
             if (!source) this.error('Missing UI Kit CSS group: ' + part);
-            const fileName = part === 'core' ? 'core.css' : 'styles/' + part + '.css';
+            const fileName = part === 'core' || part === 'shell' ? part + '.css' : 'styles/' + part + '.css';
             this.emitFile({ type: 'asset', fileName, source });
           }
         }
@@ -97,7 +99,7 @@ export default defineConfig(({ mode }) => {
         emptyOutDir: !isLibraryWatch,
         lib: {
           entry: Object.fromEntries(
-            ['index', 'runtime', 'utils', 'chat', 'pdf-viewer', 'stepper'].map((name) => [
+            ['index', 'layout', 'forms', 'table', 'runtime', 'form-tools', 'utils', 'chat', 'pdf-viewer', 'stepper'].map((name) => [
               name,
               resolve(import.meta.dirname, 'src', name + '.ts')
             ])
@@ -123,6 +125,8 @@ export default defineConfig(({ mode }) => {
             /^vuetify(?:\/|$)/,
             'axios',
             '@vueuse/core',
+            // Let the consumer deduplicate the same tree-shakable icon paths used by its app shell.
+            '@mdi/js',
             '@tabler/icons-vue',
             // Heavy feature deps – kept out of the bundle to keep it lean.
             'xlsx',
@@ -132,7 +136,8 @@ export default defineConfig(({ mode }) => {
             // adding chat primitives does not inflate the UI Kit core bundle.
             'markdown-it',
             /^highlight\.js(?:\/|$)/,
-            // jalaali-js is bundled, not externalized (to avoid CJS/ESM issues)
+            // jalaali-js 2 ships both import and require entries. Share the app copy.
+            'jalaali-js',
             'vue3-persian-datetime-picker',
             '@dsb-norge/vue-keycloak-js'
           ],
@@ -140,7 +145,7 @@ export default defineConfig(({ mode }) => {
             // Rolldown requires mixed named+default exports to declare 'named'
             exports: 'named',
             // Rolldown-native (Oxc) minify with console/debugger stripping.
-            minify: { compress: { dropConsole: true, dropDebugger: true }, mangle: true },
+            minify: { compress: { dropConsole: true, dropDebugger: true }, mangle: true, codegen: true },
             // Provide global variables for externalized deps
             globals: {
               vue: 'Vue',
@@ -149,11 +154,12 @@ export default defineConfig(({ mode }) => {
               vuetify: 'Vuetify',
               axios: 'axios',
               '@vueuse/core': 'VueUse',
+              '@mdi/js': 'mdi',
               '@tabler/icons-vue': 'TablerIcons',
               xlsx: 'XLSX',
               'vue3-lottie': 'Vue3Lottie',
               'vue3-perfect-scrollbar': 'Vue3PerfectScrollbar',
-              // jalaali-js is bundled, no global needed
+              'jalaali-js': 'jalaali',
               'vue3-persian-datetime-picker': 'Vue3PersianDatetimePicker',
               '@dsb-norge/vue-keycloak-js': 'VueKeycloakJs'
             },

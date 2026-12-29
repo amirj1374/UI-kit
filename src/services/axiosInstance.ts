@@ -9,6 +9,9 @@ import type { InjectionKey } from 'vue';
 
 export const tableClientKey: InjectionKey<AxiosInstance> = Symbol('ui-kit-table-client');
 
+export type TableReadMessage = (data: unknown) => string | undefined;
+export const tableReadMessageKey: InjectionKey<TableReadMessage> = Symbol('ui-kit-table-read-message');
+
 let configuredInstance: AxiosInstance | null = null;
 
 /**

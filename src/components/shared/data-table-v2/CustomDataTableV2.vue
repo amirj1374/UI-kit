@@ -23,13 +23,13 @@ import { reportError } from '@/utils/diagnostics';
 import FormDialog from '@/components/form/FormDialog.vue';
 import AppForm from '@/components/form/AppForm.vue';
 import FormSection from '@/components/form/FormSection.vue';
-import UiErrorState from '@/components/state/UiErrorState.vue';
+import TableReadError from './components/TableReadError.vue';
 import MoneyInput from '@/components/shared/MoneyInput.vue';
 import ShamsiDatePicker from '@/components/shared/ShamsiDatePicker.vue';
 import ToggleSwitch from '@/components/shared/ToggleSwitch.vue';
 import { useTableSelection } from '@/composables/useTableSelection';
 import apiService from '@/services/apiService';
-import getAxiosInstance, { tableClientKey } from '@/services/axiosInstance';
+import getAxiosInstance, { tableClientKey, tableReadMessageKey } from '@/services/axiosInstance';
 import { DateConverter } from '@/utils/date-convertor';
 import { formatNumberWithCommas } from '@/utils/number-formatter';
 import { useTableFilters } from './useTableFilters';
@@ -67,7 +67,7 @@ import { computeActionColumnWidth, isRowAction } from './computeActionColumnWidt
 const initialized = ref(false);
 const exportLoading = ref(false);
 
-import type { ApiResponse, CustomAction, DataTableProps, Header, TableItem } from '@/types/componentTypes/DataTableTypes';
+import type { ApiResponse, CustomAction, DataTableProps, Header, TableItem, TablePageLoaded } from '@/types/componentTypes/DataTableTypes';
 
 import TableValueCell from './components/TableValueCell.vue';
 import { useTablePaging } from './useTablePaging';
@@ -123,6 +123,8 @@ const emit = defineEmits<{
   (e: 'selection-change', items: TableItem[]): void;
   (e: 'update:visibleColumns', keys: string[]): void;
   (e: 'column-visibility-change', keys: string[]): void;
+  (e: 'read-error'): void;
+  (e: 'page-loaded', meta: TablePageLoaded): void;
   (e: 'page-size-change', size: number): void;
   (e: 'form-submit', payload: unknown): void;
   (e: 'form-open'): void;
@@ -138,7 +140,6 @@ const items = ref<TableItem[]>([...props.items]);
 const originals = new WeakMap<TableItem, TableItem>();
 const loading = ref(false);
 const error = ref<string | null>(null);
-let retryAppend = false;
 const dialog = ref(false);
 const deleteDialog = ref(false);
 const isEditing = ref(false);
@@ -215,6 +216,28 @@ const snackbarMessage = ref('');
 // useRouter() emits in router-less apps. Only route actions require it.
 const router = inject(routerKey, null);
 const ui = useUiKit();
+const readMessage = inject(tableReadMessageKey, undefined);
+
+function readFailure(cause: unknown) {
+  const failure = cause as { response?: { data?: unknown }; request?: unknown } | null;
+  if (!failure?.response) return ui.t(failure?.request ? 'networkError' : 'unexpectedError');
+  try {
+    return readMessage?.(failure.response.data)?.trim() || ui.t('unexpectedError');
+  } catch {
+    return ui.t('unexpectedError');
+  }
+}
+
+let retryAppend = false;
+
+function retryRead() {
+  return retryAppend ? loadMore() : fetchData();
+}
+
+function failRead(cause: unknown) {
+  error.value = readFailure(cause);
+  emit('read-error');
+}
 const expandedMobileCards = ref(new Set<string | number>());
 const {
   validSize,
@@ -784,6 +807,10 @@ const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<F
       hasMore.value = false;
     }
 
+    if (shouldPaginate && response.data?.page && request.current()) {
+      emit('page-loaded', { page: currentPage.value, totalPages: totalPages.value, totalElements: totalSize.value, appended: false });
+    }
+
     /* =========================
      * 9. Default Selection
      ========================= */
@@ -802,14 +829,7 @@ const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<F
     /* =========================
      * 10. Error Handling
      ========================= */
-    if ('response' in failure && failure.response && typeof failure.response === 'object' && 'status' in failure.response) {
-      error.value = `${ui.t('serverError')}: ${failure.response.status}`;
-    } else if ('request' in failure && failure.request) {
-      error.value = ui.t('networkError');
-    } else {
-      error.value = ui.t('unexpectedError');
-    }
-
+    failRead(err);
     reportError(err);
     return { status: 'error', error: err };
   } finally {
@@ -930,7 +950,7 @@ const handleScroll = async (event: Event) => {
   const { scrollTop, scrollHeight, clientHeight } = target;
 
   // Check if we're near the bottom (within 100px)
-  if (scrollHeight - scrollTop - clientHeight < 100 && !isLoadingMore.value && hasMore.value) {
+  if (scrollHeight - scrollTop - clientHeight < 100 && !retryAppend && !isLoadingMore.value && hasMore.value) {
     await loadMore();
   }
 };
@@ -969,6 +989,10 @@ const loadMore = async () => {
     const pageMeta = response.data?.page;
     hasMore.value = pageMeta ? currentPage.value < pageMeta.totalPages : false;
 
+    if (pageMeta && request.current()) {
+      emit('page-loaded', { page: nextPage, totalPages: pageMeta.totalPages, totalElements: pageMeta.totalElements, appended: true });
+    }
+
     // Auto-select new items if defaultSelected prop is provided
     if (props.defaultSelected && props.selectable) {
       const newSelectedItems = formattedItems.filter((item) => item[props.defaultSelected!] === true);
@@ -980,10 +1004,9 @@ const loadMore = async () => {
     }
   } catch (err) {
     if (request.current()) {
-      if (props.responseMapper && !request.signal.aborted) {
-        retryAppend = true;
-        error.value = ui.t('unexpectedError');
-      }
+      if (request.signal.aborted || (err as { code?: string } | null)?.code === 'ERR_CANCELED') return;
+      retryAppend = true;
+      failRead(err);
       reportError('Error loading more items:', err);
     }
   } finally {
@@ -2076,20 +2099,13 @@ watch(
     :aria-live="loading || isLoadingMore ? 'polite' : 'off'"
     @scroll.passive="handleScroll"
   >
-    <UiErrorState
-      v-if="error"
-      class="data-table-error"
-      :class="{ 'data-table-error--empty': !items.length }"
-      :description="error"
-      :variant="items.length ? 'compact' : 'full'"
-      @retry="retryAppend ? loadMore() : fetchData()"
-    />
+    <TableReadError v-if="error && props.groupBy" :message="error" @retry="retryRead" />
     <template v-if="loading && !isLoadingMore">
       <div class="skeleton-container" :style="{ height: `${props.height}px` }">
         <v-skeleton-loader type="table" :loading="loading" class="mx-auto" max-width="100%" :boilerplate="false" />
       </div>
     </template>
-    <template v-else-if="!error || items.length > 0">
+    <template v-else-if="!props.groupBy || !error || items.length > 0">
       <!-- Grouped Table Structure -->
       <div v-if="props.groupBy && groupedItems.length > 0" class="grouped-table">
         <!-- Group Controls -->
@@ -2308,6 +2324,7 @@ watch(
       </div>
       <!-- Mobile card structure. The desktop table remains the default from md and up. -->
       <div v-if="mobileCardsEnabled" class="mobile-card-list" role="list">
+        <TableReadError v-if="error" :message="error" @retry="retryRead" />
         <v-card
           v-for="item in visibleRows"
           :key="getUniqueValue(item)"
@@ -2455,7 +2472,7 @@ watch(
           </div>
         </v-card>
 
-        <div v-if="items.length === 0" class="mobile-data-card__empty">{{ ui.t('noRecords') }}</div>
+        <div v-if="!error && items.length === 0" class="mobile-data-card__empty">{{ ui.t('noRecords') }}</div>
       </div>
 
       <!-- Regular Table Structure (when not grouped) -->
@@ -2464,6 +2481,7 @@ watch(
         v-bind="explicitPaging ? { itemsLength: recordCount } : {}"
         v-if="!props.groupBy && !mobileCardsEnabled"
         :headers="normalHeaders"
+        :hide-no-data="!!error"
         :items="visibleRows"
         v-model:sort-by="tableSortBy"
         :items-per-page="!explicitPaging && props.showPagination ? itemsPerPage : -1"
@@ -2474,6 +2492,11 @@ watch(
         :height="props.height"
         density="compact"
       >
+        <template v-slot:[`body.prepend`]="{ columns }">
+          <tr v-if="error" class="atlas-read-error">
+            <td :colspan="Math.max(1, columns.length)"><TableReadError :message="error" @retry="retryRead" /></td>
+          </tr>
+        </template>
         <!-- Custom Header for Selection -->
         <template v-slot:[`header.selection`]>
           <v-checkbox
@@ -2625,7 +2648,7 @@ watch(
     </template>
 
     <!-- Custom Pagination always visible at the bottom -->
-    <div v-if="props.showPagination" class="pagination-wrapper">
+    <div v-if="props.showPagination && (!error || items.length)" class="pagination-wrapper">
       <div class="d-flex justify-space-between align-center pa-3">
         <div class="atlas-count">
           <IconListNumbers :size="18" aria-hidden="true" /><span>

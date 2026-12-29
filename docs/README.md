@@ -1,5 +1,7 @@
 # UI Kit Documentation
 
+For new routes, start with [feature imports](development/BUILD_AND_RELEASE.md#feature-imports) and the [table contract](components/DATA_TABLE_V2_BEHAVIOR_CONTRACT.md).
+
 Welcome to the `@amirjalili1374/ui-kit` documentation. This library provides a comprehensive set of reusable Vue 3 components, composables, utilities, and plugins.
 
 ## Table of Contents

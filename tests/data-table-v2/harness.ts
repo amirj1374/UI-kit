@@ -7,7 +7,7 @@ import { nextTick, type VNodeChild } from 'vue';
 import { vi } from 'vitest';
 import CustomDataTableV2 from '@/components/shared/data-table-v2/CustomDataTableV2.vue';
 import type { Header, TableItem } from '@/types/componentTypes/DataTableTypes';
-import { tableClientKey } from '@/services/axiosInstance';
+import { tableClientKey, tableReadMessageKey, type TableReadMessage } from '@/services/axiosInstance';
 import { UiKitPlugin } from '@/platform/uiKit';
 import type { UiKitConfig } from '@/platform/types';
 
@@ -56,6 +56,7 @@ export interface MountDataTableOptions {
   routes?: RouteRecordRaw[];
   axios?: AxiosMock;
   appClient?: AxiosMock;
+  readMessage?: TableReadMessage;
   attachTo?: Element | string;
   /** Optional UI Kit configuration (e.g. `{ locale: 'en-US' }`); omitted = default fa-IR context. */
   uiKit?: UiKitConfig;
@@ -85,7 +86,10 @@ export async function mountDataTable(options: MountDataTableOptions = {}): Promi
     },
     slots: options.slots,
     global: {
-      provide: options.appClient ? { [tableClientKey]: options.appClient } : {},
+      provide: {
+        ...(options.appClient ? { [tableClientKey]: options.appClient } : {}),
+        ...(options.readMessage ? { [tableReadMessageKey]: options.readMessage } : {})
+      },
       plugins: options.uiKit ? [createPinia(), router, vuetify, [UiKitPlugin, options.uiKit]] : [createPinia(), router, vuetify]
     }
   });

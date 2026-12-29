@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitStyles } from '../../build/cssParts';
+import { splitStyles, splitTableStyles } from '../../build/cssParts';
 
 describe('CSS entry points', () => {
   it('keeps Vue scopes, RTL and shared responsive rules in order', () => {
@@ -15,4 +15,13 @@ describe('CSS entry points', () => {
       '.ui-chat-a,.other{color:red}@media print{.pdf-viewer-header{display:none}.other{display:block}}@keyframes ui-spin{to{opacity:1}}';
     expect(splitStyles(css)).toEqual({ core: css, chat: '', stepper: '', 'pdf-viewer': '' });
   });
+});
+
+it('extracts table-only rules without moving shared selectors, media groups or fonts', () => {
+  const shell =
+    '@font-face{src:url(./fonts/a.woff)}.data-table-cell,.other{padding:0}@media print{.other{display:none}.data-table-cell{margin:0}}';
+  const table =
+    '.data-table-container{display:flex}.surface-rounded .data-table-settings-button{padding:2px}@media print{.data-table-cell{display:block}}';
+  expect(splitTableStyles(shell + table)).toEqual({ shell, table });
+  expect(splitStyles(shell + table).core).toBe(shell + table);
 });

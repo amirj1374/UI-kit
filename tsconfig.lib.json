@@ -14,6 +14,10 @@
   "include": [
     "src/index.ts",
     "src/runtime.ts",
+    "src/layout.ts",
+    "src/forms.ts",
+    "src/form-tools.ts",
+    "src/table.ts",
     "src/utils.ts",
     "src/chat.ts",
     "src/pdf-viewer.ts",

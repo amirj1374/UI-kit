@@ -113,3 +113,15 @@ AppForm and FormSection own the shared styles. Use the same fields for all modes
 - Steps show the current position with a ring and earlier steps with a check unless invalid. The check indicates navigation progress only. The heading remains available to screen readers without repeating the current step title visually. Connectors are omitted for long lists and compact multi-row layouts.
 
 The built-in dialog close button uses an SVG path so consumers can use different icon sets. Check /components in Frontend Base with the local link, in both themes and at narrow widths.
+
+## Field tools (working tree)
+
+Import useFormFields, normalizeDigits, isEmptyValue and routeFieldErrors from @amirjalili1374/ui-kit/form-tools. This standalone entry avoids pulling the table or layout into a form-only page. Consumers of npm 1.13.0 need the next release for this entry.
+
+~~~ts
+const model = defineModel<{ id: number; title: string }>({ required: true });
+const { field, errors } = useFormFields(model, () => props.fieldErrors);
+const title = field('title');
+~~~
+
+Bind title via v-model. Replacing the model preserves sibling fields and the row ID. A changed field clears only its local error. Replace the server error map to resynchronize. routeFieldErrors(fields, knownKeys) returns fields and needsSummary. Empty or partially recognized results require a host-provided summary. Keep response parsing, cancellation policy and message selection in the consumer. Zero and false are valid values. normalizeDigits converts Persian and Arabic-Indic digits to ASCII.

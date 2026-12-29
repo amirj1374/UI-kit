@@ -30,3 +30,24 @@ export function splitStyles(css: string) {
   }
   return files;
 }
+
+// Optional alternative to core.css. Keep shared rules, fonts and mixed groups in the shell.
+export function splitTableStyles(core: string) {
+  function belongsToTable(node: ChildNode): boolean {
+    if (node.type === 'rule') {
+      return node.selectors.every((selector) =>
+        /^(?:\.surface-[\w-]+ )?\.(?:data-table-|atlas-toolbar|mobile-data-card|mobile-card-list|desktop-data-table|bulk-select-table)/.test(
+          selector
+        )
+      );
+    }
+    return node.type === 'atrule' && node.name === 'media' && !!node.nodes?.length && node.nodes.every(belongsToTable);
+  }
+  let shell = '';
+  let table = '';
+  for (const node of postcss.parse(core).nodes) {
+    if (belongsToTable(node)) table += node.toString();
+    else shell += node.toString();
+  }
+  return { shell, table };
+}

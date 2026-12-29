@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { AtlasTable as standaloneTable } from '@amirjalili1374/ui-kit/table';
+import { AppForm as standaloneForm } from '@amirjalili1374/ui-kit/forms';
+import { AppHeader as standaloneHeader } from '@amirjalili1374/ui-kit/layout';
+import { AppForm as rootForm, AppHeader as rootHeader } from '@amirjalili1374/ui-kit';
+
 import {
   CustomAutocomplete,
   RemoteAutocomplete,
@@ -73,6 +78,7 @@ void hasUiAsyncData(asyncContract);
 void AppLayout;
 void CustomDataTable;
 void CustomDataTableV2;
+if (standaloneTable !== AtlasTable || standaloneForm !== rootForm || standaloneHeader !== rootHeader) throw new Error('Entry identity');
 </script>
 
 <template>

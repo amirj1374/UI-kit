@@ -24,9 +24,13 @@ check('Root static JS, single stream', gzipSync(root.joined).length, 90000);
 check('Root static JS, separate files', root.bytes, 95000);
 check('Runtime', runtime.bytes, 10000);
 for (const [name, budget] of [
+  ['layout', 30000],
+  ['forms', 15000],
+  ['table', 40000],
   ['chat', 6000],
   ['pdf-viewer', 11000],
   ['stepper', 2100],
+  ['form-tools', 1500],
   ['utils', 2200]
 ]) {
   check(name, graph([name + '.es.js']).bytes, budget);
@@ -43,7 +47,19 @@ if (!writer || !dynamic.includes('xlsx') || root.files.has(writer.slice(2))) thr
 check('Excel writer', graph([writer.slice(2)]).bytes, 2000);
 check(
   'All library JS including on-demand code',
-  graph(['ui-kit.es.js', 'chat.es.js', 'pdf-viewer.es.js', 'stepper.es.js', 'runtime.es.js', 'utils.es.js', writer.slice(2)]).bytes,
+  graph([
+    'ui-kit.es.js',
+    'chat.es.js',
+    'pdf-viewer.es.js',
+    'stepper.es.js',
+    'runtime.es.js',
+    'utils.es.js',
+    'form-tools.es.js',
+    'layout.es.js',
+    'forms.es.js',
+    'table.es.js',
+    writer.slice(2)
+  ]).bytes,
   97000
 );
 check('dist/style.css', gzipSync(readFileSync('dist/style.css')).length, cssBudget);
@@ -75,3 +91,20 @@ for (const [file, limit] of [
 }
 console.log('All modular CSS', combined, 'gzip bytes, budget', 24000);
 if (combined > 24000) process.exitCode = 1;
+
+for (const entry of ['layout', 'forms']) {
+  if (graph([entry + '.es.js']).joined.includes('formOwnsSubmit')) throw new Error('AtlasTable loaded by ' + entry);
+}
+const shell = readFileSync('dist/shell.css', 'utf8');
+const tableStyles = readFileSync('dist/styles/table.css', 'utf8');
+if (shell.includes('.data-table-container .v-table') || !tableStyles.includes('.data-table-settings-button'))
+  throw new Error('Table CSS partition failed');
+check('Shell CSS', gzipSync(shell).length, 18500);
+check('Table CSS', gzipSync(tableStyles).length, 6500);
+
+for (const css of [shell, readFileSync('dist/core.css', 'utf8')]) {
+  const palette = css.match(/\.surface-premium-executive\[class\*=v-theme--Dark\]\{[^}]+\}/g);
+  if (palette?.length !== 1 || !palette[0].includes('color:#b5c2d2') || !palette[0].includes('background:#182333')) {
+    throw new Error('Unexpected dark executive palette or duplicate root styles');
+  }
+}

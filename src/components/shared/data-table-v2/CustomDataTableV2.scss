@@ -1,35 +1,66 @@
 @use '@/scss/components/VCustomDataTable';
-.data-table-error.ui-state {
-  margin: 16px;
-  padding: 18px 20px;
-  justify-content: flex-start;
-  align-items: center;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: var(--ui-shell-radius, 8px);
-  background: rgba(var(--v-theme-on-surface), 0.025);
-}
-.data-table-error--empty.ui-state {
-  min-height: 200px;
-  justify-content: center;
-}
-.data-table-error .ui-state__icon {
-  width: 40px;
-  height: 40px;
-  padding: 9px;
-  border-radius: 50%;
-  color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08);
-}
-.data-table-error .ui-state__actions {
-  margin-block-start: 12px;
-}
-.data-table-error .ui-state__button {
-  border: 1px solid rgba(var(--v-theme-primary), 0.24);
-  background: transparent;
-  color: rgb(var(--v-theme-primary));
-}
-.data-table-error .ui-state__button:hover {
-  background: rgba(var(--v-theme-primary), 0.06);
+.data-table-container {
+  .atlas-read-error > td {
+    padding: 0;
+    white-space: normal;
+  }
+
+  .data-table-error.ui-state {
+    display: flex;
+    width: 100%;
+    margin: 0;
+    padding: 8px 14px;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    gap: 10px;
+    background: rgba(var(--v-theme-error), 0.08);
+    color: rgb(var(--v-theme-on-surface));
+    text-align: start;
+
+    > div {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    p {
+      flex: 1 1 12rem;
+      margin: 0;
+      color: inherit;
+      opacity: 1;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      font-size: 0.875rem;
+    }
+
+    .ui-state__icon {
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      color: rgb(var(--v-theme-error));
+      background: none;
+    }
+
+    .ui-state__actions {
+      margin: 0;
+    }
+
+    .ui-state__button {
+      border: 1px solid rgba(var(--v-theme-primary), 0.24);
+      background: transparent;
+      &:hover {
+        background: rgba(var(--v-theme-primary), 0.06);
+      }
+      min-height: 32px;
+      padding: 4px 10px;
+      color: inherit;
+    }
+  }
 }
 
 .data-table-copy-button {

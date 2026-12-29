@@ -1,3 +1,4 @@
+import { normalizeDigits } from './values';
 import { NationalCodeValidator } from '@/utils/NationalCodeValidator';
 
 export type NationalCodeCustomerType = 'Real' | 'Legal';
@@ -7,11 +8,6 @@ export const NATIONAL_CODE_INVALID_MESSAGE = 'کد ملی نامعتبر است'
 
 /** A field rule in Vuetify's native format: `true` when valid, otherwise the error message. */
 export type NationalCodeFieldRule = (value: unknown) => true | string;
-
-const normalizeDigits = (value: string): string =>
-  value
-    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
 
 /**
  * Creates a national-code field rule for Vuetify `:rules` (or any validator that

@@ -431,19 +431,3 @@
   border-top: 1px solid rgba(var(--v-theme-borderLight), 0.5);
   box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.06);
 }
-
-/* Customizer contrast must follow the selected surface as well. */
-:global(.surface-premium-executive) .app-customizer-panel :deep(.v-navigation-drawer__content) {
-  background: #fff;
-}
-:global(.surface-premium-executive[class*='v-theme--Dark']) .app-customizer-panel :deep(.v-navigation-drawer__content) {
-  background: #182333;
-}
-:global(.surface-premium-executive[class*='v-theme--Dark']) .app-customizer-panel__header,
-:global(.surface-premium-executive[class*='v-theme--Dark']) .app-customizer-panel__actions {
-  background: #182333;
-  border-color: #2b3b4f;
-}
-:global(.surface-premium-executive[class*='v-theme--Dark']) .app-customizer-panel__hint {
-  color: #b5c2d2;
-}

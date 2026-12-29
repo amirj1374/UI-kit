@@ -116,7 +116,8 @@ The root import, default install and component names remain available. Ship the 
 | Public subpath | Contents | Static library gzip | Limit |
 | --- | --- | ---: | ---: |
 | `/runtime` | install, UiKitPlugin, createUiKit, useUiKit, useCustomizerStore | 8,977 | 10,000 |
-| `/utils` | number formatting, greetings, national code helpers | 1,791 | 2,200 |
+| `/utils` | number formatting, greetings, national code helpers | 2,002 | 2,200 |
+| `/form-tools` | field binding, error routing, digit and empty-value helpers | 713 | 1,500 |
 | `/chat` | all chat primitives, including Markdown | 5,205 | 6,000 |
 | `/pdf-viewer` | PdfViewer | 10,160 | 11,000 |
 | `/stepper` | standalone AppStepper | 1,787 | 2,100 |
@@ -130,6 +131,18 @@ import '@amirjalili1374/ui-kit/styles/pdf-viewer.css';
 
 The optional JS entries are synchronous when imported. Route-level loading keeps first render semantics intact. Chat brings its existing Markdown renderer, syntax languages and theme. PDF continues using an iframe. Excel client export loads SheetJS and writeWorkbook in parallel only for non-empty client exports. Its writer is separately capped at 2,000 bytes. Keep the stale-source guard after both imports. The server export path bypasses both.
 
-Bun 1.4.0 measurements exclude external npm dependencies. Each entry counts its static imports once, so do not sum overlapping rows. The pre-split ES file was 88,008 bytes. The new main file alone is 70,910 bytes, but the root static graph is 88,658 as one gzip stream (90,000 ceiling) or 91,199 as separate streams (95,000 ceiling). All public JS files and the lazy writer total 93,312 compressed separately (97,000 ceiling). The separate limits account for compression overhead. Consumer startup and route checks are essential to evaluate savings.
+Bun 1.4.0 measurements exclude external npm dependencies. Each entry counts its static imports once, so do not sum overlapping rows. The pre-split ES file was 88,008 bytes. After A1–A9 the root static graph is 88,786 as one gzip stream (90,000 ceiling) or 91,487 as separate streams (95,000 ceiling). All public JS files including form-tools and the lazy writer total 94,081 compressed separately (97,000 ceiling). The separate limits account for compression overhead. Consumer startup and route checks are essential to evaluate savings.
 
 The single-stream static graph is a size comparison, not a network transfer measurement. The graph scanner follows the current flat relative Vite chunk layout. Review the scanner when changing output paths. Main CSS is 18,563 bytes, full CSS 21,740. Customizer header/sidebar previews share identical declarations. Optional blocks can move as Vite orders chunks. Check the packed consumer and RTL visual fixtures when changing styles.
+
+## A1–A9 measurements
+
+Relative to 3a8d5c5 the main graph increased from 88,658 to 88,786 gzip bytes. Total separate JS including the new optional entry increased from 93,312 to 94,081. Runtime remained 8,977 and full CSS remained 21,740. Verify ESM, CJS and the independent field helpers with the packed consumer. The new entry is not in the published 1.13.0 archive.
+
+## Feature imports
+
+Use /runtime for setup, /layout for navigation, /forms for Adaptive Form, /form-tools for field helpers and /table for AtlasTable. Import the last two UI features in their lazy route or component. Keep the root entry for compatibility. Avoid mixing shell.css with core.css or the full stylesheet.
+
+1.14.0 measurements in gzip bytes against 3a8d5c5. Root static JS went from 88,658 to 77,874 in one stream and 91,199 to 82,191 across files. All JS went from 93,312 to 84,844. Runtime went from 8,977 to 8,563. Full CSS went from 21,740 to 21,585. The shell uses 16,279 and the separate table uses 2,892. Shared dependencies including @mdi/js and jalaali-js are resolved by the host. Measure host routes separately.
+
+Run bun run validate before packing. It checks declarations, consumer builds and entry budgets. A Git tag identifies source only. The frontend can consume npm pack --ignore-scripts output from the validated build without an npm release.

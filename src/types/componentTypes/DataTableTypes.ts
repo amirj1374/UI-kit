@@ -121,18 +121,29 @@ export type FilterOperator =
   | 'greaterThanOrEqual'
   | 'lessThanOrEqual';
 
+export type ServerFieldErrors = Record<string, string[]>;
+export interface TablePageLoaded {
+  /** One-based UI page. */
+  page: number;
+  totalPages: number;
+  totalElements: number;
+  appended: boolean;
+}
+
 export type TableSubmitResult =
   | boolean
   | 'cancelled'
   | {
       formError?: string;
-      fieldErrors?: Record<string, string[]>;
+      fieldErrors?: ServerFieldErrors;
     };
 
 export type TableSubmitHandler = (
   ...args: [payload: unknown, context: { action: 'create' | 'edit'; key?: string | number }]
 ) => Promise<TableSubmitResult>;
-export type TableResponseMapper = (...args: [body: unknown]) => object[] | { content: object[]; page?: ApiResponse['data']['page'] };
+export type TablePageTotals = Pick<ApiResponse['data']['page'], 'totalElements' | 'totalPages'>;
+export type TableMappedPage = TablePageTotals & { number?: number; size?: number };
+export type TableResponseMapper = (...args: [body: unknown]) => object[] | { content: object[]; page?: TableMappedPage };
 
 export type TableDialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 export interface TableFormConfig {

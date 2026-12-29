@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.0] - 2026-12-29
+
+### Added
+
+- Public layout, forms, form-tools and table entries with TypeScript declarations.
+- Optional shell.css and styles/table.css split for route-level loading. Existing core.css and full styles remain available.
+- AtlasTable read-error event, host message resolver and inline retry for the failed page. Failed reads retain rows, totals and selection.
+
+### Changed
+
+- Share icon and calendar dependencies with consumers and minify library chunks.
+- Reuse field binding, digit normalization and validation helpers outside table forms.
+
 ## [1.13.0] - 2026-12-29
 
 ### Added

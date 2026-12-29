@@ -27,6 +27,8 @@ describe('CustomDataTableV2 client export', () => {
       }
     });
     await findActionButton(wrapper, 'گزارش کلی')!.trigger('click');
+    // Wait for the lazy workbook writer even on a cold, busy coverage run.
+    await vi.dynamicImportSettled();
     await flushTable();
     await vi.waitFor(() => expect(xlsx.json_to_sheet).toHaveBeenCalled());
     const rows = xlsx.json_to_sheet.mock.calls[0][0];

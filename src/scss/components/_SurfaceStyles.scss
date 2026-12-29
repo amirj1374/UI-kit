@@ -139,7 +139,8 @@
 .surface-premium-executive {
   --ui-shell-radius: 10px;
   --ui-navigation-radius: 7px;
-  background: #e8edf4;
+  // Keep the effective 1.13 palette independent of component CSS import order.
+  background: #fff;
   color: #18263a;
 
   .page-wrapper {
@@ -316,8 +317,9 @@
 
   &[class*='v-theme--Dark'] {
     --ui-table-surface: #182333;
-    background: #0d1420;
-    color: #e8eef7;
+    background: #182333;
+    border-color: #2b3b4f;
+    color: #b5c2d2;
 
     .page-wrapper {
       background: #111a27 !important;

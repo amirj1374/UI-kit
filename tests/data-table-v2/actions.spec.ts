@@ -109,7 +109,7 @@ describe('CustomDataTableV2 export, download, and errors', () => {
     const { wrapper } = await mountDataTable({ axios });
     await wrapper.vm.fetchData();
     await flushTable();
-    expect(wrapper.find('[role="alert"]').text()).toContain('500');
+    expect(wrapper.get('[role="alert"] p').text()).not.toContain('500');
     axios.get.mockResolvedValueOnce(createPaginatedResponse([{ id: 1, name: 'Recovered' }]));
     await wrapper.vm.fetchData();
     await flushTable();

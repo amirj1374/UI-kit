@@ -1,11 +1,12 @@
 {
   "name": "@amirjalili1374/ui-kit",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "A reusable UI component library built with Vue 3, Vuetify, and TypeScript",
   "type": "module",
   "sideEffects": [
     "./dist/style.css",
     "./dist/core.css",
+    "./dist/shell.css",
     "./dist/styles/*.css"
   ],
   "main": "./dist/ui-kit.cjs",
@@ -26,6 +27,26 @@
       "types": "./dist/runtime.d.ts",
       "import": "./dist/runtime.es.js",
       "require": "./dist/runtime.cjs"
+    },
+    "./layout": {
+      "types": "./dist/layout.d.ts",
+      "import": "./dist/layout.es.js",
+      "require": "./dist/layout.cjs"
+    },
+    "./forms": {
+      "types": "./dist/forms.d.ts",
+      "import": "./dist/forms.es.js",
+      "require": "./dist/forms.cjs"
+    },
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "import": "./dist/table.es.js",
+      "require": "./dist/table.cjs"
+    },
+    "./form-tools": {
+      "types": "./dist/form-tools.d.ts",
+      "import": "./dist/form-tools.es.js",
+      "require": "./dist/form-tools.cjs"
     },
     "./utils": {
       "types": "./dist/utils.d.ts",
@@ -48,6 +69,8 @@
       "require": "./dist/stepper.cjs"
     },
     "./dist/style.css": "./dist/style.css",
+    "./shell.css": "./dist/shell.css",
+    "./styles/table.css": "./dist/styles/table.css",
     "./core.css": "./dist/core.css",
     "./styles/chat.css": "./dist/styles/chat.css",
     "./styles/pdf-viewer.css": "./dist/styles/pdf-viewer.css",
