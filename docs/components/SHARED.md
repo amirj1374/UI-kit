@@ -291,3 +291,7 @@ The loader accepts an optional `signal` in its existing argument. Forward it to 
 ### Component type compatibility
 
 MoneyInput preserves synchronous and asynchronous rule results. ShamsiDatePicker accepts a Date, string or Moment-style value and ignores malformed date conversions. PdfViewer emits load with numeric currentPage and totalPages. ToggleSwitch icons use the Vuetify icon prop contract. Navigation items share MenuItem, and logo inputs accept Vue components or registered component names.
+
+### Feature imports
+
+Use `@amirjalili1374/ui-kit/inputs` for MoneyInput and ShamsiDatePicker. Use `@amirjalili1374/ui-kit/shared` for AppPageHeader, AppFilterBar, AppEmptyState, AppStatusBadge, AppConfirmAction, AppFilePreview, AppNotificationCenter and the PreviewFile and AppNotification types. These entries do not import the optional animation player.

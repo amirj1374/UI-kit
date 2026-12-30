@@ -13,6 +13,9 @@
   },
   "include": [
     "src/index.ts",
+    "src/inputs.ts",
+    "src/shared.ts",
+    "src/loading.ts",
     "src/runtime.ts",
     "src/layout.ts",
     "src/forms.ts",

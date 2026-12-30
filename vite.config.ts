@@ -99,7 +99,7 @@ export default defineConfig(({ mode }) => {
         emptyOutDir: !isLibraryWatch,
         lib: {
           entry: Object.fromEntries(
-            ['index', 'layout', 'forms', 'table', 'runtime', 'form-tools', 'utils', 'chat', 'pdf-viewer', 'stepper'].map((name) => [
+            ['index', 'inputs', 'shared', 'loading', 'layout', 'forms', 'table', 'runtime', 'form-tools', 'utils', 'chat', 'pdf-viewer', 'stepper'].map((name) => [
               name,
               resolve(import.meta.dirname, 'src', name + '.ts')
             ])

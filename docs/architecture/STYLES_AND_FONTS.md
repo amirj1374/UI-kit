@@ -72,3 +72,11 @@ The core.css entry owns the shared button, card, shadow, tab, topbar and dashboa
 Import @amirjalili1374/ui-kit/shell.css once after Vuetify and @amirjalili1374/ui-kit/styles/table.css next to the first AtlasTable import of each lazy feature. Include lookup dialogs and settings. Vite deduplicates common imports. Mixed selectors and shared media rules stay in the shell. Consumers already using core.css or style.css need no additional table import.
 
 The effective executive light and dark root colors belong to _SurfaceStyles.scss. Avoid prefixing a local descendant with :global(...) in scoped Vue CSS. The compiled selector can target the root alone. The bundle check rejects duplicate dark executive root rules.
+
+## Workspace surface styles
+
+SURFACE_STYLES in src/utils/customizerPreferences.ts defines the shared order and accepted persisted IDs. The store, parser and Customizer use the same list. Keep the existing IDs premium-executive (default), elevated, rounded and tonal. The additional styles are minimal, precision, monochrome and glass. The Persian label for tonal is now ملایم.
+
+Mount the Customizer once. Apply surface- followed by the current ID to the application root. The host owns drawer geometry and page gutters. The kit supplies radii, elevation, table background, header contrast and spacing. Use --ui-row, --ui-row-pad, --ui-cell-space and --ui-stripe for table density without changing page size. Preserve keyboard focus, sort, selected rows, field radius and semantic action colors. Desktop value cells expose data-column using the column key. Use .atlas-create and .atlas-refresh to style toolbar actions independently of their position.
+
+Exercise all eight choices in both theme modes and a narrow viewport. Verify that changing the style leaves open forms and rows mounted and does not issue a request. Run bun run validate and verify the actual packed library in a consumer because dev links are ignored in release builds.

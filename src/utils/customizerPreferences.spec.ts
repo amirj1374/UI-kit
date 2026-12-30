@@ -1,5 +1,8 @@
+import { createPinia } from 'pinia';
+import { useCustomizerStore } from '../stores/customizer';
 import { describe, expect, it } from 'vitest';
 import {
+  SURFACE_STYLES,
   customizerPreferenceDefaults,
   parseCustomizerPreferences,
   serializeCustomizerPreferences,
@@ -42,5 +45,26 @@ describe('customizer preference payload', () => {
     expect(parseCustomizerPreferences(value).formPresentation).toBe('stepper');
     expect(parseCustomizerPreferences({ actTheme: 'ModernTheme' }).formPresentation).toBe('continuous');
     expect(parseCustomizerPreferences({ formPresentation: 'carousel' }).formPresentation).toBe('continuous');
+  });
+});
+
+describe('surface selection', () => {
+  it.each(SURFACE_STYLES)('restores %s without changing form or density', (surfaceStyle) => {
+    const store = useCustomizerStore(createPinia());
+    store.SET_SURFACE_STYLE(surfaceStyle);
+    expect(store.surfaceStyle).toBe(surfaceStyle);
+    const payload = serializeCustomizerPreferences({
+      ...customizerPreferenceDefaults,
+      surfaceStyle,
+      formPresentation: 'tabs',
+      uiDensity: 'compact'
+    });
+    store.LOAD_PREFERENCES(payload);
+    expect(store).toMatchObject({ surfaceStyle, formPresentation: 'tabs', uiDensity: 'compact' });
+  });
+  it('keeps the existing fallback for an unknown style', () => {
+    const store = useCustomizerStore(createPinia());
+    store.SET_SURFACE_STYLE('invalid');
+    expect(store.surfaceStyle).toBe('elevated');
   });
 });

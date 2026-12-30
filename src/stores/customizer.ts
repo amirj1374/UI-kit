@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import {
   parseCustomizerPreferences,
+  isSurfaceStyle,
   type AppDirection,
   type AppLanguage,
   type ContentWidth,
@@ -70,9 +71,7 @@ export const useCustomizerStore = defineStore('customizer', {
       this.textScale = Math.min(115, Math.max(85, Math.round(payload)));
     },
     SET_SURFACE_STYLE(payload: string) {
-      this.surfaceStyle = ['elevated', 'rounded', 'tonal', 'premium-executive'].includes(payload)
-        ? (payload as typeof this.surfaceStyle)
-        : 'elevated';
+      this.surfaceStyle = isSurfaceStyle(payload) ? payload : 'elevated';
     },
     SET_CONTENT_WIDTH(payload: string) {
       this.contentWidth = payload === 'compact' ? 'compact' : 'wide';

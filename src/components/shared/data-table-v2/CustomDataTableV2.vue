@@ -1852,7 +1852,7 @@ watch(
   </div>
   <!-- Action Buttons OUTSIDE the table container -->
   <div class="action-buttons atlas-toolbar d-flex align-center mb-2" v-if="!props.inlineFilter || props.settings">
-    <v-btn v-if="props.actions?.includes('create')" color="primary" variant="flat" @click="openDialog()"
+    <v-btn class="atlas-create" v-if="props.actions?.includes('create')" color="primary" variant="flat" @click="openDialog()"
       ><IconPlus :size="18" aria-hidden="true" />{{ ui.t('create') }}</v-btn
     >
     <v-btn v-if="props.actions?.includes('filter')" variant="tonal" @click="filterDialog = true"
@@ -1861,7 +1861,7 @@ watch(
     <v-btn v-if="props.actions?.includes('manual')" color="primary" variant="flat" @click="fetchData()"
       ><IconSearch :size="17" aria-hidden="true" />{{ ui.t('search') }}</v-btn
     >
-    <v-btn v-if="props.showRefreshButton" variant="tonal" @click="debouncedFetchData()" :loading="loading"
+    <v-btn class="atlas-refresh" v-if="props.showRefreshButton" variant="tonal" @click="debouncedFetchData()" :loading="loading"
       ><IconRefresh :size="17" aria-hidden="true" />{{ ui.t('refresh') }}</v-btn
     >
     <v-btn v-if="props.globalFetch" color="primary" class="me-2" @click="resetFilter()" :loading="loading">{{
@@ -2192,6 +2192,7 @@ watch(
                         <td
                           v-for="column in columns"
                           :key="column.key || 'unknown'"
+                          :data-column="column.key"
                           :class="column.key === 'actions' ? 'atlas-action-cell' : undefined"
                           :style="{
                             ...getColumnStyle(column, item),
@@ -2524,6 +2525,7 @@ watch(
             <td
               v-for="column in columns"
               :key="column.key || 'unknown'"
+              :data-column="column.key"
               :class="column.key === 'actions' ? 'atlas-action-cell' : undefined"
               :style="{
                 ...getColumnStyle(column, item),

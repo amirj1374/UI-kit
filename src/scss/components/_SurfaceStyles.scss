@@ -1,408 +1,154 @@
-// Visual surface modes deliberately change presentation only. They rely on the
-// active Vuetify theme for colour, so Light/Dark remain independent of a mode.
+// Surface values are inherited by the shell. Keep input shape and status colors independent.
 :root {
-  // Keep operational navigation and page surfaces disciplined by default.
-  // A strongly rounded shell is reserved for the explicit rounded preset.
   --ui-shell-radius: 8px;
   --ui-navigation-radius: 7px;
 }
-
 .surface-elevated {
-  --ui-shell-radius: 8px;
-  --ui-navigation-radius: 7px;
-  background: rgb(var(--v-theme-background));
-
-  .v-card,
-  .v-sheet:not(.v-snackbar__wrapper),
-  .v-expansion-panel,
-  .v-navigation-drawer,
-  .v-app-bar {
-    border: 0 !important;
-    box-shadow:
-      0 12px 28px rgba(21, 28, 52, 0.14),
-      0 2px 5px rgba(21, 28, 52, 0.06) !important;
+  --ui-shell-radius: 16px;
+  --ui-depth: 0 16px 34px -12px #20335142, 0 4px 8px #11264610;
+  &[class*='v-theme--Dark'] {
+    --ui-depth: 0 16px 25px #0005, 0 1px 0 #ffffff12 inset;
   }
-
-  .v-card {
-    border-radius: 16px !important;
-    overflow: hidden;
-    transform: translateY(-1px);
-  }
-
-  &[class*='v-theme--Dark'] .v-card,
-  &[class*='v-theme--Dark'] .v-sheet:not(.v-snackbar__wrapper),
-  &[class*='v-theme--Dark'] .v-expansion-panel {
-    box-shadow:
-      0 10px 24px rgba(0, 0, 0, 0.26),
-      0 1px 0 rgba(255, 255, 255, 0.035) !important;
+  :is(.v-card, .v-expansion-panel, .v-app-bar, .v-navigation-drawer) {
+    box-shadow: var(--ui-depth) !important;
   }
 }
-
 .surface-rounded {
-  --ui-shell-radius: 22px;
+  --ui-shell-radius: 24px;
   --ui-navigation-radius: 20px;
-  // Keep the application shell stable. "Rounded" is a card surface treatment,
-  // not a request to turn the header and navigation drawer into floating pills.
-  background: rgb(var(--v-theme-containerBg));
-
+  --ui-button-radius: 22px;
+  --ui-depth: 0 6px 24px rgba(var(--v-theme-primary), 0.09);
   .v-card,
   .v-expansion-panel {
-    border: 0 !important;
-    border-radius: 16px !important;
-    overflow: hidden;
-    box-shadow: 0 8px 20px rgba(var(--v-theme-primary), 0.1) !important;
-  }
-
-  // A rounded surface should be distinct without making ordinary business
-  // content look pill-shaped. Keep the stronger radius for top-level cards.
-  .v-card {
     border-radius: 20px !important;
+    box-shadow: var(--ui-depth) !important;
   }
-  .v-card__underlay {
-    border-radius: inherit;
-  }
-  // Field radius is a separate Customizer setting; do not override it here.
-  .v-btn {
-    border-radius: 12px !important;
-  }
-
-  &[class*='v-theme--Dark'] {
-    background: rgb(var(--v-theme-background));
-
-    .v-card,
-    .v-sheet:not(.v-snackbar__wrapper),
-    .v-expansion-panel {
-      box-shadow:
-        0 10px 24px rgba(0, 0, 0, 0.24),
-        0 1px 0 rgba(255, 255, 255, 0.04) !important;
-    }
+  .v-btn:not(.v-btn--icon, .v-tab) {
+    border-radius: 18px;
   }
 }
-
-// This lives in the global stylesheet deliberately. In a scoped component
-// stylesheet, the compiler can reduce `:global(.surface-rounded)` to the
-// unsafe `.surface-rounded { border-radius: 50% }` rule.
-.surface-rounded .app-customizer-panel__width-options .v-btn,
-.surface-rounded .app-customizer-panel__direction-options .v-btn {
-  border-radius: 50%;
-}
-
 .surface-tonal {
-  --ui-shell-radius: 10px;
-  --ui-navigation-radius: 8px;
-  background: linear-gradient(
-    145deg,
-    rgb(var(--v-theme-lightprimary)),
-    rgb(var(--v-theme-background)) 52%,
-    rgb(var(--v-theme-lightsecondary))
-  );
-
+  --ui-shell-radius: 15px;
+  --ui-navigation-radius: 10px;
+  --ui-depth: none;
+  --ui-table-surface: color-mix(in srgb, rgb(var(--v-theme-surface)) 97%, rgb(var(--v-theme-primary)));
+  --ui-head: rgba(var(--v-theme-primary), 0.13);
   .v-card,
-  .v-sheet:not(.v-snackbar__wrapper),
-  .v-expansion-panel,
-  .v-navigation-drawer,
-  .v-app-bar {
-    border: 1px solid rgba(var(--v-theme-primary), 0.12) !important;
+  .v-expansion-panel {
     box-shadow: none !important;
-  }
-
-  .v-card {
-    border-radius: 18px !important;
-    overflow: hidden;
-    background: color-mix(in srgb, rgb(var(--v-theme-surface)) 86%, rgb(var(--v-theme-lightprimary))) !important;
-  }
-
-  .v-card__underlay {
-    border-radius: inherit;
-  }
-
-  &[class*='v-theme--Dark'] {
-    background: linear-gradient(
-      145deg,
-      rgb(var(--v-theme-background)),
-      color-mix(in srgb, rgb(var(--v-theme-background)) 78%, rgb(var(--v-theme-primary))) 52%,
-      rgb(var(--v-theme-background))
-    );
-
-    .v-card,
-    .v-sheet:not(.v-snackbar__wrapper),
-    .v-expansion-panel {
-      border-color: rgba(255, 255, 255, 0.09) !important;
-      background: color-mix(in srgb, rgb(var(--v-theme-surface)) 92%, rgb(var(--v-theme-primary))) !important;
-    }
+    border: 1px solid rgba(var(--v-theme-primary), 0.12);
+    border-radius: 15px;
   }
 }
-
-// Premium Executive: a distinct operational banking shell. It deliberately
-// defines separate light and dark surfaces so dark mode never inherits a light
-// workspace by accident. The accent remains the active Vuetify primary colour.
 .surface-premium-executive {
   --ui-shell-radius: 10px;
-  --ui-navigation-radius: 7px;
-  // Keep the effective 1.13 palette independent of component CSS import order.
+  --ui-table-surface: #fff;
+  --ui-head-text: color-mix(in srgb, rgb(var(--v-theme-primary)) 76%, rgb(var(--v-theme-on-surface)));
   background: #fff;
   color: #18263a;
-
-  .page-wrapper {
-    padding: 28px 32px;
-    border-radius: 0;
-    background: #f4f7fa !important;
+  &[class*='v-theme--Dark'] {
+    --ui-table-surface: #182333;
+    color: #b5c2d2;
+    background: #182333;
+    border-color: #2b3b4f;
   }
-
-  .rightSidebar {
-    background: #132035 !important;
-    border-left: 1px solid rgba(255, 255, 255, 0.09) !important;
-    box-shadow: 12px 0 30px rgba(14, 22, 36, 0.16) !important;
-
-    .sidebar-logo {
-      padding: 28px 24px !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    .v-list {
-      background: transparent !important;
-      color: #c2cedd !important;
-    }
-    .v-list-item {
-      min-height: 46px;
-      margin-block: 3px;
-      border-radius: 7px !important;
-      color: #c2cedd !important;
-    }
-    .v-list-item:hover {
-      background: rgba(255, 255, 255, 0.075) !important;
-      color: #fff !important;
-    }
-    // Navigation panel (AppNavPanel) on the dark executive drawer: same palette as list items.
-    .app-nav-panel {
-      color: #c2cedd;
-    }
-    .app-nav-panel__item,
-    .app-nav-panel__back,
-    .app-nav-panel__rail-item {
-      color: #c2cedd;
-    }
-    .app-nav-panel__back {
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .app-nav-panel__item:hover,
-    .app-nav-panel__rail-item:hover {
-      background: rgba(255, 255, 255, 0.075);
-      color: #fff;
-    }
-    .app-nav-panel__item--active,
-    .app-nav-panel__rail-item--active,
-    .app-nav-panel__item--ancestor {
-      color: #fff;
-    }
-    .app-nav-panel__item--active,
-    .app-nav-panel__rail-item--active {
-      background: rgba(var(--v-theme-primary), 0.28);
-    }
-    .app-nav-panel__count {
-      background: rgba(255, 255, 255, 0.12);
-    }
-    // Keep the active accent on the drawer's outer reading edge: right in RTL
-    // and left in LTR. The explicit override below avoids a physical right-side
-    // shadow being retained after the application direction changes at runtime.
-    .v-list-item--active {
-      background: rgba(var(--v-theme-primary), 0.28) !important;
-      color: #fff !important;
-      box-shadow: inset -3px 0 0 rgb(var(--v-theme-primary));
-    }
-    .v-list-group {
-      background: transparent !important;
-    }
-    .sidebar-footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      color: #9eacbe !important;
-    }
-  }
-
-  .app-header,
-  .topbar {
-    background: #fff !important;
-    border-bottom: 1px solid #dce3eb !important;
-    box-shadow: 0 4px 14px rgba(21, 32, 51, 0.05) !important;
-  }
-
   .v-card,
-  .v-sheet:not(.v-snackbar__wrapper),
   .v-expansion-panel {
-    border: 1px solid #dfe6ee !important;
-    border-radius: 10px !important;
-    box-shadow: 0 8px 22px rgba(20, 33, 52, 0.065) !important;
-  }
-  .v-card {
-    overflow: hidden;
-    background: #fff !important;
-  }
-  .v-card-item {
-    padding: 22px 24px;
-    border-bottom: 1px solid #edf1f5;
-  }
-  .v-card-text {
-    padding: 24px;
-  }
-
-  .v-field {
-    border-radius: 7px !important;
-    background: #fff;
-  }
-  .v-field--variant-outlined .v-field__outline {
-    color: #c9d4df;
-  }
-  .v-field--focused .v-field__outline {
-    color: rgb(var(--v-theme-primary));
+    border-radius: 10px;
+    box-shadow: 0 8px 22px #14213411;
   }
   .v-btn {
-    border-radius: 6px;
     font-weight: 650;
     letter-spacing: 0;
   }
-
-  .v-tabs {
-    border-bottom: 1px solid #e5eaf0;
-  }
   .v-tab.v-btn {
-    min-width: 100px;
-    border-radius: 0 !important;
-    background: transparent !important;
-    color: #66758a;
-    font-weight: 700;
+    border-radius: 0;
   }
   .v-tab.v-btn.v-tab--selected {
-    color: rgb(var(--v-theme-primary));
+    box-shadow: inset 0 -3px rgb(var(--v-theme-primary));
   }
-
-  .v-data-table,
-  .v-table {
-    border: 1px solid #dfe6ee;
-    border-radius: 9px;
-    overflow: hidden;
+}
+.surface-minimal,
+.surface-precision,
+.surface-monochrome {
+  --ui-depth: none;
+  --ui-head: rgba(var(--v-theme-on-surface), 0.035);
+  :is(.v-card, .v-expansion-panel, .v-app-bar) {
+    box-shadow: none !important;
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.11);
   }
-  .v-data-table thead tr,
-  .v-table thead tr {
-    background: #f0f3f7;
+}
+.surface-precision,
+.surface-monochrome {
+  --ui-shell-radius: 4px;
+  --ui-navigation-radius: 4px;
+  --ui-button-radius: 4px;
+  .v-card,
+  .v-expansion-panel {
+    border-radius: 4px;
   }
-  .v-data-table thead th,
-  .v-table thead th {
-    height: 44px !important;
-    color: #33445b !important;
-    font-size: 0.8rem;
-    font-weight: 800;
-    border-bottom: 1px solid #d6dee8 !important;
+}
+.surface-precision {
+  --ui-row: 38px;
+  --ui-row-pad: 4px;
+  --ui-stripe: rgba(var(--v-theme-on-surface), 0.03);
+  --ui-head-height: 41px;
+  --ui-head: rgba(var(--v-theme-on-surface), 0.075);
+  .desktop-data-table td + td {
+    border-inline-start: 1px solid var(--atlas-line);
   }
-  .v-data-table tbody td,
-  .v-table tbody td {
-    height: 42px !important;
-    border-bottom: 1px solid #edf1f5;
-  }
-  .v-data-table tbody tr:hover,
-  .v-table tbody tr:hover {
-    background: rgba(var(--v-theme-primary), 0.045) !important;
-  }
-  .v-data-table-footer {
-    padding: 12px 16px;
-    background: #fafbfd;
-    border-top: 1px solid #e5eaf0;
-  }
-
-  .text-h1,
-  .text-h2,
-  .text-h3 {
-    color: #17243a;
-    font-weight: 750 !important;
-    letter-spacing: -0.01em;
-  }
-
+}
+.surface-monochrome {
+  --shell-nav: #191919;
+  --ui-table-surface: #fff;
+  --ui-head: #242424;
+  --ui-head-text: #fff;
+  --ui-grid-text: #222;
   &[class*='v-theme--Dark'] {
-    --ui-table-surface: #182333;
-    background: #182333;
-    border-color: #2b3b4f;
-    color: #b5c2d2;
-
-    .page-wrapper {
-      background: #111a27 !important;
-    }
-    .rightSidebar {
-      background: #0a111c !important;
-      box-shadow: 12px 0 30px rgba(0, 0, 0, 0.34) !important;
-    }
-    .app-header,
-    .topbar {
-      background: #162130 !important;
-      border-bottom-color: #263448 !important;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
-    }
-
-    .v-card,
-    .v-sheet:not(.v-snackbar__wrapper),
-    .v-expansion-panel {
-      border-color: #27364a !important;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2) !important;
-    }
-    .v-card {
-      background: #182333 !important;
-    }
-    .v-card-item {
-      border-bottom-color: #26364a;
-    }
-    .v-field {
-      background: #1d2a3b;
-    }
-    .v-field--variant-outlined .v-field__outline {
-      color: #53657a;
-    }
-
-    .v-tabs {
-      border-bottom-color: #2b3a4d;
-    }
-    .v-tab.v-btn {
-      color: #aab8c8;
-    }
-    .v-data-table,
-    .v-table {
-      border-color: #2b3b4f;
-    }
-    .v-data-table thead tr,
-    .v-table thead tr {
-      background: #1d2a3a;
-    }
-    .v-data-table thead th,
-    .v-table thead th {
-      color: #d6e0eb !important;
-      border-bottom-color: #34465b !important;
-    }
-    .v-data-table tbody td,
-    .v-table tbody td {
-      border-bottom-color: #26374a;
-    }
-    .v-data-table tbody tr:hover,
-    .v-table tbody tr:hover {
-      background: rgba(var(--v-theme-primary), 0.12) !important;
-    }
-    .v-data-table-footer {
-      background: #152031;
-      border-top-color: #2b3b4f;
-    }
-    .text-h1,
-    .text-h2,
-    .text-h3 {
-      color: #f3f7fb;
-    }
-  }
-
-  @media (max-width: 960px) {
-    .page-wrapper {
-      padding: 18px;
-    }
+    --ui-table-surface: #1b1b1b;
+    --ui-head: #eee;
+    --ui-head-text: #171717;
+    --ui-grid-text: #eee;
   }
 }
-
-[dir='ltr'] .surface-premium-executive .rightSidebar .v-list-item--active {
-  box-shadow: inset 3px 0 0 rgb(var(--v-theme-primary));
+.surface-glass {
+  --ui-shell-radius: 20px;
+  --ui-navigation-radius: 11px;
+  --ui-table-surface: #ffffffba;
+  &[class*='v-theme--Dark'] {
+    --ui-table-surface: #142134da;
+  }
 }
-
+:is(.surface-premium-executive, .surface-monochrome) .rightSidebar {
+  color: #eef4ff;
+  background: var(--shell-nav, #142137) !important;
+  :is(.v-list, .app-nav-panel, .app-nav-panel__item, .app-nav-panel__back, .app-nav-panel__rail-item) {
+    color: #c2cedd;
+  }
+  :is(.app-nav-panel__item, .app-nav-panel__rail-item):hover,
+  .app-nav-panel__back {
+    background: #ffffff12;
+    color: white;
+  }
+  :is(.app-nav-panel__item--active, .app-nav-panel__rail-item--active, .v-list-item--active) {
+    color: white;
+    background: #ffffff16;
+    border-inline-start: 3px solid rgb(var(--v-theme-primary));
+  }
+  .app-nav-panel__count {
+    background: #ffffff20;
+  }
+  .sidebar-footer {
+    color: #b4c3d6;
+  }
+  .sidebar-logo,
+  .sidebar-footer {
+    border-block-end: 1px solid #ffffff19;
+  }
+}
+.v-application .app-nav-panel__item {
+  border-radius: var(--ui-navigation-radius);
+}
 // Vuetify's `rounded` prop creates a `rounded-lg` utility with a 24px radius.
 // Navigation uses that prop for its shape, so explicitly make it follow the
 // selected surface treatment instead. The important flags also let the Kit
@@ -434,4 +180,18 @@
   background: #182333 !important;
   border-color: #2b3b4f !important;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34) !important;
+}
+
+:root[data-surface-style='rounded'] .v-dialog .v-overlay__content > .v-card {
+  border-radius: 24px;
+}
+:root:is([data-surface-style='monochrome'], [data-surface-style='precision']) .v-dialog .v-overlay__content > .v-card {
+  border-radius: 4px;
+}
+
+.surface-monochrome .desktop-data-table thead th .v-icon {
+  color: inherit;
+}
+.surface-rounded .desktop-data-table tbody td {
+  border-bottom-color: transparent;
 }

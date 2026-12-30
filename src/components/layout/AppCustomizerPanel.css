@@ -431,3 +431,17 @@
   border-top: 1px solid rgba(var(--v-theme-borderLight), 0.5);
   box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.06);
 }
+
+.surface-preview--minimal .surface-preview__sample i {
+  background: rgb(var(--v-theme-on-surface));
+  opacity: 0.15;
+}
+.surface-preview--precision .surface-preview__sample em {
+  background: repeating-linear-gradient(transparent 0 4px, rgba(var(--v-theme-on-surface), 0.24) 4px 5px);
+}
+.surface-preview--monochrome .surface-preview__sample :is(i, b) {
+  background: #333;
+}
+.surface-preview--glass .surface-preview__sample {
+  background: linear-gradient(135deg, #83c9c4, #fbd7bd) !important;
+}

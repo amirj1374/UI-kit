@@ -24,6 +24,9 @@ check('Root static JS, single stream', gzipSync(root.joined).length, 90000);
 check('Root static JS, separate files', root.bytes, 95000);
 check('Runtime', runtime.bytes, 10000);
 for (const [name, budget] of [
+  ['inputs', 18000],
+  ['shared', 16000],
+  ['loading', 13000],
   ['layout', 30000],
   ['forms', 15000],
   ['table', 40000],
@@ -38,6 +41,14 @@ for (const [name, budget] of [
 if (/markdown-it|highlight\.js|xlsx|pdf-viewer-container|app-stepper-root|ui-chat-|vue3-lottie/.test(runtime.joined)) {
   throw new Error('Optional feature imported by UI Kit runtime');
 }
+// Check dynamic edges too: merely parsing the full player triggers the eval advisory.
+for (const name of ['inputs', 'shared', 'layout', 'forms', 'table', 'runtime']) {
+  const entry = graph([name + '.es.js']);
+  if (/vue3-lottie|lottie-web/.test(entry.joined) || entry.files.has('ui-kit.es.js')) {
+    throw new Error('Unexpected root or animation dependency in ' + name);
+  }
+}
+if (!graph(['loading.es.js']).joined.includes('vue3-lottie')) throw new Error('Missing optional Loading player');
 const dynamic = [...root.files]
   .flatMap((file) => scanner.scanImports(readFileSync('dist/' + file, 'utf8')))
   .filter((d) => d.kind === 'dynamic-import')

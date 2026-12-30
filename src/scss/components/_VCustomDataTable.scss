@@ -160,12 +160,12 @@
   border-radius: var(--ui-shell-radius, 8px);
   --atlas-line: rgba(var(--v-theme-on-surface), 0.12);
   --atlas-accent: rgb(var(--v-theme-primary));
-  box-shadow:
-    0 0 0 1px var(--atlas-line),
-    0 4px 14px rgba(0, 0, 0, 0.045);
+  box-shadow: var(--ui-depth, 0 4px 14px rgba(0, 0, 0, 0.045));
+  outline: 1px solid var(--atlas-line);
 
   .v-table {
-    background-color: var(--atlas-surface);
+    background-color: transparent;
+    color: var(--ui-grid-text, rgb(var(--v-theme-on-surface)));
   }
   .v-table.desktop-data-table {
     border: 0;
@@ -189,7 +189,7 @@
     table {
       tbody {
         tr.data-row {
-          height: 36px !important;
+          height: var(--ui-row, 36px) !important;
           transition: background 0.2s ease;
 
           // 1. استایل ردیف انتخاب شده (اولویت بالا)
@@ -207,10 +207,10 @@
 
           // 2. استایل یکی‌درمیان برای ردیف‌های غیر انتخاب شده
           &.row-even:not(.is-selected) {
-            background-color: var(--atlas-surface) !important;
+            background-color: transparent !important;
           }
           &.row-odd:not(.is-selected) {
-            background-color: rgba(var(--v-theme-on-surface), 0.024) !important;
+            background-color: var(--ui-stripe, rgba(var(--v-theme-on-surface), 0.024)) !important;
           }
 
           // 3. هاور برای ردیف‌های غیر انتخاب شده
@@ -226,10 +226,11 @@
         z-index: 2;
 
         th {
-          --atlas-header-tint: rgba(var(--v-theme-primary), 0.065);
+          --atlas-header-tint: var(--ui-head, rgba(var(--v-theme-primary), 0.065));
           background: linear-gradient(var(--atlas-header-tint), var(--atlas-header-tint)), var(--atlas-surface) !important;
-          color: rgb(var(--v-theme-on-surface)) !important;
-          height: 48px !important;
+          color: var(--ui-head-text, rgb(var(--v-theme-on-surface))) !important;
+          height: var(--ui-head-height, 48px) !important;
+
           font-weight: 700 !important;
           font-size: 0.925rem !important;
           border-bottom: 1px solid rgba(var(--v-theme-primary), 0.22) !important;
@@ -282,7 +283,7 @@
     td,
     th {
       min-width: 0;
-      padding: 8px 12px !important;
+      padding: var(--ui-row-pad, 8px) var(--ui-cell-space, 12px) !important;
       line-height: 1.6 !important;
       font-size: 0.875rem;
     }
@@ -312,7 +313,7 @@
   .pagination-wrapper {
     flex-shrink: 0;
     border-top: 1px solid var(--atlas-line);
-    background: var(--atlas-surface);
+    background: transparent;
     border-end-start-radius: inherit;
     border-end-end-radius: inherit;
     z-index: 2;
@@ -346,7 +347,7 @@
         min-width: 32px;
         width: auto;
         height: 34px;
-        border-radius: 10px;
+        border-radius: var(--ui-button-radius, 10px);
         font-size: 0.875rem;
         font-weight: 600;
         color: rgb(var(--v-theme-on-surface));

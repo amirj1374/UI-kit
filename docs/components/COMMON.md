@@ -72,3 +72,6 @@ Behavior:
 - With `prefers-reduced-motion: reduce` the animation does not autoplay or loop.
 - Tests: `tests/components/Loading.spec.ts`.
 
+### Importing the optional overlay
+
+Import { Loading } from `@amirjalili1374/ui-kit/loading`. The legacy root export is unchanged. The lazy full player preserves animationLink compatibility, including expression support. For a strict script policy, use a host-provided light SVG loader with compatible local assets. Keep the optional full player out of that host's graph.

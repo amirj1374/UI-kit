@@ -5,6 +5,8 @@ import AppCustomizerControls, { type TextFieldHeight, type TextFieldVariant } fr
 import AppCustomizerSubmit from './AppCustomizerSubmit.vue';
 import {
   serializeCustomizerPreferences,
+  SURFACE_STYLES,
+  type SurfaceStyle,
   type AppDirection,
   type AppLanguage,
   type FormPresentation
@@ -16,7 +18,7 @@ export interface CustomizerThemeOption {
   secondary: string;
 }
 export type MenuOrientation = 'vertical' | 'horizontal';
-export type SurfaceStyle = 'elevated' | 'rounded' | 'tonal' | 'premium-executive';
+export type { SurfaceStyle } from '../../utils/customizerPreferences';
 export type ContentWidth = 'wide' | 'compact';
 
 const props = withDefaults(
@@ -105,13 +107,21 @@ const copy = computed(() =>
         compactHeader: 'Compact header',
         compactHeaderHint: 'Reduce the top bar height and icon size.',
         font: 'Font selection',
+        minimal: 'Minimal Pro',
+        minimalDescription: 'Quiet surfaces and subtle dividers',
+        precision: 'Precision',
+        precisionDescription: 'Compact rows and a structured grid',
+        monochrome: 'Monochrome',
+        monochromeDescription: 'Neutral tones with high contrast',
+        glass: 'Glass',
+        glassDescription: 'Translucent layers on soft gradients',
         elevated: 'Elevated',
         elevatedDescription: 'Cards with a clear shadow and separation',
         rounded: 'Rounded',
         roundedDescription: 'Soft edges and rounded cards',
         tonal: 'Tonal',
         tonalDescription: 'Flat surfaces with subtle boundaries',
-        executive: 'Executive',
+        executive: 'Premium Executive',
         executiveDescription: 'Professional shell with dark navigation',
         formLayout: 'Form layout',
         formLayoutHint: 'How forms with several sections are shown. Entered values are kept when you switch.',
@@ -144,13 +154,21 @@ const copy = computed(() =>
         compactHeader: 'هدر فشرده',
         compactHeaderHint: 'ارتفاع نوار بالایی و اندازه آیکن‌های آن را کاهش می‌دهد.',
         font: 'انتخاب فونت',
+        minimal: 'مینیمال',
+        minimalDescription: 'خطوط ظریف و محیط خلوت',
+        precision: 'عملیاتی',
+        precisionDescription: 'ردیف فشرده و مرزبندی ستون‌ها',
+        monochrome: 'تک‌رنگ',
+        monochromeDescription: 'طیف خاکستری با تضاد بالا',
+        glass: 'شیشه‌ای',
+        glassDescription: 'سطوح نیمه‌شفاف و زمینهٔ رنگی',
         elevated: 'برجسته',
         elevatedDescription: 'کارت با سایه و تفکیک واضح',
         rounded: 'گرد',
         roundedDescription: 'لبه‌های نرم و کارت‌های گرد',
-        tonal: 'صاف',
+        tonal: 'ملایم',
         tonalDescription: 'سطوح تخت با مرزبندی ملایم',
-        executive: 'مدیریتی',
+        executive: 'ممتاز',
         executiveDescription: 'پوستهٔ حرفه‌ای با ناوبری تیره',
         formLayout: 'چیدمان فرم‌ها',
         formLayoutHint: 'نحوه نمایش فرم‌های چندبخشی. مقادیر واردشده هنگام تغییر حفظ می‌شوند.',
@@ -166,12 +184,12 @@ const formPresentationOptions = computed<Array<{ value: FormPresentation; title:
   { value: 'tabs', title: copy.value.formTabs },
   { value: 'stepper', title: copy.value.formStepper }
 ]);
-const surfaceOptions = computed<Array<{ value: SurfaceStyle; title: string; description: string }>>(() => [
-  { value: 'elevated', title: copy.value.elevated, description: copy.value.elevatedDescription },
-  { value: 'rounded', title: copy.value.rounded, description: copy.value.roundedDescription },
-  { value: 'tonal', title: copy.value.tonal, description: copy.value.tonalDescription },
-  { value: 'premium-executive', title: copy.value.executive, description: copy.value.executiveDescription }
-]);
+const surfaceOptions = computed(() =>
+  SURFACE_STYLES.map((value) => {
+    const key = value === 'premium-executive' ? 'executive' : value;
+    return { value, title: copy.value[key], description: copy.value[`${key}Description` as const] };
+  })
+);
 function chooseTheme(themeName: string) {
   emit('update:activeTheme', props.themeMode === 'dark' ? `Dark${themeName}` : themeName);
 }
@@ -350,6 +368,8 @@ function applyCustomizer() {
                     <button
                       v-for="style in surfaceOptions"
                       :key="style.value"
+                      type="button"
+                      :aria-pressed="surfaceStyle === style.value"
                       :class="['surface-preview', `surface-preview--${style.value}`, { active: surfaceStyle === style.value }]"
                       @click="emit('update:surfaceStyle', style.value)"
                     >

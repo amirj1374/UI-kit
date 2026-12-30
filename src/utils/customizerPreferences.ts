@@ -1,6 +1,10 @@
 import type { TextFieldHeight, TextFieldVariant } from '../components/layout/AppCustomizerControls.vue';
 
-export type SurfaceStyle = 'elevated' | 'rounded' | 'tonal' | 'premium-executive';
+export const SURFACE_STYLES = ['premium-executive', 'minimal', 'precision', 'elevated', 'rounded', 'tonal', 'monochrome', 'glass'] as const;
+export type SurfaceStyle = (typeof SURFACE_STYLES)[number];
+export function isSurfaceStyle(value: unknown): value is SurfaceStyle {
+  return SURFACE_STYLES.some((style) => style === value);
+}
 export type ContentWidth = 'wide' | 'compact';
 export type MenuOrientation = 'vertical' | 'horizontal';
 export type AppLanguage = 'fa' | 'en';
@@ -55,7 +59,6 @@ export const customizerPreferenceDefaults: ResolvedCustomizerPreferences = {
 
 const variants: TextFieldVariant[] = ['outlined', 'filled', 'solo', 'plain', 'underlined'];
 const densities: TextFieldHeight[] = ['compact', 'default', 'comfortable'];
-const surfaces: SurfaceStyle[] = ['elevated', 'rounded', 'tonal', 'premium-executive'];
 
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
@@ -95,9 +98,7 @@ export function parseCustomizerPreferences(value: unknown): ResolvedCustomizerPr
       ? (source.uiDensity as TextFieldHeight)
       : customizerPreferenceDefaults.uiDensity,
     textScale: numberValue(source.textScale, customizerPreferenceDefaults.textScale, 85, 115),
-    surfaceStyle: surfaces.includes(source.surfaceStyle as SurfaceStyle)
-      ? (source.surfaceStyle as SurfaceStyle)
-      : customizerPreferenceDefaults.surfaceStyle,
+    surfaceStyle: isSurfaceStyle(source.surfaceStyle) ? source.surfaceStyle : customizerPreferenceDefaults.surfaceStyle,
     contentWidth: source.contentWidth === 'compact' ? 'compact' : 'wide',
     compactHeader: typeof source.compactHeader === 'boolean' ? source.compactHeader : customizerPreferenceDefaults.compactHeader,
     language: source.language === 'en' ? 'en' : 'fa',

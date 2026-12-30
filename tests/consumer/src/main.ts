@@ -6,6 +6,16 @@ import 'vuetify/styles';
 import '@amirjalili1374/ui-kit/dist/style.css';
 import UiKit, { UiKitPlugin, createUiKitThemes } from '@amirjalili1374/ui-kit';
 import App from './App.vue';
+import { MoneyInput, ShamsiDatePicker } from '@amirjalili1374/ui-kit/inputs';
+import { AppStatusBadge, AppFilePreview, type PreviewFile } from '@amirjalili1374/ui-kit/shared';
+import { Loading } from '@amirjalili1374/ui-kit/loading';
+import * as root from '@amirjalili1374/ui-kit';
+
+const previews: PreviewFile[] = [];
+void previews;
+for (const [key, component] of Object.entries({ MoneyInput, ShamsiDatePicker, AppStatusBadge, AppFilePreview, Loading })) {
+  if (component !== root[key as keyof typeof root]) throw new Error('Inconsistent public entry: ' + key);
+}
 
 const app = createApp(App);
 app.use(createPinia());

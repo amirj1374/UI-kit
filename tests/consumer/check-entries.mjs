@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
 const kit = '@amirjalili1374/ui-kit/';
-for (const name of ['table', 'forms', 'layout', 'form-tools', 'runtime', 'chat', 'pdf-viewer', 'stepper', 'utils']) {
+for (const name of ['inputs', 'shared', 'loading', 'table', 'forms', 'layout', 'form-tools', 'runtime', 'chat', 'pdf-viewer', 'stepper', 'utils']) {
   assert.ok(import.meta.resolve(kit + name).endsWith(name + '.es.js'), name + ' ESM');
   assert.ok(require.resolve(kit + name).endsWith(name + '.cjs'), name + ' CJS');
 }
