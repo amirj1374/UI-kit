@@ -252,6 +252,13 @@ const {
   orderedRows,
   visibleRows
 } = useTablePaging(props, items, localPaging, ui.locale);
+// Keep the request cursor for retry, but describe the rows still on screen.
+const loadedPage = ref<{ page: number; size: number } | null>(null);
+const displayedPage = computed(() =>
+  !localPaging.value && (loading.value || error.value) && loadedPage.value
+    ? loadedPage.value
+    : { page: currentPage.value, size: itemsPerPage.value }
+);
 const pageSizeOptions = [10, 25, 50, 100];
 const filterDialog = ref(false);
 const {
@@ -754,11 +761,12 @@ const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<F
      ========================= */
     const shouldPaginate = props.showPagination !== false && !localPaging.value;
 
+    const requestedPage = { page: currentPage.value, size: itemsPerPage.value };
     const requestParams = shouldPaginate
       ? {
           ...params,
-          page: currentPage.value - 1,
-          size: itemsPerPage.value
+          page: requestedPage.page - 1,
+          size: requestedPage.size
         }
       : params;
 
@@ -793,6 +801,7 @@ const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<F
      * 7. Post Process (Dates)
      ========================= */
     items.value = displayRows(serverData);
+    loadedPage.value = shouldPaginate ? requestedPage : null;
 
     /* =========================
      * 8. Pagination Meta
@@ -985,6 +994,7 @@ const loadMore = async () => {
 
     const formattedItems = displayRows(newItems);
     currentPage.value = nextPage;
+    loadedPage.value = null;
     items.value = [...items.value, ...formattedItems];
     const pageMeta = response.data?.page;
     hasMore.value = pageMeta ? currentPage.value < pageMeta.totalPages : false;
@@ -1608,6 +1618,7 @@ watch(
     filterOperatorModel.value = {};
     externalCriteria.value = {};
     sortBy.value = null;
+    loadedPage.value = null;
     currentPage.value = 1;
     hasMore.value = false;
 
@@ -2654,13 +2665,15 @@ watch(
       <div class="d-flex justify-space-between align-center pa-3">
         <div class="atlas-count">
           <IconListNumbers :size="18" aria-hidden="true" /><span>
-            {{ recordCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, recordCount) }} /
-            {{ recordCount }} {{ ui.t('records') }}</span
+            {{ recordCount === 0 ? 0 : (displayedPage.page - 1) * displayedPage.size + 1 }}–{{
+              Math.min(displayedPage.page * displayedPage.size, recordCount)
+            }}
+            / {{ recordCount }} {{ ui.t('records') }}</span
           >
         </div>
         <v-pagination
           class="atlas-pages"
-          v-model="currentPage"
+          :model-value="displayedPage.page"
           :length="pageCount"
           :total-visible="5"
           size="small"

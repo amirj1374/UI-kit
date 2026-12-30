@@ -1,7 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAxiosMock, flushTable, mountDataTable } from './harness';
+import { createAxiosMock, createPaginatedResponse, flushTable, mountDataTable } from './harness';
 
 describe('table request recovery', () => {
+  it('keeps the displayed range and page on failure, then retries the requested page', async () => {
+    const axios = createAxiosMock(createPaginatedResponse([{ id: 1, name: 'First' }], 0, 1, 2));
+    const { wrapper } = await mountDataTable({ axios, props: { autoFetch: true, pageSize: 1, dataMode: 'server' } });
+    await flushTable();
+    const pages = wrapper.getComponent({ name: 'VPagination' });
+    axios.get.mockRejectedValueOnce({ request: {} });
+    pages.vm.$emit('update:modelValue', 2);
+    await vi.waitFor(() => expect(wrapper.find('.data-table-error button').exists()).toBe(true));
+    await flushTable();
+    expect(pages.props('modelValue')).toBe(1);
+    expect(wrapper.get('.atlas-count').text()).toContain('1–1 / 2');
+    expect(wrapper.vm.getItems()).toEqual([{ id: 1, name: 'First' }]);
+    axios.get.mockResolvedValueOnce(createPaginatedResponse([{ id: 2, name: 'Second' }], 1, 1, 2));
+    await wrapper.get('.data-table-error button').trigger('click');
+    await flushTable();
+    expect(axios.get.mock.lastCall?.[1].params).toEqual({ page: 1, size: 1 });
+    expect(pages.props('modelValue')).toBe(2);
+    expect(wrapper.get('.atlas-count').text()).toContain('2–2 / 2');
+    expect(wrapper.vm.getItems()).toEqual([{ id: 2, name: 'Second' }]);
+  });
+
   it('offers retry without displaying an empty table and shows rows after recovery', async () => {
     const axios = createAxiosMock();
     axios.get.mockRejectedValueOnce({ request: {} });

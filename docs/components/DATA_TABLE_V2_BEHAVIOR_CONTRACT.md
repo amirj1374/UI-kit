@@ -204,4 +204,4 @@ page-loaded is an observation of accepted server results, including an empty ser
 
 ### Failed list reads
 
-A current read failure preserves rows, totals and selection and emits `read-error`. The table shows one inline retry action with the text returned by the host via `UiKitPlugin.tableReadMessageKey`. A regular retry keeps the page and sort. An infinite-scroll retry requests the failed page again. Cancelled and superseded requests leave current data intact.
+A current read failure preserves rows, totals and selection and emits `read-error`. The table shows one inline retry action with the text returned by the host via `UiKitPlugin.tableReadMessageKey`. For server paging, the counter and active page continue to describe the last successful response while the next read is pending or failed. A regular retry keeps the requested page, page size and sort. An infinite-scroll retry requests the failed page again. Cancelled and superseded requests leave current data intact.
