@@ -123,6 +123,7 @@ const emit = defineEmits<{
   (e: 'selection-change', items: TableItem[]): void;
   (e: 'update:visibleColumns', keys: string[]): void;
   (e: 'column-visibility-change', keys: string[]): void;
+  (e: 'read-start'): void;
   (e: 'read-error'): void;
   (e: 'page-loaded', meta: TablePageLoaded): void;
   (e: 'page-size-change', size: number): void;
@@ -228,10 +229,27 @@ function readFailure(cause: unknown) {
   }
 }
 
+type ReadParams = Record<string, unknown>;
 let retryAppend = false;
+let failedParams: ReadParams | undefined;
+
+// Vue filter values can contain reactive arrays and nested records.
+function copyParam(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(copyParam);
+  if (value instanceof Date) return new Date(value.getTime());
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    return copyParams(value as ReadParams);
+  }
+  return value;
+}
+
+function copyParams(params: ReadParams): ReadParams {
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, copyParam(value)]));
+}
 
 function retryRead() {
-  return retryAppend ? loadMore() : fetchData();
+  if (loading.value || isLoadingMore.value) return;
+  return retryAppend ? loadMore() : readPage(undefined, failedParams);
 }
 
 function failRead(cause: unknown) {
@@ -740,47 +758,56 @@ function mapListResponse(response: ApiResponse<TableItem>, paged: boolean) {
 }
 
 type FetchResult = { status: 'success' | 'cancelled' | 'stale' } | { status: 'error'; error: unknown };
-const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<FetchResult> => {
-  if (!api.value) {
+async function readPage(queryParams?: ReadParams, retryParams?: ReadParams): Promise<FetchResult> {
+  const service = api.value;
+  if (!service) {
     loading.value = false;
     return { status: 'error', error: missingResource() };
   }
   isLoadingMore.value = false;
+  if (!loading.value) emit('read-start');
   const request = reads.start();
   if (!request) return { status: 'cancelled' };
   loading.value = true;
   retryAppend = false;
+  failedParams = undefined;
   error.value = null;
+  let params: ReadParams | undefined;
 
   try {
-    const params: Record<string, unknown> = { ...requestFilters(), ...queryParams };
-    if (serverSort.value) params.sort = serverSort.value;
-
-    /* =========================
-     * 4. Pagination
-     ========================= */
     const shouldPaginate = props.showPagination !== false && !localPaging.value;
+    const requestedPage = {
+      page: shouldPaginate && typeof retryParams?.page === 'number' ? retryParams.page + 1 : currentPage.value,
+      size: itemsPerPage.value
+    };
+    params =
+      retryParams ??
+      copyParams({
+        ...requestFilters(),
+        ...queryParams,
+        ...(serverSort.value ? { sort: serverSort.value } : {}),
+        ...(shouldPaginate ? { page: requestedPage.page - 1, size: requestedPage.size } : {})
+      });
 
-    const requestedPage = { page: currentPage.value, size: itemsPerPage.value };
-    const requestParams = shouldPaginate
-      ? {
-          ...params,
-          page: requestedPage.page - 1,
-          size: requestedPage.size
-        }
-      : params;
-
-    /* =========================
-     * 5. API Call
-     ========================= */
-    const rawResponse = (await api.value.fetch(requestParams, request.signal)) as ApiResponse<TableItem>;
-
-    if (!request.current()) return { status: componentActive ? 'stale' : 'cancelled' };
-
-    /* =========================
-     * 6. Normalize Response
-     ========================= */
-    const response = mapListResponse(rawResponse, shouldPaginate);
+    // A concurrent delete can remove the last page. Correct once using the same read token.
+    const fetchPage = async (input: ReadParams) => {
+      const raw = (await service.fetch(input, request.signal)) as ApiResponse<TableItem>;
+      return request.current() ? mapListResponse(raw, shouldPaginate) : undefined;
+    };
+    let response = await fetchPage(params);
+    if (!request.current() || !response) return { status: componentActive ? 'stale' : 'cancelled' };
+    const meta = shouldPaginate ? response.data?.page : undefined;
+    if (meta && Number.isSafeInteger(meta.totalPages) && meta.totalPages >= 0 && requestedPage.page > meta.totalPages) {
+      requestedPage.page = Math.max(1, meta.totalPages);
+      if (meta.totalElements > 0) {
+        params = { ...params, page: requestedPage.page - 1 };
+        response = await fetchPage(params);
+        if (!request.current() || !response) return { status: componentActive ? 'stale' : 'cancelled' };
+        const corrected = response.data?.page;
+        if (corrected?.totalElements === 0) requestedPage.page = 1;
+        else if (!corrected || requestedPage.page > corrected.totalPages) throw new RangeError('Page changed during recovery');
+      }
+    }
     let serverRawData: TableItem[] = [];
 
     if (shouldPaginate) {
@@ -801,6 +828,7 @@ const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<F
      * 7. Post Process (Dates)
      ========================= */
     items.value = displayRows(serverData);
+    if (shouldPaginate) currentPage.value = requestedPage.page;
     loadedPage.value = shouldPaginate ? requestedPage : null;
 
     /* =========================
@@ -838,6 +866,7 @@ const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<F
     /* =========================
      * 10. Error Handling
      ========================= */
+    failedParams = params;
     failRead(err);
     reportError(err);
     return { status: 'error', error: err };
@@ -848,12 +877,16 @@ const fetchWithResult = async (queryParams?: Record<string, unknown>): Promise<F
     }
   }
   return { status: 'success' };
-};
+}
+const fetchWithResult = (queryParams?: ReadParams) => readPage(queryParams);
 const fetchData = async (queryParams?: Record<string, unknown>) => {
   await fetchWithResult(queryParams);
 };
 const debouncedFetchData = () => {
   if (switchingSource) return;
+  if (!loading.value) emit('read-start');
+  failedParams = undefined;
+  retryAppend = false;
   isLoadingMore.value = false;
   loading.value = true;
   reads.schedule(() => void fetchData(), 300);
@@ -875,7 +908,8 @@ watch(
       debouncedFetchData();
     }
   },
-  { deep: true }
+  // Schedule before an explicit search so reads.start() cancels the queued auto-read.
+  { deep: true, flush: 'sync' }
 );
 
 watch(
@@ -972,20 +1006,24 @@ const loadMore = async () => {
 
   const request = reads.start();
   if (!request) return;
+  const appendParams = retryAppend ? failedParams : undefined;
+  failedParams = undefined;
   if (retryAppend) {
     retryAppend = false;
     error.value = null;
   }
   isLoadingMore.value = true;
   const nextPage = currentPage.value + 1;
-
+  let params: ReadParams | undefined;
   try {
-    const params = {
-      ...requestFilters(),
-      page: nextPage - 1,
-      size: itemsPerPage.value,
-      ...(serverSort.value ? { sort: serverSort.value } : {})
-    };
+    params =
+      appendParams ??
+      copyParams({
+        ...requestFilters(),
+        page: nextPage - 1,
+        size: itemsPerPage.value,
+        ...(serverSort.value ? { sort: serverSort.value } : {})
+      });
 
     const rawResponse = (await api.value.fetch(params, request.signal)) as ApiResponse<TableItem>;
     if (!request.current()) return;
@@ -1015,6 +1053,7 @@ const loadMore = async () => {
   } catch (err) {
     if (request.current()) {
       if (request.signal.aborted || (err as { code?: string } | null)?.code === 'ERR_CANCELED') return;
+      failedParams = params;
       retryAppend = true;
       failRead(err);
       reportError('Error loading more items:', err);
@@ -1031,6 +1070,10 @@ const loadMore = async () => {
 defineExpose({
   fetchData,
   fetchWithResult,
+  search,
+  resetSearch,
+  refresh: fetchWithResult,
+  retry: retryRead,
   closeDialog: () => {
     dialog.value = false;
   },
@@ -1601,6 +1644,7 @@ watch(
     mutation.value = null;
     feedback.value = {};
     retryAppend = false;
+    failedParams = undefined;
     error.value = null;
     snackbar.value = false;
     viewOpen.value = false;
@@ -1818,13 +1862,29 @@ const applyFilter = () => {
 /**
  * Clears filters and refetches from the first page.
  */
-const resetFilter = () => {
+function clearFilters() {
+  setCriteria({});
   filterModel.value = {};
-  filterOperatorModel.value = {}; // Clear operator selections too
+  filterOperatorModel.value = {};
+}
+const resetFilter = () => {
+  clearFilters();
   currentPage.value = 1;
   debouncedFetchData();
   filterDialog.value = false;
 };
+
+function search(criteria: ReadParams = {}) {
+  setCriteria(criteria);
+  currentPage.value = 1;
+  filterDialog.value = false;
+  return fetchWithResult();
+}
+
+function resetSearch() {
+  clearFilters();
+  return search();
+}
 
 // Handle filter apply from custom filter component
 /**

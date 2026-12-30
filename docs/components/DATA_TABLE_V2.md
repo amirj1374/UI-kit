@@ -254,3 +254,9 @@ import '@amirjalili1374/ui-kit/styles/table.css';
 ~~~
 
 Use this pair with shell.css. Handle read-error only for additional observation. Retry is built in. The page-loaded event carries page, totalPages, totalElements and appended for successful current paged reads.
+
+## Server search and recovery (2.1.0)
+
+Use a component ref for server reads. Await `search({ 'title.equals': title })` to replace external criteria and load page one immediately. Pass API keys directly. The inline filter adapter handles the inline model separately. Use `refresh()` to read the current page with active filters. A one-off argument to `fetchData(params)` applies only to that read and its retries. Use `retry()` after a failed read to replay it. Use `resetSearch()` to clear external criteria, inline values and operators and reload page one. Fixed `queryParams` survive a reset. The low-level `setCriteria` remains available for composition.
+
+A single-page picker can clear its unconfirmed selection on `read-start` and check membership in `getItems()` before accepting a row. The event signals entry into a replacement load, including its debounce period. The table keeps its existing cross-page selection policy.

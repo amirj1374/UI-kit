@@ -205,3 +205,10 @@ page-loaded is an observation of accepted server results, including an empty ser
 ### Failed list reads
 
 A current read failure preserves rows, totals and selection and emits `read-error`. The table shows one inline retry action with the text returned by the host via `UiKitPlugin.tableReadMessageKey`. For server paging, the counter and active page continue to describe the last successful response while the next read is pending or failed. A regular retry keeps the requested page, page size and sort. An infinite-scroll retry requests the failed page again. Cancelled and superseded requests leave current data intact.
+
+## Replacement reads and retries (2.1.0)
+
+- The retry button and exposed retry method replay the failed request parameters including one-off filters. A new read or a source switch invalidates that snapshot.
+- If the server reports fewer pages than the requested page, the table requests the last valid page at most once under the same cancellation token. An empty dataset goes directly to page one with a zero count.
+- Only the final successful result updates rows, count and page-loaded listeners. A failed correction keeps the last successful display. Retry uses the corrective cursor.
+- Regression coverage lives in `tests/data-table-v2/search-recovery.spec.ts`.
