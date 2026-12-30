@@ -5,16 +5,6 @@
   gap: 6px;
 }
 
-/* The picker library renders its label inside the calendar trigger. Keeping
-   the label outside gives every field variant a stable, standard field label. */
-.shamsi-date-picker__label {
-  color: rgb(var(--v-theme-onSurface));
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25;
-  padding-inline: 2px;
-}
-
 .shamsi-date-picker :deep(.vpd-main) {
   display: block;
 }
@@ -26,92 +16,6 @@
   opacity: 1;
 }
 
-/* استایل‌دهی به گروه ورودی (input container) */
-.shamsi-date-picker :deep(.vpd-input-group) {
-  border: 1px solid rgb(var(--v-theme-borderLight));
-  border-radius: 10px;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-  background: rgb(var(--v-theme-surface));
-  position: relative;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
-}
-
-/* حالت hover روی ورودی */
-.shamsi-date-picker :deep(.vpd-input-group:hover) {
-  border-color: rgb(var(--v-theme-secondary));
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-}
-
-/* حالت focus روی ورودی */
-.shamsi-date-picker :deep(.vpd-input-group:focus-within) {
-  border-color: rgb(var(--v-theme-primary));
-  box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.1);
-}
-
-/* استایل فیلد ورودی */
-.shamsi-date-picker :deep(.vpd-input-group input) {
-  padding: 12px 16px;
-  font-size: 14px;
-  border: none;
-  outline: none;
-  background: transparent;
-  width: 100%;
-  box-sizing: border-box;
-  color: rgb(var(--v-theme-onSurface));
-}
-
-/* استایل placeholder ورودی */
-.shamsi-date-picker :deep(.vpd-input-group input::placeholder) {
-  color: rgb(var(--v-theme-onSurfaceVariant));
-  opacity: 0.7;
-}
-
-/* دکمه آیکون (آیکون تقویم) */
-.shamsi-date-picker :deep(.vpd-icon-btn) {
-  padding: 8px;
-  border-radius: 6px;
-  margin: 4px;
-  cursor: pointer;
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgb(var(--v-theme-secondary)) 100%) !important;
-  color: white !important;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* حالت hover دکمه آیکون */
-.shamsi-date-picker :deep(.vpd-icon-btn:hover) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-/* حالت active دکمه آیکون */
-.shamsi-date-picker :deep(.vpd-icon-btn:active) {
-  transform: translateY(0);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* آیکون داخل دکمه */
-.shamsi-date-picker :deep(.vpd-icon-btn i) {
-  font-size: 12px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
-}
-
-/* نوار نمایش بازه تاریخ در ورودی */
-.shamsi-date-picker :deep(.vpd-range) {
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgb(var(--v-theme-secondary)) 100%) !important;
-  opacity: 0.2;
-}
-
-/* کانتینر اصلی تقویم (picker) */
-.shamsi-date-picker :deep(.vpd-picker) {
-  background: rgb(var(--v-theme-surface));
-  border: 1px solid rgb(var(--v-theme-borderLight));
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
 /* هدر تقویم (بخش بالایی با گرادیانت) */
 .shamsi-date-picker :deep(.vpd-header) {
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgb(var(--v-theme-secondary)) 100%);
@@ -120,29 +24,6 @@
 
 .shamsi-date-picker :deep(.vpd-month-label) {
   width: 110px;
-}
-
-/* متن بالای هدر در حالت range picker */
-.shamsi-date-picker :deep(.vpd-header-title) {
-  color: white !important;
-  font-weight: 600;
-  font-size: 12px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  opacity: 0.95;
-}
-
-/* دکمه‌های ناوبری (فلش‌های چپ و راست) */
-.shamsi-date-picker :deep(.vpd-nav-btn) {
-  background: rgba(255, 255, 255, 0.2) !important;
-  color: white !important;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-}
-
-/* حالت hover دکمه‌های ناوبری */
-.shamsi-date-picker :deep(.vpd-nav-btn:hover) {
-  background: rgba(255, 255, 255, 0.3) !important;
-  transform: scale(1.05);
 }
 
 /* روزهای تقویم */
@@ -164,19 +45,6 @@
   background: rgb(var(--v-theme-primary)) !important;
   color: white !important;
   box-shadow: 0 2px 8px rgba(var(--v-theme-primary), 0.3);
-}
-
-/* روز امروز */
-.shamsi-date-picker :deep(.vpd-day.vpd-today) {
-  border: 2px solid rgb(var(--v-theme-primary));
-  font-weight: bold;
-}
-
-/* نمایش ماه و سال در هدر */
-.shamsi-date-picker :deep(.vpd-month-year) {
-  color: white;
-  font-weight: 600;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 /* نام روزهای هفته */
@@ -225,32 +93,10 @@
 
 /* استایل‌های ریسپانسیو برای تبلت */
 @media (max-width: 768px) {
-  .shamsi-date-picker :deep(.vpd-input-group) {
-    border-radius: 8px;
-  }
-
-  .shamsi-date-picker :deep(.vpd-input-group input) {
-    padding: 10px 12px;
-    font-size: 14px;
-  }
-
-  .shamsi-date-picker :deep(.vpd-icon-btn) {
-    padding: 6px;
-    margin: 2px;
-    min-width: 32px;
-    min-height: 32px;
+  .shamsi-date-picker :deep(:is(.vpd-day, .vpd-weekday)) {
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-
-  .shamsi-date-picker :deep(.vpd-icon-btn i) {
-    font-size: 14px;
-  }
-
-  .shamsi-date-picker :deep(.vpd-picker) {
-    max-width: 320px;
-    margin: 0 auto;
   }
 
   .shamsi-date-picker :deep(.vpd-day) {
@@ -258,9 +104,6 @@
     font-size: 14px;
     min-width: 32px;
     min-height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .shamsi-date-picker :deep(.vpd-weekday) {
@@ -268,9 +111,6 @@
     font-size: 12px;
     min-width: 28px;
     min-height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .shamsi-date-picker :deep(.vpd-actions button) {
@@ -278,28 +118,10 @@
     font-size: 14px;
     margin: 2px;
   }
-
-  .shamsi-date-picker :deep(.vpd-month-year) {
-    font-size: 16px;
-  }
-
-  .shamsi-date-picker :deep(.vpd-nav-btn) {
-    padding: 4px;
-    min-width: 28px;
-    min-height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
 }
 
 /* استایل‌های ریسپانسیو برای موبایل */
 @media (max-width: 480px) {
-  .shamsi-date-picker :deep(.vpd-picker) {
-    max-width: 280px;
-    border-radius: 8px;
-  }
-
   .shamsi-date-picker :deep(.vpd-day) {
     padding: 6px 2px;
     font-size: 12px;
@@ -320,10 +142,6 @@
     margin: 1px;
   }
 
-  .shamsi-date-picker :deep(.vpd-month-year) {
-    font-size: 14px;
-  }
-
   .shamsi-date-picker :deep(.vpd-header) {
     border-radius: 8px 8px 0 0;
   }
@@ -331,9 +149,7 @@
 
 /* بهینه‌سازی برای دستگاه‌های لمسی */
 @media (hover: none) and (pointer: coarse) {
-  .shamsi-date-picker :deep(.vpd-icon-btn),
   .shamsi-date-picker :deep(.vpd-day),
-  .shamsi-date-picker :deep(.vpd-nav-btn),
   .shamsi-date-picker :deep(.vpd-actions button) {
     min-width: 44px;
     min-height: 44px;
@@ -347,94 +163,7 @@
   border-radius: 0 !important;
 }
 
-/* اولین روز انتخاب شده در range picker */
-.shamsi-date-picker :deep(.vpd-day.vpd-range-start) {
-  background: rgb(var(--v-theme-primary)) !important;
-  color: white !important;
-  border-radius: 6px 0 0 6px !important;
-}
-
-/* آخرین روز انتخاب شده در range picker */
-.shamsi-date-picker :deep(.vpd-day.vpd-range-end) {
-  background: rgb(var(--v-theme-primary)) !important;
-  color: white !important;
-  border-radius: 0 6px 6px 0 !important;
-}
-
 /* حالت hover روی روزهای بین range */
 .shamsi-date-picker :deep(.vpd-day.vpd-range-between:hover) {
   background: rgba(var(--v-theme-primary), 0.25) !important;
-}
-
-/* زمانی که روز شروع و پایان یکی باشند */
-.shamsi-date-picker :deep(.vpd-day.vpd-range-start.vpd-range-end) {
-  border-radius: 6px !important;
-}
-
-/* Shared field appearance: these tokens are also used by Vuetify inputs. */
-.shamsi-date-picker {
-  --shamsi-date-height: 51px;
-  --shamsi-date-padding: 14px 16px;
-}
-
-.shamsi-date-picker[data-density='compact'] {
-  --shamsi-date-height: 43px;
-  --shamsi-date-padding: 10px 12px;
-}
-
-.shamsi-date-picker[data-density='comfortable'] {
-  --shamsi-date-height: 60px;
-  --shamsi-date-padding: 18px 16px;
-}
-
-.shamsi-date-picker :deep(.vpd-input-group) {
-  min-height: var(--shamsi-date-height) !important;
-  height: var(--shamsi-date-height) !important;
-  border-radius: var(--app-text-field-radius, 10px) !important;
-  border-color: rgba(var(--v-theme-borderLight), 0.72) !important;
-  box-shadow: none !important;
-}
-
-.shamsi-date-picker :deep(.vpd-input-group input) {
-  min-height: var(--shamsi-date-height) !important;
-  height: var(--shamsi-date-height) !important;
-  padding: var(--shamsi-date-padding) !important;
-}
-
-.shamsi-date-picker :deep(.vpd-icon-btn) {
-  height: var(--shamsi-date-height) !important;
-  width: var(--shamsi-date-height) !important;
-  background: rgba(var(--v-theme-primary), 0.1) !important;
-  color: rgb(var(--v-theme-primary)) !important;
-  border-radius: calc(var(--app-text-field-radius, 10px) - 2px) !important;
-  box-shadow: none !important;
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-}
-
-.shamsi-date-picker[data-variant='filled'] :deep(.vpd-input-group) {
-  background: rgba(var(--v-theme-primary), 0.08) !important;
-  border-color: transparent !important;
-}
-
-.shamsi-date-picker[data-variant='solo'] :deep(.vpd-input-group) {
-  background: rgb(var(--v-theme-surface)) !important;
-  border-color: transparent !important;
-  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.14) !important;
-}
-
-.shamsi-date-picker[data-variant='plain'] :deep(.vpd-input-group) {
-  background: transparent !important;
-  border-color: transparent !important;
-}
-
-.shamsi-date-picker[data-variant='underlined'] :deep(.vpd-input-group) {
-  background: transparent !important;
-  border-color: transparent transparent rgba(var(--v-theme-borderLight), 0.85) !important;
-  border-radius: 0 !important;
-}
-
-.shamsi-date-picker[data-variant='underlined'] :deep(.vpd-icon-btn) {
-  border-radius: 50% !important;
 }

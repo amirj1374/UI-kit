@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-30
+
+### Migration
+
+- Loading now defaults to the lazy SVG light player. Use expression-free JSON or provide a compatible player through loadPlayer for trusted advanced animations. See [Loading](docs/components/COMMON.md#loading). Hosts importing vue3-lottie directly must declare it themselves.
+- Existing component exports and deprecated bootstrap helpers remain available.
+
+### Changed
+
+- Reduced CSS for layout, forms, navigation and PDF controls while preserving standalone style entries.
+- Verify named and optional entry identity, JavaScript budgets and dark PDF styles in the packed consumer. Fail its build on direct eval.
+
 ## [1.15.0] - 2026-12-30
 
 ### Added

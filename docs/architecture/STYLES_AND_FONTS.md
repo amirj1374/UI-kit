@@ -80,3 +80,21 @@ SURFACE_STYLES in src/utils/customizerPreferences.ts defines the shared order an
 Mount the Customizer once. Apply surface- followed by the current ID to the application root. The host owns drawer geometry and page gutters. The kit supplies radii, elevation, table background, header contrast and spacing. Use --ui-row, --ui-row-pad, --ui-cell-space and --ui-stripe for table density without changing page size. Preserve keyboard focus, sort, selected rows, field radius and semantic action colors. Desktop value cells expose data-column using the column key. Use .atlas-create and .atlas-refresh to style toolbar actions independently of their position.
 
 Exercise all eight choices in both theme modes and a narrow viewport. Verify that changing the style leaves open forms and rows mounted and does not issue a request. Run bun run validate and verify the actual packed library in a consumer because dev links are ignored in release builds.
+
+## CSS maintenance after the light loader
+
+Preserve the public full, core, shell and feature stylesheet paths. The 22,000-byte gzip ceiling applies to the complete compatibility file. The report emits a single notice at 90% or 95% and fails above the ceiling. At 20,373 bytes the file has 1,627 bytes of headroom. It needs another 574 bytes of savings to fall below the first notice. Keep that notice visible until there is a measured, safe reduction.
+
+- Keep equal specificity when grouping Vuetify field families and detail tabs with `:is()`. Plain fields target the outline. Underlined fields target only the start and end segments. Preserve the 600 px detail breakpoint.
+- ShamsiDatePicker uses its own Vuetify field for all five variants. The generated ID is passed as `customInput`, so the 1.2.2 calendar never renders the fallback input group. Keep scoped deep selectors for the calendar, range interior, actions and touch targets. If upgrading the picker, verify its rendered classes and check widths 390, 480, 768 and desktop.
+- Keep Vue scoping, external classes and theme tokens intact. The CSS audit checks exact duplicates. Similar declarations under different selector weights, media conditions or source order are not sufficient evidence to delete rules.
+- Compare the two packed builds on the same host snapshot. Check the eight surface styles in light and dark, table pagination, responsive cards, sidebar states and the four adaptive presentations. Recheck reduced motion and keyboard focus when changing transitions.
+
+## CSS safeguards for surfaces and controls
+
+The latest local build measures 20,148 gzip bytes for the full file. Keep the 22,000-byte limit and both warning levels. Headroom is 1,852 bytes. The first notice clears below 19,800 bytes, requiring 349 more bytes of savings.
+
+- The Customizer menu preview uses sidebar-preview with open and closed states. Header size controls inherit the menu section spacing. Direction and width controls share dimensions, while the two preview shapes retain their own positioning.
+- Use equal-specificity alternatives with `:is()`. Keep separate selectors for grouped and ungrouped navigation items. In scoped Vue styles keep the scope attribute on the original element. Inspect the emitted stylesheet when changing the last selector in a chain.
+- Keep the PDF header and footer prefixes explicit, including in the dark media block. Changing the first selector to a pseudo-class can send the entire block to core. The packed consumer now checks the dark header, footer and content and rejects PDF leakage.
+- Place related preview rules together. Preserve cross-component order and public variables. Keep the existing Lightning CSS browser targets and fallbacks. A second minification pass yielded only about 20 gzip bytes in the trial. It did not justify adding a second CSS transformation to the build.

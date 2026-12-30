@@ -10,13 +10,7 @@
       :dir="ui.direction.value"
     >
       <div class="loading-wrapper">
-        <LazyLottie
-          v-if="animationLink"
-          :animation-link="animationLink"
-          :loop="!reducedMotion"
-          :autoplay="!reducedMotion"
-          class="lottie-animation"
-        />
+        <div v-if="animationLink" ref="container" class="lottie-animation-container lottie-animation" aria-hidden="true" />
         <!-- Add a separate transition for the span -->
         <transition name="fade-slide">
           <span v-if="customizer.loading" class="loading-label">{{ resolvedLabel }}</span>
@@ -28,18 +22,16 @@
 
 <script setup lang="ts">
 import { useCustomizerStore } from '@/stores/customizer';
-import { computed, defineAsyncComponent, defineComponent } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useUiKit } from '../platform/uiKit';
 
-// vue3-lottie pulls in the full lottie-web runtime (~300 KB, uses `eval`).
-// Load it only when an animation is actually shown, so consumers that never
-// render this overlay do not ship or evaluate it. If the chunk fails to load,
-// the overlay still shows its accessible label (the animation is decorative).
-const LazyLottie = defineAsyncComponent({
-  loader: () => import('vue3-lottie').then((module) => module.Vue3Lottie),
-  errorComponent: defineComponent({ name: 'LoadingAnimationUnavailable', render: () => null }),
-  onError: (_error, _retry, fail) => fail()
-});
+import type { LottiePlayer } from 'lottie-web';
+
+defineOptions({ name: 'UiLoading' });
+
+async function lightPlayer() {
+  return (await import('lottie-web/build/player/lottie_light')).default;
+}
 
 const reducedMotion =
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -50,6 +42,7 @@ const props = withDefaults(
   defineProps<{
     label?: string;
     animationLink?: string;
+    loadPlayer?: () => Promise<Pick<LottiePlayer, 'loadAnimation'>>;
   }>(),
   {
     label: undefined,
@@ -60,6 +53,46 @@ const props = withDefaults(
 const customizer = useCustomizerStore();
 const ui = useUiKit();
 const resolvedLabel = computed(() => props.label ?? ui.t('loading'));
+
+const container = ref<HTMLDivElement>();
+watch(
+  [container, () => props.animationLink, () => props.loadPlayer],
+  async ([element, url, loadPlayer], _, onCleanup) => {
+    if (!element || !url) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let animation: ReturnType<LottiePlayer['loadAnimation']> | undefined;
+    onCleanup(() => {
+      controller.abort();
+      animation?.destroy();
+    });
+
+    try {
+      const [player, response] = await Promise.all([(loadPlayer ?? lightPlayer)(), fetch(url, { signal })]);
+      if (!response.ok || signal.aborted) return;
+      const animationData: unknown = await response.json();
+      if (
+        signal.aborted ||
+        !animationData ||
+        typeof animationData !== 'object' ||
+        !('layers' in animationData) ||
+        !Array.isArray(animationData.layers)
+      )
+        return;
+      animation = player.loadAnimation({
+        container: element,
+        renderer: 'svg',
+        animationData,
+        loop: !reducedMotion,
+        autoplay: !reducedMotion
+      });
+    } catch {
+      // The animation is decorative. Keep the accessible status even if loading fails.
+      controller.abort();
+    }
+  },
+  { flush: 'post' }
+);
 </script>
 
 <style scoped src="@/components/Loading.css"></style>

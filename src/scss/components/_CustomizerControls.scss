@@ -6,11 +6,9 @@ html {
   font-size: calc(16px * var(--app-text-scale));
 }
 
-.v-text-field .v-field,
-.v-textarea .v-field,
-.v-select .v-field,
-.v-autocomplete .v-field,
-.v-combobox .v-field {
+$inputs: '.v-text-field, .v-textarea, .v-select, .v-autocomplete, .v-combobox';
+
+:is(#{$inputs}) .v-field {
   border-radius: var(--app-text-field-radius);
 }
 
@@ -52,31 +50,11 @@ html .page-wrapper {
   }
 }
 
-html[data-text-field-variant='filled'] .v-text-field .v-field,
-html[data-text-field-variant='filled'] .v-textarea .v-field,
-html[data-text-field-variant='filled'] .v-select .v-field,
-html[data-text-field-variant='filled'] .v-autocomplete .v-field,
-html[data-text-field-variant='filled'] .v-combobox .v-field {
+html[data-text-field-variant='filled'] :is(#{$inputs}) .v-field {
   background: rgba(var(--v-theme-primary), 0.08);
 }
 
-html[data-text-field-variant='plain'] .v-text-field .v-field__outline,
-html[data-text-field-variant='plain'] .v-textarea .v-field__outline,
-html[data-text-field-variant='plain'] .v-select .v-field__outline,
-html[data-text-field-variant='plain'] .v-autocomplete .v-field__outline,
-html[data-text-field-variant='plain'] .v-combobox .v-field__outline {
-  --v-field-border-opacity: 0;
-}
-
-html[data-text-field-variant='underlined'] .v-text-field .v-field__outline__start,
-html[data-text-field-variant='underlined'] .v-textarea .v-field__outline__start,
-html[data-text-field-variant='underlined'] .v-select .v-field__outline__start,
-html[data-text-field-variant='underlined'] .v-autocomplete .v-field__outline__start,
-html[data-text-field-variant='underlined'] .v-combobox .v-field__outline__start,
-html[data-text-field-variant='underlined'] .v-text-field .v-field__outline__end,
-html[data-text-field-variant='underlined'] .v-textarea .v-field__outline__end,
-html[data-text-field-variant='underlined'] .v-select .v-field__outline__end,
-html[data-text-field-variant='underlined'] .v-autocomplete .v-field__outline__end,
-html[data-text-field-variant='underlined'] .v-combobox .v-field__outline__end {
+html[data-text-field-variant='plain'] :is(#{$inputs}) .v-field__outline,
+html[data-text-field-variant='underlined'] :is(#{$inputs}) :is(.v-field__outline__start, .v-field__outline__end) {
   --v-field-border-opacity: 0;
 }

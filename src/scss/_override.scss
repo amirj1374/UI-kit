@@ -49,9 +49,7 @@ html {
   }
 }
 
-.v-table > .v-table__wrapper > table > tbody > tr > td,
-.v-table > .v-table__wrapper > table > thead > tr > td,
-.v-table > .v-table__wrapper > table > tfoot > tr > td {
+.v-table > .v-table__wrapper > table > :is(tbody, thead, tfoot) > tr > td {
   height: 36px;
 }
 

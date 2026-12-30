@@ -16,9 +16,9 @@
 
 - Entry `src/index.ts` → `dist/ui-kit.es.js` and `dist/ui-kit.cjs`; shared chunks and full plus modular CSS.
 - Externals (provided by the consumer): `vue`, `vue-router`, `pinia`, `vuetify/*`, `axios`,
-  `@vueuse/core`, `@tabler/icons-vue`, `xlsx`, `vue3-lottie`, `vue3-perfect-scrollbar`, `markdown-it`,
+  `@vueuse/core`, `@tabler/icons-vue`, `xlsx`, `lottie-web/build/player/lottie_light`, `vue3-perfect-scrollbar`, `markdown-it`,
   `highlight.js/*`, `vue3-persian-datetime-picker`, `@dsb-norge/vue-keycloak-js`.
-- Heavy optional runtimes are imported lazily: `xlsx` (Excel export), `vue3-lottie` (`Loading`).
+- Heavy optional runtimes are imported lazily: `xlsx` (Excel export), `lottie-web/build/player/lottie_light` (`Loading`).
 - Fonts are extracted from CSS into `dist/fonts/` (`docs/architecture/STYLES_AND_FONTS.md`).
 - `build:types` emits declarations (`tsconfig.lib.json`) and `scripts/rewrite-declaration-aliases.mjs`
   replaces internal `@/` imports with relative paths.
@@ -145,10 +145,53 @@ Use /runtime for setup, /layout for navigation, /forms for Adaptive Form, /form-
 
 1.14.0 measurements in gzip bytes against 3a8d5c5. Root static JS went from 88,658 to 77,874 in one stream and 91,199 to 82,191 across files. All JS went from 93,312 to 84,844. Runtime went from 8,977 to 8,563. Full CSS went from 21,740 to 21,585. The shell uses 16,279 and the separate table uses 2,892. Shared dependencies including @mdi/js and jalaali-js are resolved by the host. Measure host routes separately.
 
-Run bun run validate before packing. It checks declarations, consumer builds and entry budgets. A Git tag identifies source only. For a prerelease check, use npm pack --ignore-scripts from the validated build in an isolated consumer. For [1.15.0 on npm](https://www.npmjs.com/package/@amirjalili1374/ui-kit/v/1.15.0), install with bun add --exact @amirjalili1374/ui-kit@1.15.0 and verify the lock integrity against npm view @amirjalili1374/ui-kit@1.15.0 dist.integrity. Frontend Base uses this exact registry dependency with the development link disabled.
+Run bun run validate before packing. It checks declarations, consumer builds and entry budgets. A Git tag identifies source only. For a prerelease check, use npm pack --ignore-scripts from the validated build in an isolated consumer. For [2.0.0 on npm](https://www.npmjs.com/package/@amirjalili1374/ui-kit/v/2.0.0), install with bun add --exact @amirjalili1374/ui-kit@2.0.0 and verify the lock integrity against npm view @amirjalili1374/ui-kit@2.0.0 dist.integrity. Frontend Base uses this exact registry dependency with the development link disabled.
 
 ## Independent input, shared and loader entries
 
-Use /inputs for MoneyInput and ShamsiDatePicker, /shared for page headers, filters, empty states, badges, confirmation, file previews and notifications, and /loading for the optional overlay. The root still exports these symbols for compatibility. Importing it may cause a bundler to inspect vue3-lottie even if the overlay is dropped. Use narrow entries to avoid that graph. The existing CSS exports are unchanged.
+Use /inputs for MoneyInput and ShamsiDatePicker, /shared for page headers, filters, empty states, badges, confirmation, file previews and notifications, and /loading for the optional overlay. The root still exports these symbols for compatibility. The optional overlay imports only the SVG light player on demand. The existing CSS exports are unchanged.
 
-Each entry has ESM, CommonJS and declaration exports. Run bun run validate and verify the packed consumer. The root compatibility fixture intentionally imports Loading. A full-player eval advisory in that fixture is distinct from a narrow consumer accidentally reaching the player. The perf check guards the latter.
+Each entry has ESM, CommonJS and declaration exports. Run bun run validate and verify the packed consumer. The root compatibility fixture intentionally imports Loading. Both CSS variants must build without an EVAL diagnostic. The perf check also guards lazy loading and unrelated entries. For the 2.0.0 migration, review the changed default for custom animations with expressions in [COMMON.md](../components/COMMON.md).
+
+### Loader regression check
+
+The packed consumer player chunk went from 79.88 to 47.38 kB gzip against 1.15.0. This measures a lazy dependency separately from library JS. For visual checks use the same public/persian.json and SVG viewport (200 × 200). Compare the two players at integer frames 0 through 199 with goToAndStop(frame, true). Rasterize each SVG and compare its RGBA bytes. Check autoplay separately, then close and reopen. With reduced motion expect a still first frame and a visible status label.
+
+## Packed consumer and CSS regression checks
+
+Run `bun run build:lib`, `bun run perf:check` and `bun run test:consumer`. The two consumer builds cover full and modular CSS. Named imports verify the same root and standalone component identities without retaining every export through dynamic property access. Bun checks optional identities in the installed archive. In a served fixture open `/?verifyOptional` and check that `document.documentElement.dataset.optionalEntries` becomes `passed`. The ordinary page leaves chat, PDF and stepper checks on demand.
+
+The fixture separates Vue and Vuetify. Each emitted JS file must stay at or below 500,000 minified bytes. The sum of gzip bytes in the static entry graph is capped at 300,000 for this fixture. Check the graph as well as individual files so splitting alone cannot mask startup growth. The EVAL diagnostic still fails the build.
+
+Comparison against the local light-player baseline, before publication
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Full CSS, raw bytes | 121,620 | 114,525 |
+| Full CSS, gzip bytes | 21,205 | 20,373 |
+| Core CSS, gzip bytes | 17,993 | 17,196 |
+| Shell CSS, gzip bytes | 15,684 | 14,902 |
+| Table CSS, gzip bytes | 3,032 | 3,033 |
+| Combined modular CSS, gzip bytes | 22,317 | 21,520 |
+| Library JS including lazy code, gzip bytes | 87,713 | 87,713 |
+| Fixture entry, minified kB | 1,107.50 | 241.45 |
+| Largest fixture JS, minified kB | 1,107.50 | 423.63 |
+
+The largest remaining JS file is the lazy spreadsheet dependency. The entry alone excludes shared chunks. The two static graphs measured 237,252 and 237,254 gzip bytes after splitting. The original single entry was 369.46 kB gzip in the Vite log. These fixture figures describe a compatibility test, not application startup.
+
+## P1–P6 CSS follow-up
+
+Rebuild the library before comparing the same local consumer against both archives. These measurements supersede the preceding local baseline.
+
+| Artifact | Before | After |
+| --- | ---: | ---: |
+| Full CSS, raw bytes | 114,525 | 111,639 |
+| Full CSS, gzip bytes | 20,373 | 20,148 |
+| Core CSS, gzip bytes | 17,196 | 17,017 |
+| Shell CSS, gzip bytes | 14,902 | 14,734 |
+| PDF CSS, gzip bytes | 768 | 729 |
+| Table CSS, gzip bytes | 3,033 | 3,033 |
+| Combined modular CSS, gzip bytes | 21,520 | 21,302 |
+| Library JS including lazy code, gzip bytes | 87,713 | 87,713 |
+
+The complete stylesheet still emits the early 90% advisory. No size threshold or browser target was relaxed. Keep `bun run test:consumer` in the gate to catch regressions in optional styles after minification.

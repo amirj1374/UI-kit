@@ -130,7 +130,7 @@ export default defineConfig(({ mode }) => {
             '@tabler/icons-vue',
             // Heavy feature deps – kept out of the bundle to keep it lean.
             'xlsx',
-            'vue3-lottie',
+            'lottie-web/build/player/lottie_light',
             'vue3-perfect-scrollbar',
             // Optional chat renderer dependencies remain separate modules so
             // adding chat primitives does not inflate the UI Kit core bundle.
@@ -157,7 +157,6 @@ export default defineConfig(({ mode }) => {
               '@mdi/js': 'mdi',
               '@tabler/icons-vue': 'TablerIcons',
               xlsx: 'XLSX',
-              'vue3-lottie': 'Vue3Lottie',
               'vue3-perfect-scrollbar': 'Vue3PerfectScrollbar',
               'jalaali-js': 'jalaali',
               'vue3-persian-datetime-picker': 'Vue3PersianDatetimePicker',

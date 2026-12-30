@@ -89,8 +89,9 @@
 .app-customizer-controls__height-preview.comfortable span {
   height: 24px;
 }
-.app-customizer-controls__toggle :deep(.v-btn--variant-flat) .app-customizer-controls__variant-preview,
-.app-customizer-controls__toggle :deep(.v-btn--variant-flat) .app-customizer-controls__height-preview {
+.app-customizer-controls__toggle
+  :deep(.v-btn--variant-flat)
+  :is(.app-customizer-controls__variant-preview, .app-customizer-controls__height-preview) {
   color: rgb(var(--v-theme-on-primary));
 }
 .app-customizer-controls__toggle :deep(.v-btn--variant-flat) .app-customizer-controls__variant-preview.filled span {

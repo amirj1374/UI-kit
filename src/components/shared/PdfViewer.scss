@@ -47,14 +47,14 @@
       display: flex;
       align-items: center;
       gap: 4px;
+    }
 
-      .zoom-level,
-      .page-info {
-        font-size: 14px;
-        color: #666;
-        min-width: 60px;
-        text-align: center;
-      }
+    .zoom-controls .zoom-level,
+    .navigation-controls .page-info {
+      font-size: 14px;
+      color: #666;
+      min-width: 60px;
+      text-align: center;
     }
   }
 }
@@ -75,16 +75,15 @@
     height: 100%;
     padding: 40px;
     text-align: center;
+  }
+  :is(.pdf-loading, .pdf-error, .pdf-fallback) p {
+    margin: 16px 0 0 0;
+    color: #666;
+  }
 
-    p {
-      margin: 16px 0 0 0;
-      color: #666;
-    }
-
-    h3 {
-      margin: 16px 0 8px 0;
-      color: #333;
-    }
+  :is(.pdf-error, .pdf-fallback) h3 {
+    margin: 16px 0 8px 0;
+    color: #333;
   }
 
   .pdf-display {
@@ -145,23 +144,20 @@
   .pdf-viewer-footer {
     background: #2d2d2d;
     border-color: #333;
-
-    .pdf-viewer-title h3 {
-      color: #fff;
-    }
-
-    .zoom-level,
-    .page-info {
-      color: #ccc;
-    }
+  }
+  .pdf-viewer-header .pdf-viewer-title h3 {
+    color: #fff;
+  }
+  .pdf-viewer-header .zoom-level,
+  .pdf-viewer-header .page-info,
+  .pdf-viewer-footer .page-info {
+    color: #ccc;
   }
 
   .pdf-viewer-content {
     background: #1e1e1e;
 
-    .pdf-loading,
-    .pdf-error,
-    .pdf-fallback {
+    :is(.pdf-loading, .pdf-error, .pdf-fallback) {
       p {
         color: #ccc;
       }

@@ -19,21 +19,15 @@
     opacity 0.5s ease,
     transform 0.5s ease;
 }
-.fade-slide-enter-from {
+.fade-slide-enter-from,
+.fade-slide-leave-to {
   opacity: 0;
   transform: translateY(20px); /* Start slightly below */
 }
-.fade-slide-enter-to {
-  opacity: 1;
-  transform: translateY(0); /* End at its original position */
-}
+.fade-slide-enter-to,
 .fade-slide-leave-from {
   opacity: 1;
-  transform: translateY(0);
-}
-.fade-slide-leave-to {
-  opacity: 0;
-  transform: translateY(20px); /* Slide down on leave */
+  transform: translateY(0); /* End at its original position */
 }
 
 /* Fullscreen loading overlay */
@@ -61,6 +55,7 @@
   text-align: center;
 }
 .lottie-animation {
+  overflow: hidden;
   width: 100%;
   aspect-ratio: 1;
 }

@@ -21,3 +21,19 @@ const forms = await import(kit + 'form-tools');
 assert.equal(forms.normalizeDigits('۲٣'), '23');
 assert.equal(forms.isEmptyValue(0), false);
 assert.equal(typeof require(kit + 'form-tools').useFormFields, 'function');
+
+const root = await import('@amirjalili1374/ui-kit');
+for (const [entry, names] of Object.entries({
+  inputs: ['MoneyInput', 'ShamsiDatePicker'],
+  shared: ['AppStatusBadge', 'AppFilePreview'],
+  loading: ['Loading'],
+  chat: ['UiChatShell'],
+  'pdf-viewer': ['PdfViewer'],
+  stepper: ['AppStepper']
+})) {
+  const standalone = await import(kit + entry);
+  for (const name of names) {
+    assert.ok(root[name], name + ' missing from root');
+    assert.equal(standalone[name], root[name], name + ' identity');
+  }
+}

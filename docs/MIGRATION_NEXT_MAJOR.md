@@ -7,6 +7,8 @@ release. **Nothing has been removed yet**; current releases keep them working un
 
 The removal itself requires a separately approved major release.
 
+Version 2.0.0 changes the default animation player. See [Loading](components/COMMON.md#loading) for the opt-in player factory. The removals below are deferred beyond 2.0.0.
+
 ## Deprecated exports
 
 | Export | Source | Replace with |

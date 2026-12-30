@@ -23,6 +23,15 @@ const mountPicker = (props: Record<string, unknown> = {}) =>
   });
 
 describe('ShamsiDatePicker', () => {
+  it.each(['plain', 'outlined', 'filled', 'underlined', 'solo'])('uses only the custom field for %s', (variant) => {
+    const wrapper = mountPicker({ variant });
+    const field = wrapper.getComponent(TextFieldStub);
+    expect(field.props('id')).toBeTruthy();
+    expect(field.props('variant')).toBe(variant);
+    expect(wrapper.getComponent(PickerStub).props('customInput')).toBe('#' + field.props('id'));
+    wrapper.unmount();
+  });
+
   it.each([false, true])('handles clicks before the async picker loads, disabled=%s', async (disabled) => {
     const focus = vi.fn();
     const Picker = defineComponent({ methods: { focus }, template: '<span />' });

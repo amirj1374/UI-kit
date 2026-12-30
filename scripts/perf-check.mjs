@@ -4,9 +4,12 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const cssBudget = 22000;
-function check(name, bytes, limit) {
+function check(name, bytes, limit, warning = 0.95) {
   console.log(name, bytes, 'gzip bytes, budget', limit);
-  if (bytes >= limit * 0.95) console.warn(name, '>=95%, remaining bytes', limit - bytes);
+  if (bytes >= limit * warning) {
+    const threshold = bytes >= limit * 0.95 ? 95 : warning * 100;
+    console.warn(name, '>=' + threshold + '%, remaining bytes', limit - bytes);
+  }
   if (bytes > limit) process.exitCode = 1;
 }
 
@@ -38,7 +41,7 @@ for (const [name, budget] of [
 ]) {
   check(name, graph([name + '.es.js']).bytes, budget);
 }
-if (/markdown-it|highlight\.js|xlsx|pdf-viewer-container|app-stepper-root|ui-chat-|vue3-lottie/.test(runtime.joined)) {
+if (/markdown-it|highlight\.js|xlsx|pdf-viewer-container|app-stepper-root|ui-chat-|vue3-lottie|lottie-web/.test(runtime.joined)) {
   throw new Error('Optional feature imported by UI Kit runtime');
 }
 // Check dynamic edges too: merely parsing the full player triggers the eval advisory.
@@ -48,7 +51,14 @@ for (const name of ['inputs', 'shared', 'layout', 'forms', 'table', 'runtime']) 
     throw new Error('Unexpected root or animation dependency in ' + name);
   }
 }
-if (!graph(['loading.es.js']).joined.includes('vue3-lottie')) throw new Error('Missing optional Loading player');
+const lightPlayer = 'lottie-web/build/player/lottie_light';
+const loadingImports = [...graph(['loading.es.js']).files].flatMap((file) => scanner.scanImports(readFileSync('dist/' + file, 'utf8')));
+if (
+  !loadingImports.some((d) => d.kind === 'dynamic-import' && d.path === lightPlayer) ||
+  loadingImports.some((d) => /^(vue3-lottie|lottie-web)(\/|$)/.test(d.path) && (d.path !== lightPlayer || d.kind !== 'dynamic-import'))
+) {
+  throw new Error('Loading must only import the light SVG player on demand');
+}
 const dynamic = [...root.files]
   .flatMap((file) => scanner.scanImports(readFileSync('dist/' + file, 'utf8')))
   .filter((d) => d.kind === 'dynamic-import')
@@ -73,13 +83,12 @@ check(
   ]).bytes,
   97000
 );
-check('dist/style.css', gzipSync(readFileSync('dist/style.css')).length, cssBudget);
 
 const css = readFileSync('dist/style.css', 'utf8');
 const { sizes, duplicates } = auditCss(css);
 const gzip = gzipSync(css).length;
 console.log('CSS raw bytes', Buffer.byteLength(css), 'gzip headroom', cssBudget - gzip);
-if (gzip >= cssBudget * 0.9) console.warn('CSS budget warning:', gzip >= cssBudget * 0.95 ? '>=95%' : '>=90%');
+check('dist/style.css', gzip, cssBudget, 0.9);
 console.log('Approximate CSS families (isolated gzip sizes are not additive)');
 for (const { label, raw, gzip } of sizes) console.log(label, raw, 'raw', gzip, 'gzip');
 if (process.argv[2]) console.log('CSS gzip delta vs baseline', gzip - gzipSync(readFileSync(process.argv[2])).length);

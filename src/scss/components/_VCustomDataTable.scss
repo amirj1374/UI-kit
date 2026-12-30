@@ -487,10 +487,12 @@
     border-radius: calc(var(--ui-shell-radius, 12px) - 3px);
   }
 
+  &__field b {
+    margin-top: 3px;
+  }
   &__field b,
   &__detail-row b {
     display: block;
-    margin-top: 3px;
     color: rgb(var(--v-theme-on-surface));
     font-size: 0.82rem;
     font-weight: 700;

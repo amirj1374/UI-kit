@@ -12,7 +12,6 @@
   display: flex;
   margin: 0;
   list-style: none;
-  padding: 0;
   color: rgb(var(--v-theme-on-surface));
 }
 .app-form__tabs {
@@ -28,7 +27,6 @@
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   min-inline-size: 0;
   min-block-size: 44px;
@@ -42,6 +40,7 @@
   cursor: pointer;
 }
 .app-form__tab {
+  justify-content: center;
   flex: 1 1 7rem;
   padding: 9px clamp(6px, 1.4vw, 14px);
 }
@@ -71,6 +70,7 @@
   outline-offset: 2px;
 }
 .app-form__steps {
+  padding: 0;
   padding-block: 6px;
   flex-wrap: wrap;
   row-gap: 16px;

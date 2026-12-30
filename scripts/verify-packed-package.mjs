@@ -1,3 +1,4 @@
+import { staticGraph } from './static-graph.mjs';
 import postcss from 'postcss';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,6 +8,32 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const fixtureRoot = join(repositoryRoot, 'tests', 'consumer');
+
+function buildConsumer(root) {
+  run('bun', ['run', 'build'], root);
+  const assets = join(root, 'dist', 'assets');
+  const chunks = readdirSync(assets).filter((file) => file.endsWith('.js'));
+  const main = chunks.find((file) => file.startsWith('index-'));
+  if (!main) throw new Error('No consumer entry emitted');
+  const scanner = new globalThis.Bun.Transpiler({ loader: 'js' });
+  const initial = staticGraph(
+    [main],
+    (file) => readFileSync(join(assets, file), 'utf8'),
+    (code) => scanner.scanImports(code)
+  );
+  console.log('Consumer startup JS', initial.bytes, 'gzip bytes');
+  if (initial.bytes > 300_000) throw new Error('Consumer startup exceeds 300 kB gzip');
+  if (
+    !chunks.some((file) => file.startsWith('optional-')) ||
+    [...initial.files].some((file) => /^(optional-|xlsx-|lottie_light-)/.test(file))
+  ) {
+    throw new Error('Optional consumer features must remain on demand');
+  }
+  for (const file of chunks) {
+    const bytes = readFileSync(join(assets, file)).length;
+    if (bytes > 500_000) throw new Error(file + ' exceeds the consumer chunk limit: ' + bytes + ' bytes');
+  }
+}
 
 function run(command, args, cwd) {
   execFileSync(command, args, {
@@ -40,7 +67,7 @@ try {
 
   run('bun', ['install', '--ignore-scripts'], consumerRoot);
   run('bun', ['run', 'typecheck'], consumerRoot);
-  run('bun', ['run', 'build'], consumerRoot);
+  buildConsumer(consumerRoot);
   run('bun', ['--eval', "if (!import.meta.resolve('@amirjalili1374/ui-kit').endsWith('ui-kit.es.js')) process.exit(1)"], consumerRoot);
   run('bun', ['--eval', "if (!require.resolve('@amirjalili1374/ui-kit').endsWith('ui-kit.cjs')) process.exit(1)"], consumerRoot);
 
@@ -144,6 +171,22 @@ try {
     for (const marker of markers) {
       if (!css.includes(marker)) throw new Error(file + ' missing ' + marker);
     }
+    // Check the final minified output, including conditional rules. A leading
+    // :is() can otherwise move an entire dark-mode block into the core.
+    if (file === 'core.css' && css.includes('.pdf-viewer-')) throw new Error('PDF styles leaked into core');
+    if (file === 'styles/pdf-viewer.css') {
+      const pdf = postcss.parse(css);
+      const dark = new Set();
+      pdf.walkAtRules('media', (media) => {
+        if (!/prefers-color-scheme:\s*dark/.test(media.params)) return;
+        media.walkRules((rule) => {
+          for (const part of ['header', 'footer', 'content']) {
+            if (rule.selector.includes('.pdf-viewer-' + part)) dark.add(part);
+          }
+        });
+      });
+      if (dark.size !== 3) throw new Error('Incomplete packed PDF dark styles');
+    }
     splitRules.push(...postcss.parse(css).nodes.map((node) => node.toString()));
   }
   const fullRules = sheet.nodes.map((node) => node.toString());
@@ -156,7 +199,7 @@ try {
   const entry = readFileSync(main, 'utf8');
   if (!entry.includes(fullImport)) throw new Error('Missing full CSS import in consumer fixture');
   writeFileSync(main, entry.replace(fullImport, imports));
-  run('bun', ['run', 'build'], consumerRoot);
+  buildConsumer(consumerRoot);
   const assets = join(consumerRoot, 'dist', 'assets');
   const outputCss = readdirSync(assets)
     .filter((file) => file.endsWith('.css'))
